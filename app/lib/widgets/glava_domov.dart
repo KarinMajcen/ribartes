@@ -11,9 +11,10 @@ import '../utils/format.dart';
 /// Glava domačega zaslona: nebo nad vodo.
 ///
 /// Zgradba (od zgoraj navzdol):
-///   1. nebo – pozdrav, nasvet dneva, luna ali sonce; lok sonca med dvema
-///      "ribiškima palicama", ki predstavljata zlato uro (prva ura po vzhodu
-///      in zadnja pred zahodom). Podnevi sonce potuje po palicah in loku.
+///   1. nebo – pozdrav, nasvet dneva, luna ali sonce; pot sonca je polkrog od
+///      vzhoda (levi plovec) do zahoda (desni plovec). Jantarna dela loka sta
+///      zlati uri (prva ura po vzhodu in zadnja pred zahodom). Podnevi sonce
+///      potuje po loku enakomerno s časom.
 ///   2. voda – čas vzhoda in zahoda, točke z vrvico, na kateri riba plava
 ///      proti trnku (napredek do popusta), število ulovov in kartic.
 ///
@@ -124,7 +125,10 @@ class _GlavaDomovState extends State<GlavaDomov>
       borderRadius: BorderRadius.circular(Zaobljenost.glava),
       child: LayoutBuilder(
         builder: (context, omejitve) {
-          final g = _Geometrija(omejitve.maxWidth);
+          final g = _Geometrija(
+            omejitve.maxWidth,
+            zlataUra: _delezZlateUre(sonce),
+          );
           return Stack(
             children: [
               Positioned.fill(
@@ -133,7 +137,9 @@ class _GlavaDomovState extends State<GlavaDomov>
                     g: g,
                     cas: _cas,
                     noc: noc,
-                    potSonca: danes == null || noc ? null : _potSonca(danes),
+                    delezDneva: danes == null || noc
+                        ? null
+                        : _delezDneva(danes),
                   ),
                 ),
               ),
@@ -168,21 +174,17 @@ class _GlavaDomovState extends State<GlavaDomov>
     );
   }
 
-  /// Lega sonca na poti 0..3: 0–1 leva palica (jutranja zlata ura, navzgor),
-  /// 1–2 lok (dan), 2–3 desna palica (večerna zlata ura, navzdol).
-  double _potSonca(SoncniCas s) {
-    double delez(DateTime od, DateTime d) =>
-        (_zdaj.difference(od).inSeconds / d.difference(od).inSeconds).clamp(
-          0.0,
-          1.0,
-        );
-    if (_zdaj.isBefore(s.konecJutranjeZlateUre)) {
-      return delez(s.vzhod, s.konecJutranjeZlateUre);
-    }
-    if (_zdaj.isBefore(s.zacetekVecerneZlateUre)) {
-      return 1 + delez(s.konecJutranjeZlateUre, s.zacetekVecerneZlateUre);
-    }
-    return 2 + delez(s.zacetekVecerneZlateUre, s.zahod);
+  /// Koliko dneva je že minilo (0 = vzhod, 1 = zahod) – sonce na loku
+  /// potuje enakomerno s časom.
+  double _delezDneva(SoncniCas s) =>
+      (_zdaj.difference(s.vzhod).inSeconds /
+              s.zahod.difference(s.vzhod).inSeconds)
+          .clamp(0.0, 1.0);
+
+  /// Ena zlata ura kot delež dolžine dneva (pozimi ~1/9, poleti ~1/16).
+  static double _delezZlateUre(SoncniCas? s) {
+    if (s == null) return 1 / 9;
+    return (3600 / s.zahod.difference(s.vzhod).inSeconds).clamp(0.02, 0.45);
   }
 }
 
@@ -192,48 +194,39 @@ class _GlavaDomovState extends State<GlavaDomov>
 /// (gradniki) vedno ujemajo.
 class _Geometrija {
   final double sirina;
-  _Geometrija(this.sirina);
+
+  /// Delež dneva, ki ga zavzame ena zlata ura (1 h / dolžina dneva).
+  final double zlataUra;
+
+  _Geometrija(this.sirina, {required this.zlataUra});
 
   double get gladina => _visinaNeba; // y gladine vode
-  double get levaPalica => sirina * 0.13; // x podnožja palic
-  double get desnaPalica => sirina * 0.87;
-  double get vrhPalice => gladina - 50;
-  Offset get konicaLevo => Offset(levaPalica + 10, vrhPalice);
-  Offset get konicaDesno => Offset(desnaPalica - 10, vrhPalice);
 
-  // Lok sonca: zgornja polovica elipse med konicama palic.
-  Offset get sredisceLoka => Offset(sirina / 2, vrhPalice);
-  double get polmerX => (konicaDesno.dx - konicaLevo.dx) / 2;
-  double get polmerY => 105;
-  double get vrhLoka => vrhPalice - polmerY;
+  // Pot sonca je pravi polkrog s središčem na gladini: levo krajišče je vzhod,
+  // desno zahod. Polmer je omejen, da lok na širokih zaslonih ne zraste v pozdrav.
+  double get polmer => math.min(sirina * 0.37, 150);
+  Offset get sredisceLoka => Offset(sirina / 2, gladina);
+  double get vrhLoka => gladina - polmer;
 
+  /// Točka na loku glede na delež dneva: 0 = vzhod, 0,5 = poldne, 1 = zahod.
   Offset tockaNaLoku(double delez) {
     final kot = math.pi + math.pi * delez;
     return sredisceLoka +
-        Offset(polmerX * math.cos(kot), polmerY * math.sin(kot));
+        Offset(polmer * math.cos(kot), polmer * math.sin(kot));
   }
 
-  // Palica: rahlo upognjena krivulja od podnožja (na gladini) do konice.
-  Offset _kontrola(bool leva) => leva
-      ? Offset(levaPalica - 4, gladina - 28)
-      : Offset(desnaPalica + 4, gladina - 28);
+  /// Kot v radianih (za drawArc) za delež dneva.
+  double kot(double delez) => math.pi + math.pi * delez;
 
-  Offset tockaNaPalici(bool leva, double t) {
-    final p0 = Offset(leva ? levaPalica : desnaPalica, gladina);
-    final c = _kontrola(leva);
-    final p2 = leva ? konicaLevo : konicaDesno;
-    final u = 1 - t;
-    return p0 * (u * u) + c * (2 * u * t) + p2 * (t * t);
-  }
+  Rect get krog => Rect.fromCircle(center: sredisceLoka, radius: polmer);
 
-  Path palica(bool leva) {
-    final p0 = Offset(leva ? levaPalica : desnaPalica, gladina);
-    final c = _kontrola(leva);
-    final p2 = leva ? konicaLevo : konicaDesno;
-    return Path()
-      ..moveTo(p0.dx, p0.dy)
-      ..quadraticBezierTo(c.dx, c.dy, p2.dx, p2.dy);
-  }
+  // Plovca na gladini v krajiščih loka (vzhod, zahod).
+  double get levaPalica => sirina / 2 - polmer;
+  double get desnaPalica => sirina / 2 + polmer;
+
+  // Konca zlatih ur na loku (obročka): konec jutranje in začetek večerne.
+  Offset get konicaLevo => tockaNaLoku(zlataUra);
+  Offset get konicaDesno => tockaNaLoku(1 - zlataUra);
 
   // Vrvica s trnkom desno od desne palice; napredek točk se konča pred njo.
   double get vrvica => desnaPalica + 18;
@@ -317,17 +310,17 @@ class _Nebo extends StatelessWidget {
           ),
 
           if (s != null) ...[
-            // Konec jutranje in začetek večerne zlate ure ob konicah palic.
+            // Konec jutranje in začetek večerne zlate ure ob obročkih na loku.
             Positioned(
-              left: g.konicaLevo.dx + Razmik.s,
-              top: g.vrhPalice - 22,
+              left: g.konicaLevo.dx + Razmik.m,
+              top: g.konicaLevo.dy - 22,
               child: ExcludeSemantics(
                 child: Text(formatUra(s.konecJutranjeZlateUre), style: zlato),
               ),
             ),
             Positioned(
-              right: g.sirina - g.konicaDesno.dx + Razmik.s,
-              top: g.vrhPalice - 22,
+              right: g.sirina - g.konicaDesno.dx + Razmik.m,
+              top: g.konicaDesno.dy - 22,
               child: ExcludeSemantics(
                 child: Text(formatUra(s.zacetekVecerneZlateUre), style: zlato),
               ),
@@ -336,7 +329,7 @@ class _Nebo extends StatelessWidget {
             Positioned(
               left: 0,
               right: 0,
-              top: g.vrhLoka + 48,
+              top: g.gladina - g.polmer * 0.62,
               child: Semantics(
                 label:
                     'Zlata ura ${jutri ? 'jutri' : 'danes'}: '
@@ -390,7 +383,7 @@ class _Voda extends StatelessWidget {
   // Navpične mere vode (od gladine navzdol) – vrvica mora vedeti, kje je trnek.
   static const _vrhOznak = Razmik.m;
   static const _visinaOznak = 20.0;
-  static const _razmakDoTock = 76.0;
+  static const _razmakDoTock = 60.0;
   static const _visinaTock = 48.0;
   static const _visinaNapredka = 20.0;
   static double get _sredinaNapredka =>
@@ -613,13 +606,13 @@ class _Scena extends CustomPainter {
   final _Geometrija g;
   final Animation<double> cas;
   final bool noc;
-  final double? potSonca; // null = noč (sonca ni)
+  final double? delezDneva; // null = noč (sonca ni)
 
   _Scena({
     required this.g,
     required this.cas,
     required this.noc,
-    required this.potSonca,
+    required this.delezDneva,
   }) : super(repaint: cas);
 
   @override
@@ -646,21 +639,25 @@ class _Scena extends CustomPainter {
 
     if (noc) _zvezde(c, s, t);
 
-    // Lok sonca – pikčasta pot
+    // Pot sonca – en sam polkrog od vzhoda do zahoda. Dan med zlatima urama
+    // je pikčast, pike so enakomerno razporejene po loku.
     final pika = Paint()..color = Paleta.naBarvi.withValues(alpha: 0.55);
-    const tock = 44;
-    for (var i = 0; i <= tock; i++) {
-      c.drawCircle(g.tockaNaLoku(i / tock), 1.3, pika);
+    final z = g.zlataUra;
+    final tock = (44 * (1 - 2 * z)).round();
+    for (var i = 1; i < tock; i++) {
+      c.drawCircle(g.tockaNaLoku(z + (1 - 2 * z) * i / tock), 1.3, pika);
     }
 
-    // Palici (zlata ura) s plovcema na gladini
-    final palica = Paint()
+    // Zlati uri – jantarna dela istega loka (prva in zadnja ura dneva),
+    // v krajiščih plovca na gladini.
+    final zlato = Paint()
       ..color = Paleta.muha
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.5
       ..strokeCap = StrokeCap.round;
+    c.drawArc(g.krog, g.kot(0), math.pi * z, false, zlato);
+    c.drawArc(g.krog, g.kot(1 - z), math.pi * z, false, zlato);
     for (final leva in [true, false]) {
-      c.drawPath(g.palica(leva), palica);
       final x = leva ? g.levaPalica : g.desnaPalica;
       c.drawOval(
         Rect.fromCenter(
@@ -672,7 +669,7 @@ class _Scena extends CustomPainter {
       );
     }
 
-    // Obročka na konicah palic
+    // Obročka na koncih zlatih ur
     for (final k in [g.konicaLevo, g.konicaDesno]) {
       c.drawCircle(k, 4.5, Paint()..color = nebo.last);
       c.drawCircle(
@@ -686,13 +683,9 @@ class _Scena extends CustomPainter {
     }
 
     // Sonce na poti (samo podnevi)
-    final p = potSonca;
-    if (p != null) {
-      final lega = p < 1
-          ? g.tockaNaPalici(true, p)
-          : p < 2
-          ? g.tockaNaLoku(p - 1)
-          : g.tockaNaPalici(false, 3 - p);
+    final d = delezDneva;
+    if (d != null) {
+      final lega = g.tockaNaLoku(d);
       c.drawCircle(
         lega,
         14,
@@ -734,13 +727,15 @@ class _Scena extends CustomPainter {
     );
   }
 
-  /// Zvezde na stalnih mestih (seme 7) nad lokom, vsaka utripa v svojem ritmu.
+  /// Zvezde na stalnih mestih (seme 7) okrog loka, vsaka utripa v svojem ritmu.
   void _zvezde(Canvas c, Size s, double t) {
     final r = math.Random(7);
-    for (var i = 0; i < 14; i++) {
+    for (var i = 0; i < 24; i++) {
       final x = r.nextDouble() * s.width;
-      final y = 90 + r.nextDouble() * (g.vrhPalice - 110);
+      final y = 90 + r.nextDouble() * (g.gladina - 120);
       final polmer = 0.7 + r.nextDouble() * 1.0;
+      // Samo zunaj polkroga, da notranjost (napis "Zlata ura") ostane mirna.
+      if ((Offset(x, y) - g.sredisceLoka).distance < g.polmer + 12) continue;
       final utrip =
           0.3 + 0.5 * (0.5 + 0.5 * math.sin(t * 2 * math.pi * 2 + i * 1.7));
       c.drawCircle(
@@ -753,7 +748,10 @@ class _Scena extends CustomPainter {
 
   @override
   bool shouldRepaint(_Scena o) =>
-      o.noc != noc || o.potSonca != potSonca || o.g.sirina != g.sirina;
+      o.noc != noc ||
+      o.delezDneva != delezDneva ||
+      o.g.sirina != g.sirina ||
+      o.g.zlataUra != g.zlataUra;
 }
 
 /// Vrvica od gladine navzdol in trnek na koncu.
