@@ -10,7 +10,7 @@ import '../services/ulov_service.dart';
 import '../tema/tema.dart';
 import '../utils/format.dart';
 import '../widgets/skupno.dart';
-import '../widgets/valovi_glava.dart';
+import '../widgets/glava_domov.dart';
 import 'app_shell.dart';
 import 'dovolilnica_qr_screen.dart';
 import 'gostilne_screen.dart';
@@ -89,7 +89,24 @@ class _HomeScreenState extends State<HomeScreen> {
               100,
             ),
             children: [
-              ValoviGlava(ime: prvoIme),
+              // --- Glava: nebo, zlata ura, točke, ulovi in kartice ---
+              StreamBuilder<List<Ulov>>(
+                stream: _uloviTok,
+                builder: (context, uloviSnap) => StreamBuilder<List<VrstaRibe>>(
+                  stream: _vrsteTok,
+                  builder: (context, vrsteSnap) {
+                    final ulovi = uloviSnap.data ?? const <Ulov>[];
+                    return GlavaDomov(
+                      ime: prvoIme,
+                      tocke: tocke,
+                      ulovov: ulovi.length,
+                      kartic: ulovi.map((u) => u.vrstaId).toSet().length,
+                      vsehKartic: vrsteSnap.data?.length ?? 0,
+                      onAlbum: () => _zavihek(Zavihek.album),
+                    );
+                  },
+                ),
+              ),
               const SizedBox(height: Razmik.l),
 
               if (jeCuvaj) ...[
@@ -98,21 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: Razmik.l),
               ],
-
-              // --- Statistika ---
-              StreamBuilder<List<Ulov>>(
-                stream: _uloviTok,
-                builder: (context, uloviSnap) => StreamBuilder<List<VrstaRibe>>(
-                  stream: _vrsteTok,
-                  builder: (context, vrsteSnap) => _StatistikaPas(
-                    tocke: tocke,
-                    ulovi: uloviSnap.data ?? const [],
-                    vsehVrst: vrsteSnap.data?.length ?? 0,
-                    onAlbum: () => _zavihek(Zavihek.album),
-                  ),
-                ),
-              ),
-              const SizedBox(height: Razmik.xl),
+              const SizedBox(height: Razmik.s),
 
               // --- Danes ob vodi ---
               NaslovOdseka(
@@ -183,123 +186,6 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 // ───────────────────────────────────────────────────────── sestavni deli
-
-/// Ena kartica s tremi številkami. Točke so v barvi nagrad, pod njimi
-/// tanek napredek do prvega popusta.
-class _StatistikaPas extends StatelessWidget {
-  final int tocke;
-  final List<Ulov> ulovi;
-  final int vsehVrst;
-  final VoidCallback onAlbum;
-
-  const _StatistikaPas({
-    required this.tocke,
-    required this.ulovi,
-    required this.vsehVrst,
-    required this.onAlbum,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final rb = context.ribartes;
-    final vrst = ulovi.map((u) => u.vrstaId).toSet().length;
-    final doPopusta = Popust.tockNaEvro - tocke;
-
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: Razmik.l,
-          horizontal: Razmik.s,
-        ),
-        child: IntrinsicHeight(
-          child: Row(
-            children: [
-              Expanded(
-                child: _Stevilka(
-                  vrednost: '$tocke',
-                  oznaka: 'točk',
-                  barva: rb.nagradaBesedilo,
-                  dodatek: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      Razmik.m,
-                      Razmik.s,
-                      Razmik.m,
-                      0,
-                    ),
-                    child: Column(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: doPopusta > 0
-                                ? tocke / Popust.tockNaEvro
-                                : 1,
-                            minHeight: 5,
-                            color: rb.nagrada,
-                            backgroundColor: rb.nagrada.withValues(alpha: 0.18),
-                          ),
-                        ),
-                        const SizedBox(height: Razmik.xs),
-                        Text(
-                          doPopusta > 0
-                              ? 'še $doPopusta do popusta'
-                              : 'popust na voljo',
-                          style: Theme.of(context).textTheme.labelSmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              VerticalDivider(color: rb.rob, width: 1),
-              Expanded(
-                child: _Stevilka(vrednost: '${ulovi.length}', oznaka: 'ulovov'),
-              ),
-              VerticalDivider(color: rb.rob, width: 1),
-              Expanded(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(Zaobljenost.gumb),
-                  onTap: onAlbum,
-                  child: _Stevilka(
-                    vrednost: '$vrst/$vsehVrst',
-                    oznaka: 'kartic v albumu',
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Stevilka extends StatelessWidget {
-  final String vrednost;
-  final String oznaka;
-  final Color? barva;
-  final Widget? dodatek;
-  const _Stevilka({
-    required this.vrednost,
-    required this.oznaka,
-    this.barva,
-    this.dodatek,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final besedilo = Theme.of(context).textTheme;
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(vrednost, style: besedilo.headlineMedium?.copyWith(color: barva)),
-        Text(oznaka, style: besedilo.bodySmall, textAlign: TextAlign.center),
-        ?dodatek,
-      ],
-    );
-  }
-}
 
 /// Veljavne dovolilnice kot vrstice v eni kartici. Zelena je le majhna
 /// ikona, opozorilo o poteku je jantarno besedilo v sami vrstici.
