@@ -1,9 +1,12 @@
 rules_version = '2';
 
 // Varnostna pravila za RIBARTes (specifikacija, NFR-07 in NFR-08).
-// Načelo: privzeto je vse prepovedano; dovolimo samo, kar aplikacija potrebuje.
+// Načelo: privzeto je vse prepovedano; dovolimo samo, kar aplikacija potrebuje,
+// in preverimo, da so zapisani podatki smiselni (cena, veljavnost, točke).
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ───────────────────────────────────────────── pomožne funkcije
 
     function prijavljen() {
       return request.auth != null;
@@ -13,20 +16,77 @@ service cloud.firestore {
       return prijavljen() && request.auth.uid == uid;
     }
 
-    function jeCuvaj() {
-      return prijavljen() &&
-        get(/databases/$(database)/documents/uporabniki/$(request.auth.uid)).data.vloga == 'cuvaj';
+    function pot(zbirka, id) {
+      return /databases/$(database)/documents/$(zbirka)/$(id);
     }
 
-    // Profil: bere in ureja ga samo lastnik. Vloge si ribič ne more sam spremeniti.
+    function jeCuvaj() {
+      return prijavljen() && get(pot('uporabniki', request.auth.uid)).data.vloga == 'cuvaj';
+    }
+
+    // Točke prijavljenega ribiča pred zahtevo in po njej (v isti transakciji/paketu).
+    function tockePrej() {
+      return get(pot('uporabniki', request.auth.uid)).data.tocke;
+    }
+    function tockePotem() {
+      return getAfter(pot('uporabniki', request.auth.uid)).data.tocke;
+    }
+
+    // Ura v milisekundah (za računanje z Timestamp.toMillis()).
+    function ure(n) {
+      return n * 3600 * 1000;
+    }
+
+    function besedilo(v, najvec) {
+      return v is string && v.size() <= najvec;
+    }
+
+    // ───────────────────────────────────────────── uporabniki
+
+    // Profil bere in ureja samo lastnik. Vloge si ribič ne more sam spremeniti,
+    // točk pa ne more poljubno povečati (glej tockeSmejoSpremeniti).
     match /uporabniki/{uid} {
       allow read: if jeLastnik(uid);
-      allow create: if jeLastnik(uid) && request.resource.data.vloga == 'ribic';
-      allow update: if jeLastnik(uid) && request.resource.data.vloga == resource.data.vloga;
+
+      // Registracija (US-01): nov ribič začne z 0 točkami in vlogo "ribic".
+      allow create: if jeLastnik(uid)
+        && request.resource.data.keys().hasOnly(['ime', 'email', 'tocke', 'vloga', 'ustvarjen'])
+        && besedilo(request.resource.data.ime, 100)
+        && request.resource.data.tocke == 0
+        && request.resource.data.vloga == 'ribic';
+
+      // Aplikacija spreminja samo točke (in oznako zadnjega ulova, ki je točke prinesel).
+      allow update: if jeLastnik(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tocke', 'zadnjiUlov'])
+        && tockeSmejoSpremeniti(uid);
+
       allow delete: if false;
+
+      // Točke se smejo:
+      // - zmanjšati (popust pri nakupu – US-10, brisanje vrnjene ribe) – ribič s tem
+      //   ne pridobi ničesar; natančen znesek preverita pravili dovolilnic in ulovov;
+      // - povečati za natanko 10 samo skupaj z novim ulovom z oznako "vrnjena v reko"
+      //   (US-09), ustvarjenim v istem paketu – ID ulova je v polju "zadnjiUlov".
+      function tockeSmejoSpremeniti(uid) {
+        let nove = request.resource.data.tocke;
+        let stare = resource.data.tocke;
+        return nove is int && (nove <= stare || povecanjeZaVrnjenoRibo(uid, nove, stare));
+      }
+
+      function povecanjeZaVrnjenoRibo(uid, nove, stare) {
+        let ulov = pot('ulovi', request.resource.data.zadnjiUlov);
+        return nove == stare + 10
+          && !exists(ulov)
+          && existsAfter(ulov)
+          && getAfter(ulov).data.uid == uid
+          && getAfter(ulov).data.spuscena == true;
+      }
     }
 
-    // Revirji, vrste rib, gostilne: samo branje (urejanje je izven obsega – Won't).
+    // ───────────────────────────────────────────── šifranti (samo branje)
+
+    // Revirji, vrste rib, gostilne: urejanje je izven obsega (Won't).
+    // Testne podatke se vnese v konzoli Firebase (ali z začasno odprtimi pravili).
     match /revirji/{id} {
       allow read: if prijavljen();
       allow write: if false;
@@ -40,32 +100,133 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Dovolilnice: ribič ustvari in bere svoje; čuvaj bere vse (US-11).
+    // ───────────────────────────────────────────── dovolilnice
+
+    // Ribič ustvari in bere svoje; čuvaj bere vse (US-11).
     // Po nakupu dovolilnice ni mogoče spremeniti (npr. podaljšati veljavnosti).
     match /dovolilnice/{id} {
       allow read: if jeLastnik(resource.data.uid) || jeCuvaj();
-      allow create: if jeLastnik(request.resource.data.uid);
+      allow create: if jeLastnik(request.resource.data.uid)
+        && veljavenNakup(request.resource.data);
       allow update, delete: if false;
+
+      // US-05 + US-10: cena mora ustrezati ceniku revirja, veljavnost vrsti
+      // dovolilnice, popust pa točkam, ki se v isti transakciji odštejejo.
+      function veljavenNakup(d) {
+        let revir = get(pot('revirji', d.revirId)).data;
+        let zdaj = request.time.toMillis();
+        return d.keys().hasOnly(['uid', 'imeRibica', 'revirId', 'revirIme', 'reka', 'vrsta',
+                                 'veljaOd', 'veljaDo', 'polnaCena', 'popust',
+                                 'porabljeneTocke', 'cena', 'ustvarjena'])
+          && besedilo(d.imeRibica, 100)
+          && d.revirIme == revir.ime
+          && d.reka == revir.reka
+          && d.vrsta in ['dnevna', 'tedenska', 'letna']
+          && veljavnost(d, zdaj)
+          && d.polnaCena == revir.cene[d.vrsta]
+          && d.popust is int && d.popust >= 0 && d.popust <= d.polnaCena / 2
+          && d.porabljeneTocke == d.popust * 100
+          && d.cena == d.polnaCena - d.popust
+          && d.ustvarjena == request.time
+          && (d.popust == 0
+              || (tockePrej() >= d.porabljeneTocke
+                  && tockePotem() == tockePrej() - d.porabljeneTocke));
+      }
+
+      // Začetek: danes ali do 365 dni naprej (lokalna polnoč je največ ~1 dan nazaj).
+      // Trajanje: dnevna 1 dan, tedenska 7 dni, letna največ do konca leta
+      // (+1 ura rezerve za premik ure poleti/pozimi).
+      function veljavnost(d, zdaj) {
+        let od = d.veljaOd.toMillis();
+        let konec = d.veljaDo.toMillis();
+        let najdlje = d.vrsta == 'dnevna' ? ure(25)
+                    : d.vrsta == 'tedenska' ? ure(7 * 24 + 1)
+                    : ure(366 * 24 + 1);
+        return d.veljaOd is timestamp && d.veljaDo is timestamp
+          && od >= zdaj - ure(26)
+          && od <= zdaj + ure(366 * 24)
+          && konec > od
+          && konec - od <= najdlje;
+      }
     }
 
-    // Ulovi: berejo jih vsi prijavljeni (tedenska lestvica, US-12);
-    // ustvari, ureja in briše jih samo lastnik.
+    // ───────────────────────────────────────────── ulovi
+
+    // Berejo jih vsi prijavljeni (tedenska lestvica, US-12).
+    // Ustvari in briše jih samo lastnik; urejanja aplikacija ne pozna.
     match /ulovi/{id} {
       allow read: if prijavljen();
-      allow create: if jeLastnik(request.resource.data.uid);
-      allow update, delete: if jeLastnik(resource.data.uid);
+
+      // US-07: ulov se sme shraniti tudi brez povezave, zato je datum čas naprave –
+      // dovolimo ga do 30 dni nazaj (pošiljanje po daljšem času brez povezave)
+      // in največ 1 uro naprej (nenatančna ura telefona).
+      allow create: if jeLastnik(request.resource.data.uid)
+        && veljavenUlov(request.resource.data);
+
+      // Urejanje bi omogočilo npr. naknadno spremembo "vrnjena v reko" in s tem
+      // brisanje brez odštetja točk.
+      allow update: if false;
+
+      // Brisanje vrnjene ribe mora v istem paketu odšteti 10 točk,
+      // sicer bi lahko ribič točke nabiral z vpisovanjem in brisanjem.
+      allow delete: if jeLastnik(resource.data.uid)
+        && (resource.data.spuscena != true || tockePotem() == tockePrej() - 10);
+
+      function veljavenUlov(u) {
+        return u.keys().hasOnly(['uid', 'imeRibica', 'vrstaId', 'vrstaIme', 'revirId',
+                                 'revirIme', 'reka', 'dolzinaCm', 'tezaKg', 'fotoPot',
+                                 'spuscena', 'datum'])
+          && besedilo(u.imeRibica, 100)
+          && exists(pot('vrste_rib', u.vrstaId))
+          && (u.revirId == null || exists(pot('revirji', u.revirId)))
+          && u.dolzinaCm is number && u.dolzinaCm > 0 && u.dolzinaCm <= 300
+          && (u.tezaKg == null || (u.tezaKg is number && u.tezaKg > 0 && u.tezaKg <= 150))
+          && (u.fotoPot == null || besedilo(u.fotoPot, 500))
+          && u.spuscena is bool
+          && u.datum is timestamp
+          && u.datum <= request.time + duration.value(1, 'h')
+          && u.datum >= request.time - duration.value(30, 'd');
+      }
     }
 
-    // Rezervacije: ribič ustvari in bere svoje. Edina dovoljena sprememba
-    // je preklic (stanje → "preklicana"); brisanje ni dovoljeno.
+    // ───────────────────────────────────────────── rezervacije
+
+    // Ribič ustvari in bere svoje. Edina dovoljena sprememba je preklic
+    // še nepretečene potrjene rezervacije; brisanje ni dovoljeno.
     match /rezervacije/{id} {
       allow read: if jeLastnik(resource.data.uid);
+
       allow create: if jeLastnik(request.resource.data.uid)
-                    && request.resource.data.stanje == 'potrjena';
+        && veljavnaRezervacija(request.resource.data);
+
       allow update: if jeLastnik(resource.data.uid)
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stanje'])
-                    && request.resource.data.stanje == 'preklicana';
+        && resource.data.stanje == 'potrjena'
+        && resource.data.termin > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stanje'])
+        && request.resource.data.stanje == 'preklicana';
+
       allow delete: if false;
+
+      // US-13: termin v prihodnosti (največ 31 dni), 1–8 oseb, cena po ceniku
+      // gostilne; izbrani ulov (neobvezno) mora biti ribičev.
+      function veljavnaRezervacija(r) {
+        let gostilna = get(pot('gostilne', r.gostilnaId)).data;
+        return r.keys().hasOnly(['uid', 'imeRibica', 'gostilnaId', 'gostilnaIme', 'kraj',
+                                 'termin', 'steviloOseb', 'ulovId', 'ulovOpis', 'opomba',
+                                 'cena', 'stanje', 'ustvarjena'])
+          && r.stanje == 'potrjena'
+          && besedilo(r.imeRibica, 100)
+          && r.gostilnaIme == gostilna.ime
+          && r.termin is timestamp
+          && r.termin > request.time
+          && r.termin < request.time + duration.value(31, 'd')
+          && r.steviloOseb is int && r.steviloOseb >= 1 && r.steviloOseb <= 8
+          && r.cena == gostilna.cenaPriprave * r.steviloOseb
+          && besedilo(r.opomba, 200)
+          && (r.ulovId == null || get(pot('ulovi', r.ulovId)).data.uid == request.auth.uid)
+          && (r.ulovOpis == null || besedilo(r.ulovOpis, 200))
+          && r.ustvarjena == request.time;
+      }
     }
   }
 }
