@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../tema/tema.dart';
-
 import '../models/revir.dart';
+import '../tema/tema.dart';
 import '../utils/format.dart';
 import '../widgets/reka_glava.dart';
 import '../widgets/vreme_kartica.dart';
