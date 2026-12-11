@@ -453,7 +453,7 @@ class _RibaNaRavnilu extends CustomPainter {
     c.drawCircle(
         Offset(sredina.dx + dolzinaRibe * 0.28, sredina.dy - visina * 0.12),
         math.max(1.5, visina * 0.09),
-        Paint()..color = Colors.white);
+        Paint()..color = Paleta.naBarvi);
   }
 
   @override

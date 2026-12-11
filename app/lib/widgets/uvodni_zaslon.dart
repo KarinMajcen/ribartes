@@ -36,7 +36,7 @@ class _UvodniZaslonState extends State<UvodniZaslon>
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: const [Paleta.socaSvetla, Paleta.soca, Paleta.tolmun],
+            colors: [Paleta.socaSvetla, Paleta.soca, Paleta.tolmun],
           ),
         ),
         child: Column(
@@ -60,7 +60,7 @@ class _UvodniZaslonState extends State<UvodniZaslon>
                     Text(
                       'RIBARTes',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: Paleta.naBarvi,
                         fontSize: 44,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 2,
@@ -70,7 +70,7 @@ class _UvodniZaslonState extends State<UvodniZaslon>
                     Text(
                       'Lovim, torej sem',
                       style: TextStyle(
-                        color: Colors.white70,
+                        color: Paleta.naBarviBled,
                         fontSize: 18,
                         fontStyle: FontStyle.italic,
                       ),
@@ -97,7 +97,7 @@ class _SkokRibe extends CustomPainter {
 
     // Voda
     c.drawRect(Rect.fromLTWH(0, gladina, s.width, s.height - gladina),
-        Paint()..color = Colors.white.withValues(alpha: 0.12));
+        Paint()..color = Paleta.naBarvi.withValues(alpha: 0.12));
     final val = Path()..moveTo(0, gladina);
     for (double x = 0; x <= s.width; x += 4) {
       val.lineTo(x, gladina + math.sin(x / 30 + t * 8) * 4);
@@ -105,7 +105,7 @@ class _SkokRibe extends CustomPainter {
     c.drawPath(
         val,
         Paint()
-          ..color = Colors.white.withValues(alpha: 0.6)
+          ..color = Paleta.naBarvi.withValues(alpha: 0.6)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3);
 
@@ -118,7 +118,7 @@ class _SkokRibe extends CustomPainter {
     final nagib = math.atan2(-4 * visinaSkoka * (1 - 2 * skok), s.width * 0.6);
 
     // Kapljice ob izstopu in vstopu
-    final kapljica = Paint()..color = Colors.white.withValues(alpha: 0.8);
+    final kapljica = Paint()..color = Paleta.naBarvi.withValues(alpha: 0.8);
     for (final (zacetek, mesto) in [(0.0, 0.2), (0.95, 0.8)]) {
       final k = ((skok - zacetek).abs() < 0.25)
           ? 1 - (skok - zacetek).abs() / 0.25
@@ -141,7 +141,7 @@ class _SkokRibe extends CustomPainter {
       c.save();
       c.translate(x, y);
       c.rotate(nagib);
-      final telo = Paint()..color = Colors.white;
+      final telo = Paint()..color = Paleta.naBarvi;
       c.drawOval(
           Rect.fromCenter(center: Offset.zero, width: 70, height: 30), telo);
       c.drawPath(

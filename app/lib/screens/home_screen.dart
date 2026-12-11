@@ -41,10 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // Toke ustvarimo enkrat (ne ob vsakem izrisu), da zaslon ne utripa.
   late final Stream<DocumentSnapshot<Map<String, dynamic>>> _profilTok =
-      FirebaseFirestore.instance
-          .collection('uporabniki')
-          .doc(_auth.trenutniUporabnik!.uid)
-          .snapshots();
+      _auth.mojProfil();
   late final Stream<List<Dovolilnica>> _dovolilniceTok =
       DovolilnicaService().mojeDovolilnice();
   late final Stream<List<Ulov>> _uloviTok = _ulovService.mojiUlovi();
@@ -291,7 +288,7 @@ class _Stevilka extends StatelessWidget {
         Text(vrednost,
             style: besedilo.headlineMedium?.copyWith(color: barva)),
         Text(oznaka, style: besedilo.bodySmall, textAlign: TextAlign.center),
-        if (dodatek != null) dodatek!,
+        ?dodatek,
       ],
     );
   }

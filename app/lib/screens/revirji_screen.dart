@@ -78,7 +78,7 @@ class _RevirjiScreenState extends State<RevirjiScreen> {
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   itemCount: revirji.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: Razmik.s),
+                  separatorBuilder: (_, _) => const SizedBox(height: Razmik.s),
                   itemBuilder: (context, i) => _RevirKartica(revirji[i]),
                 );
               },
@@ -130,7 +130,7 @@ class _RevirKartica extends StatelessWidget {
                     zaobljenost: BorderRadius.circular(Zaobljenost.gumb),
                     otrok: const Center(
                       child: Icon(Icons.phishing,
-                          color: Colors.white, size: 26),
+                          color: Paleta.naBarvi, size: 26),
                     ),
                   ),
                 ),

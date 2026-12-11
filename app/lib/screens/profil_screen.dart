@@ -24,10 +24,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
   final _ulovService = UlovService();
 
   late final Stream<DocumentSnapshot<Map<String, dynamic>>> _profilTok =
-      FirebaseFirestore.instance
-          .collection('uporabniki')
-          .doc(_auth.trenutniUporabnik!.uid)
-          .snapshots();
+      _auth.mojProfil();
   late final Stream<List<Ulov>> _uloviTok = _ulovService.mojiUlovi();
   late final Stream<List<VrstaRibe>> _vrsteTok = _ulovService.vrsteRib();
   late final Stream<List<Dovolilnica>> _dovolilniceTok =

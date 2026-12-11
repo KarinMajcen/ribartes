@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../tema/tema.dart';
+
 /// Barvni preliv za vsako reko (barva vode, kot jo poznamo).
 List<Color> barveReke(String reka) {
   switch (reka.toLowerCase()) {
@@ -77,7 +79,7 @@ class _MirniValovi extends CustomPainter {
         ..lineTo(s.width, s.height)
         ..close();
       c.drawPath(pot,
-          Paint()..color = Colors.white.withValues(alpha: prosojnost));
+          Paint()..color = Paleta.naBarvi.withValues(alpha: prosojnost));
     }
 
     val(s.height * 0.35, 5, 0, 0.12);

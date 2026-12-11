@@ -31,6 +31,23 @@ class Paleta {
   static const nocOzadje = Color(0xFF0B1F1C);
   static const nocPovrsina = Color(0xFF12302B);
   static const nocRob = Color(0xFF24443E);
+
+  // Besedilo in ikone na barvnih ozadjih (glave, značke, označevalci, oder).
+  // Namenoma ni onPrimary, ker so ta ozadja v obeh temah enako temna.
+  static const naBarvi = Color(0xFFFFFFFF);
+  static const naBarviBled = Color(0xB3FFFFFF); // 70 % – podnaslovi
+
+  // Okrasne barve (le za ilustracije in poudarke, ne za površine).
+  static const rekaModra = Color(0xFF5FA8D3); // obroč okrog QR kode
+  static const srebro = Color(0xFFB8C4C0); // 2. mesto na odru
+  static const bron = Color(0xFFC98A5A); // 3. mesto na odru
+
+  // Nočno nebo v glavi domačega zaslona.
+  static const nocNeboZgoraj = Color(0xFF0B1D3A);
+  static const nocNeboSpodaj = Color(0xFF1F2F5C);
+  static const nocNeboLuna = Color(0xFF15264A); // senca, ki izreže polmesec
+  static const luna = Color(0xFFFFF8E1);
+  static const lunaSij = Color(0xFFFFF59D);
 }
 
 /// Razmiki (večkratniki 4) – uporabljaj te namesto poljubnih številk.

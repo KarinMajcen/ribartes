@@ -83,7 +83,7 @@ class _VsebinaState extends State<_Vsebina>
     final qr = Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white, // QR koda potrebuje svetlo ozadje za skeniranje
+        color: Paleta.kamen, // QR koda potrebuje svetlo ozadje za skeniranje
         borderRadius: BorderRadius.circular(16),
       ),
       child: QrImageView(
@@ -122,16 +122,13 @@ class _VsebinaState extends State<_Vsebina>
                         colors: const [
                           Paleta.socaSvetla,
                           Paleta.soca,
-                          Color(0xFF5FA8D3),
+                          Paleta.rekaModra,
                           Paleta.muha,
                           Paleta.socaSvetla,
                         ],
                         transform:
                             GradientRotation(_vrtenje.value * 2 * math.pi),
                       ),
-                      boxShadow: const [
-                        BoxShadow(blurRadius: 12, color: Colors.black26)
-                      ],
                     ),
                     child: otrok,
                   ),
@@ -223,8 +220,8 @@ class OznakaStanja extends StatelessWidget {
       StanjeDovolilnice.potekla => (context.ribartes.nevtralno, Icons.cancel),
     };
     return Chip(
-      avatar: Icon(ikona, color: Colors.white, size: 18),
-      label: Text(stanje.naziv, style: const TextStyle(color: Colors.white)),
+      avatar: Icon(ikona, color: Paleta.naBarvi, size: 18),
+      label: Text(stanje.naziv, style: const TextStyle(color: Paleta.naBarvi)),
       backgroundColor: barva,
       side: BorderSide.none,
     );

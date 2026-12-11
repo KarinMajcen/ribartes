@@ -64,7 +64,7 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
                       initialZoom: 7.8,
                       minZoom: 6,
                       maxZoom: 17,
-                      onTap: (_, __) => setState(() {
+                      onTap: (_, _) => setState(() {
                         _izbranRevir = null;
                         _izbranaGostilna = null;
                       }),
@@ -116,10 +116,10 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 2),
-                      color: Colors.white.withValues(alpha: 0.8),
+                      color: Paleta.kamen.withValues(alpha: 0.8),
                       child: const Text(
                         '© OpenStreetMap contributors',
-                        style: TextStyle(fontSize: 11, color: Colors.black87),
+                        style: TextStyle(fontSize: 11, color: Paleta.tolmun),
                       ),
                     ),
                   ),
@@ -208,10 +208,9 @@ class _Oznaka extends StatelessWidget {
             decoration: BoxDecoration(
               color: barva,
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: izbrana ? 4 : 2),
-              boxShadow: const [BoxShadow(blurRadius: 6, color: Colors.black38)],
+              border: Border.all(color: Paleta.naBarvi, width: izbrana ? 4 : 2),
             ),
-            child: Icon(ikona, color: Colors.white, size: 22),
+            child: Icon(ikona, color: Paleta.naBarvi, size: 22),
           ),
         ),
       ),
@@ -227,7 +226,6 @@ class _KarticaRevirja extends StatelessWidget {
   Widget build(BuildContext context) {
     final besedilo = Theme.of(context).textTheme;
     return Card(
-      elevation: 6,
       clipBehavior: Clip.antiAlias,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -269,7 +267,6 @@ class _KarticaGostilne extends StatelessWidget {
   Widget build(BuildContext context) {
     final besedilo = Theme.of(context).textTheme;
     return Card(
-      elevation: 6,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

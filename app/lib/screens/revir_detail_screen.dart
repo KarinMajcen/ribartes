@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../tema/tema.dart';
+
 import '../models/revir.dart';
 import '../utils/format.dart';
 import '../widgets/reka_glava.dart';
@@ -22,7 +24,7 @@ class RevirDetailScreen extends StatelessWidget {
           SliverAppBar(
             pinned: true,
             expandedHeight: 190,
-            foregroundColor: Colors.white,
+            foregroundColor: Paleta.naBarvi,
             backgroundColor: barveReke(revir.reka).last,
             flexibleSpace: FlexibleSpaceBar(
               titlePadding: const EdgeInsetsDirectional.only(
@@ -30,7 +32,7 @@ class RevirDetailScreen extends StatelessWidget {
               title: Text(
                 revir.ime,
                 style: const TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.bold),
+                    color: Paleta.naBarvi, fontWeight: FontWeight.bold),
               ),
               background: Hero(
                 tag: 'revir-${revir.id}',
@@ -41,7 +43,7 @@ class RevirDetailScreen extends StatelessWidget {
                     alignment: const Alignment(0.85, -0.1),
                     child: Icon(Icons.phishing,
                         size: 72,
-                        color: Colors.white.withValues(alpha: 0.35)),
+                        color: Paleta.naBarvi.withValues(alpha: 0.35)),
                   ),
                 ),
               ),
