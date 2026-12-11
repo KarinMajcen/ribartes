@@ -60,6 +60,28 @@ class Razmik {
   static const xxl = 32.0;
 }
 
+/// Odmiki vsebine zaslona – vsi zasloni imajo enak rob.
+class Odmik {
+  /// Običajen seznam ali obrazec.
+  static const zaslon = EdgeInsets.fromLTRB(
+    Razmik.l,
+    Razmik.s,
+    Razmik.l,
+    Razmik.xl,
+  );
+
+  /// Zaslon s plavajočim gumbom (FAB) – spodaj prostor, da gumb ne prekrije vsebine.
+  static const zaslonSFab = EdgeInsets.fromLTRB(
+    Razmik.l,
+    Razmik.s,
+    Razmik.l,
+    96,
+  );
+
+  /// Spodnji list (bottom sheet).
+  static const list = EdgeInsets.fromLTRB(Razmik.xl, 0, Razmik.xl, Razmik.xl);
+}
+
 /// Zaobljenosti – večji element, večji polmer (kot rečni kamni).
 class Zaobljenost {
   static const glava = 28.0;
@@ -155,16 +177,21 @@ String? _pisava(String ime) {
 TextTheme _besedila(Color glavna, Color blaga) {
   final naslovi = _pisava('Bricolage Grotesque');
   final besedilo = _pisava('Figtree');
-  TextStyle s(String? pisava, double velikost, FontWeight debelina,
-          {double visina = 1.3, double razmik = 0, Color? barva}) =>
-      TextStyle(
-        fontFamily: pisava,
-        fontSize: velikost,
-        fontWeight: debelina,
-        height: visina,
-        letterSpacing: razmik,
-        color: barva ?? glavna,
-      );
+  TextStyle s(
+    String? pisava,
+    double velikost,
+    FontWeight debelina, {
+    double visina = 1.3,
+    double razmik = 0,
+    Color? barva,
+  }) => TextStyle(
+    fontFamily: pisava,
+    fontSize: velikost,
+    fontWeight: debelina,
+    height: visina,
+    letterSpacing: razmik,
+    color: barva ?? glavna,
+  );
 
   // Lestvica velikosti ~1,2 (34 · 28 · 24 · 20 · 16 · 14 · 12)
   return TextTheme(
@@ -187,28 +214,30 @@ TextTheme _besedila(Color glavna, Color blaga) {
 ThemeData ribartesTema(Brightness svetlost) {
   final temna = svetlost == Brightness.dark;
 
-  final barve = ColorScheme.fromSeed(
-    seedColor: Paleta.soca,
-    brightness: svetlost,
-  ).copyWith(
-    primary: temna ? Paleta.socaSvetla : Paleta.soca,
-    onPrimary: temna ? Paleta.tolmun : Colors.white,
-    secondary: temna ? const Color(0xFF9CC26A) : Paleta.mah,
-    tertiary: Paleta.muha,
-    surface: temna ? Paleta.nocOzadje : Paleta.prod,
-    onSurface: temna ? const Color(0xFFE4EEEA) : Paleta.tolmun,
-    surfaceContainerLowest: temna ? Paleta.nocOzadje : Paleta.kamen,
-    surfaceContainerLow: temna ? Paleta.nocPovrsina : Paleta.kamen,
-    outlineVariant: temna ? Paleta.nocRob : Paleta.kamenRob,
-    error: temna ? const Color(0xFFE76F55) : Paleta.napaka,
-  );
+  final barve =
+      ColorScheme.fromSeed(
+        seedColor: Paleta.soca,
+        brightness: svetlost,
+      ).copyWith(
+        primary: temna ? Paleta.socaSvetla : Paleta.soca,
+        onPrimary: temna ? Paleta.tolmun : Colors.white,
+        secondary: temna ? const Color(0xFF9CC26A) : Paleta.mah,
+        tertiary: Paleta.muha,
+        surface: temna ? Paleta.nocOzadje : Paleta.prod,
+        onSurface: temna ? const Color(0xFFE4EEEA) : Paleta.tolmun,
+        surfaceContainerLowest: temna ? Paleta.nocOzadje : Paleta.kamen,
+        surfaceContainerLow: temna ? Paleta.nocPovrsina : Paleta.kamen,
+        outlineVariant: temna ? Paleta.nocRob : Paleta.kamenRob,
+        error: temna ? const Color(0xFFE76F55) : Paleta.napaka,
+      );
 
   final besedila = _besedila(
     barve.onSurface,
     temna ? const Color(0xFF9AAAA5) : Paleta.nevtralno,
   );
   final gumbOblika = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(Zaobljenost.gumb));
+    borderRadius: BorderRadius.circular(Zaobljenost.gumb),
+  );
   final rob = BorderSide(color: barve.outlineVariant);
 
   return ThemeData(
@@ -248,7 +277,8 @@ ThemeData ribartesTema(Brightness svetlost) {
       titleTextStyle: besedila.titleMedium,
       subtitleTextStyle: besedila.bodySmall,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Zaobljenost.kartica)),
+        borderRadius: BorderRadius.circular(Zaobljenost.kartica),
+      ),
     ),
 
     filledButtonTheme: FilledButtonThemeData(
@@ -277,15 +307,18 @@ ThemeData ribartesTema(Brightness svetlost) {
       foregroundColor: barve.onPrimary,
       elevation: 2,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Zaobljenost.kartica)),
+        borderRadius: BorderRadius.circular(Zaobljenost.kartica),
+      ),
       extendedTextStyle: besedila.labelLarge,
     ),
 
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: barve.surfaceContainerLow,
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: Razmik.l, vertical: Razmik.l),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: Razmik.l,
+        vertical: Razmik.l,
+      ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(Zaobljenost.gumb),
         borderSide: rob,
@@ -308,8 +341,9 @@ ThemeData ribartesTema(Brightness svetlost) {
       backgroundColor: barve.primary.withValues(alpha: 0.08),
       selectedColor: barve.primary,
       labelStyle: besedila.labelMedium,
-      secondaryLabelStyle:
-          besedila.labelMedium?.copyWith(color: barve.onPrimary),
+      secondaryLabelStyle: besedila.labelMedium?.copyWith(
+        color: barve.onPrimary,
+      ),
       side: BorderSide.none,
       shape: const StadiumBorder(),
       padding: const EdgeInsets.symmetric(horizontal: Razmik.s),
@@ -326,8 +360,9 @@ ThemeData ribartesTema(Brightness svetlost) {
     ),
 
     switchTheme: SwitchThemeData(
-      trackColor: WidgetStateProperty.resolveWith((s) =>
-          s.contains(WidgetState.selected) ? barve.primary : null),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? barve.primary : null,
+      ),
     ),
     sliderTheme: SliderThemeData(
       activeTrackColor: barve.primary,
@@ -340,13 +375,17 @@ ThemeData ribartesTema(Brightness svetlost) {
     ),
 
     dividerTheme: DividerThemeData(
-        color: barve.outlineVariant, thickness: 1, space: Razmik.xl),
+      color: barve.outlineVariant,
+      thickness: 1,
+      space: Razmik.xl,
+    ),
 
     dialogTheme: DialogThemeData(
       backgroundColor: temna ? Paleta.nocPovrsina : Paleta.kamen,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Zaobljenost.glava)),
+        borderRadius: BorderRadius.circular(Zaobljenost.glava),
+      ),
       titleTextStyle: besedila.titleLarge,
       contentTextStyle: besedila.bodyMedium,
     ),
@@ -355,8 +394,9 @@ ThemeData ribartesTema(Brightness svetlost) {
       backgroundColor: temna ? Paleta.nocPovrsina : Paleta.kamen,
       surfaceTintColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
-        borderRadius:
-            BorderRadius.vertical(top: Radius.circular(Zaobljenost.glava)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(Zaobljenost.glava),
+        ),
       ),
     ),
 
@@ -364,9 +404,11 @@ ThemeData ribartesTema(Brightness svetlost) {
       behavior: SnackBarBehavior.floating,
       backgroundColor: temna ? const Color(0xFFE4EEEA) : Paleta.tolmun,
       contentTextStyle: besedila.bodyMedium?.copyWith(
-          color: temna ? Paleta.tolmun : Colors.white),
+        color: temna ? Paleta.tolmun : Colors.white,
+      ),
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Zaobljenost.gumb)),
+        borderRadius: BorderRadius.circular(Zaobljenost.gumb),
+      ),
     ),
 
     navigationBarTheme: NavigationBarThemeData(
@@ -374,16 +416,20 @@ ThemeData ribartesTema(Brightness svetlost) {
       backgroundColor: temna ? Paleta.nocPovrsina : Paleta.kamen,
       surfaceTintColor: Colors.transparent,
       indicatorColor: barve.primary.withValues(alpha: 0.16),
-      labelTextStyle: WidgetStateProperty.resolveWith((s) =>
-          (s.contains(WidgetState.selected)
-                  ? besedila.labelMedium?.copyWith(color: barve.primary)
-                  : besedila.labelMedium)
-              ?.copyWith(fontSize: 12)),
-      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
-            color: s.contains(WidgetState.selected)
-                ? barve.primary
-                : barve.onSurface.withValues(alpha: 0.65),
-          )),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) =>
+            (s.contains(WidgetState.selected)
+                    ? besedila.labelMedium?.copyWith(color: barve.primary)
+                    : besedila.labelMedium)
+                ?.copyWith(fontSize: 12),
+      ),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(
+          color: s.contains(WidgetState.selected)
+              ? barve.primary
+              : barve.onSurface.withValues(alpha: 0.65),
+        ),
+      ),
     ),
 
     tabBarTheme: TabBarThemeData(

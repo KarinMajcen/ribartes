@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/gostilna.dart';
 import '../services/gostilna_service.dart';
+import '../tema/tema.dart';
 import '../utils/format.dart';
+import '../widgets/skupno.dart';
 import 'rezervacija_screen.dart';
 
 /// Zaslon "Ti ujameš, mi spečemo" – moje rezervacije in partnerske gostilne (US-13).
@@ -16,23 +18,27 @@ class GostilneScreen extends StatefulWidget {
 class _GostilneScreenState extends State<GostilneScreen> {
   final _service = GostilnaService();
   late final Stream<List<Gostilna>> _gostilneTok = _service.gostilne();
-  late final Stream<List<Rezervacija>> _rezervacijeTok =
-      _service.mojeRezervacije();
+  late final Stream<List<Rezervacija>> _rezervacijeTok = _service
+      .mojeRezervacije();
 
   Future<void> _preklici(Rezervacija r) async {
     final potrdi = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Prekliči rezervacijo?'),
-        content: Text('${r.gostilnaIme}, ${formatDatum(r.termin)} ob '
-            '${formatUra(r.termin)}'),
+        content: Text(
+          '${r.gostilnaIme}, ${formatDatum(r.termin)} ob '
+          '${formatUra(r.termin)}',
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Ne')),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Ne'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Prekliči rezervacijo')),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Prekliči rezervacijo'),
+          ),
         ],
       ),
     );
@@ -52,12 +58,10 @@ class _GostilneScreenState extends State<GostilneScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final besedilo = Theme.of(context).textTheme;
-
     return Scaffold(
       appBar: AppBar(title: const Text('Ti ujameš, mi spečemo')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: Odmik.zaslon,
         children: [
           // --- Moje rezervacije (samo prihodnje) ---
           StreamBuilder<List<Rezervacija>>(
@@ -70,43 +74,30 @@ class _GostilneScreenState extends State<GostilneScreen> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Moje rezervacije', style: besedilo.titleLarge),
-                  const SizedBox(height: 8),
+                  const NaslovOdseka('Moje rezervacije'),
                   for (final r in prihodnje)
                     _RezervacijaKartica(
                       r,
                       onPreklici: r.aktivna ? () => _preklici(r) : null,
                     ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: Razmik.xl),
                 ],
               );
             },
           ),
 
           // --- Gostilne ---
-          Text('Partnerske gostilne', style: besedilo.titleLarge),
-          const SizedBox(height: 4),
-          Text(
-            'Prinesi svoj ulov – pripravijo ga s prilogo. Plačilo ob prihodu.',
-            style: besedilo.bodySmall,
+          const NaslovOdseka(
+            'Partnerske gostilne',
+            podnaslov: 'Prinesi svoj ulov – pripravijo ga s prilogo. Plačilo ob prihodu.',
           ),
-          const SizedBox(height: 8),
           StreamBuilder<List<Gostilna>>(
             stream: _gostilneTok,
             builder: (context, snap) {
-              if (snap.hasError) {
-                return const Text('Gostiln ni bilo mogoče naložiti.');
-              }
-              if (!snap.hasData) {
-                return const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
+              if (snap.hasError) return const NapakaNalaganja('Gostiln');
+              if (!snap.hasData) return const Nalaganje();
               return Column(
-                children: [
-                  for (final g in snap.data!) _GostilnaKartica(g),
-                ],
+                children: [for (final g in snap.data!) _GostilnaKartica(g)],
               );
             },
           ),
@@ -130,28 +121,36 @@ class _GostilnaKartica extends StatelessWidget {
           MaterialPageRoute(builder: (_) => RezervacijaScreen(gostilna: g)),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(Razmik.l),
           child: Row(
             children: [
-              const CircleAvatar(radius: 24, child: Icon(Icons.restaurant)),
-              const SizedBox(width: 16),
+              const IkonaVKrogu(Icons.restaurant),
+              const SizedBox(width: Razmik.m),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(g.ime, style: besedilo.titleMedium),
-                    Text('${g.kraj} · ${g.reka} · '
-                        '${g.odpreOb}:00–${g.zapreOb}:00'),
-                    const SizedBox(height: 4),
-                    Text(g.ponudba, style: besedilo.bodySmall),
+                    Text(
+                      '${g.kraj} · ${g.reka} · '
+                      '${g.odpreOb}:00–${g.zapreOb}:00',
+                      style: besedilo.bodySmall,
+                    ),
+                    const SizedBox(height: Razmik.xs),
+                    Text(g.ponudba, style: besedilo.bodyMedium),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: Razmik.s),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(formatCena(g.cenaPriprave), style: besedilo.titleSmall),
+                  Text(
+                    formatCena(g.cenaPriprave),
+                    style: besedilo.titleMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
                   Text('na osebo', style: besedilo.bodySmall),
                 ],
               ),
@@ -170,13 +169,20 @@ class _RezervacijaKartica extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final barve = Theme.of(context).colorScheme;
+    final rb = context.ribartes;
     final preklicana = r.stanje == StanjeRezervacije.preklicana;
 
+    // Bela kartica kot povsod; stanje pove le barva ikone.
     return Card(
-      color: preklicana ? null : barve.secondaryContainer,
       child: ListTile(
-        leading: Icon(preklicana ? Icons.event_busy : Icons.event_available),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: Razmik.l,
+          vertical: Razmik.xs,
+        ),
+        leading: IkonaVKrogu(
+          preklicana ? Icons.event_busy : Icons.event_available,
+          barva: preklicana ? rb.nevtralno : rb.uspeh,
+        ),
         title: Text(
           '${r.gostilnaIme} · ${formatDatum(r.termin)} ob ${formatUra(r.termin)}',
           style: preklicana

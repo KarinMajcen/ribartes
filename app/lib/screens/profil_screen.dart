@@ -8,6 +8,8 @@ import '../models/znacka.dart';
 import '../services/auth_service.dart';
 import '../services/dovolilnica_service.dart';
 import '../services/ulov_service.dart';
+import '../tema/tema.dart';
+import '../widgets/skupno.dart';
 import 'gostilne_screen.dart';
 import 'lestvica_screen.dart';
 
@@ -23,12 +25,12 @@ class _ProfilScreenState extends State<ProfilScreen> {
   final _auth = AuthService();
   final _ulovService = UlovService();
 
-  late final Stream<DocumentSnapshot<Map<String, dynamic>>> _profilTok =
-      _auth.mojProfil();
+  late final Stream<DocumentSnapshot<Map<String, dynamic>>> _profilTok = _auth
+      .mojProfil();
   late final Stream<List<Ulov>> _uloviTok = _ulovService.mojiUlovi();
   late final Stream<List<VrstaRibe>> _vrsteTok = _ulovService.vrsteRib();
-  late final Stream<List<Dovolilnica>> _dovolilniceTok =
-      DovolilnicaService().mojeDovolilnice();
+  late final Stream<List<Dovolilnica>> _dovolilniceTok = DovolilnicaService()
+      .mojeDovolilnice();
 
   Future<void> _odjava() async {
     final potrdi = await showDialog<bool>(
@@ -38,11 +40,13 @@ class _ProfilScreenState extends State<ProfilScreen> {
         content: const Text('Se res želiš odjaviti?'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Prekliči')),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Prekliči'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Odjava')),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Odjava'),
+          ),
         ],
       ),
     );
@@ -75,7 +79,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
               .join();
 
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: Odmik.zaslon,
             children: [
               // --- Glava ---
               Row(
@@ -85,26 +89,28 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     backgroundColor: barve.primary,
                     child: Text(
                       zacetnice.isEmpty ? '?' : zacetnice,
-                      style: TextStyle(
-                          fontSize: 26,
-                          color: barve.onPrimary,
-                          fontWeight: FontWeight.bold),
+                      style: besedilo.headlineSmall?.copyWith(
+                        color: barve.onPrimary,
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: Razmik.l),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(ime.isEmpty ? 'Ribič' : ime,
-                            style: besedilo.titleLarge),
-                        Text(email, style: besedilo.bodyMedium),
-                        const SizedBox(height: 4),
+                        Text(
+                          ime.isEmpty ? 'Ribič' : ime,
+                          style: besedilo.titleLarge,
+                        ),
+                        Text(email, style: besedilo.bodySmall),
+                        const SizedBox(height: Razmik.xs),
                         Chip(
                           visualDensity: VisualDensity.compact,
                           avatar: Icon(
-                              jeCuvaj ? Icons.badge : Icons.phishing,
-                              size: 16),
+                            jeCuvaj ? Icons.badge : Icons.phishing,
+                            size: 16,
+                          ),
                           label: Text(jeCuvaj ? 'Ribiški čuvaj' : 'Ribič'),
                         ),
                       ],
@@ -112,7 +118,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: Razmik.xl),
 
               // --- Statistika in značke (iz ulovov) ---
               StreamBuilder<List<VrstaRibe>>(
@@ -138,29 +144,41 @@ class _ProfilScreenState extends State<ProfilScreen> {
                   );
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: Razmik.xl),
 
+              const NaslovOdseka('Več'),
               Card(
+                margin: EdgeInsets.zero,
+                clipBehavior: Clip.antiAlias,
                 child: Column(
                   children: [
                     ListTile(
-                      leading: const Icon(Icons.leaderboard),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: Razmik.l,
+                        vertical: Razmik.xs,
+                      ),
+                      leading: const IkonaVKrogu(Icons.leaderboard_outlined),
                       title: const Text('Tedenska lestvica'),
-                      trailing: const Icon(Icons.chevron_right),
+                      subtitle: const Text('Največji ulovi tedna'),
+                      trailing: Icon(Icons.chevron_right, color: barve.primary),
                       onTap: () => _odpri(const LestvicaScreen()),
                     ),
-                    const Divider(height: 1),
+                    const Divider(height: 1, indent: 72),
                     ListTile(
-                      leading: const Icon(Icons.restaurant),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: Razmik.l,
+                        vertical: Razmik.xs,
+                      ),
+                      leading: const IkonaVKrogu(Icons.restaurant_outlined),
                       title: const Text('Ti ujameš, mi spečemo'),
                       subtitle: const Text('Rezervacije v gostilnah'),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: Icon(Icons.chevron_right, color: barve.primary),
                       onTap: () => _odpri(const GostilneScreen()),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: Razmik.xl),
               OutlinedButton.icon(
                 icon: const Icon(Icons.logout),
                 label: const Text('Odjava'),
@@ -189,7 +207,6 @@ class _StatistikaInZnacke extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final besedilo = Theme.of(context).textTheme;
     final vrst = ulovi.map((u) => u.vrstaId).toSet().length;
     final spuscenih = ulovi.where((u) => u.spuscena).length;
     Ulov? najvecji;
@@ -202,14 +219,13 @@ class _StatistikaInZnacke extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Statistika', style: besedilo.titleLarge),
-        const SizedBox(height: 8),
+        const NaslovOdseka('Statistika'),
         GridView.count(
           crossAxisCount: 3,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
+          mainAxisSpacing: Razmik.s,
+          crossAxisSpacing: Razmik.s,
           childAspectRatio: 1.1,
           children: [
             _Stevilka('${ulovi.length}', 'ulovov'),
@@ -225,16 +241,14 @@ class _StatistikaInZnacke extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 24),
-        Text('Značke ($odklenjenih / ${znacke.length})',
-            style: besedilo.titleLarge),
-        const SizedBox(height: 8),
+        const SizedBox(height: Razmik.xl),
+        NaslovOdseka('Značke ($odklenjenih / ${znacke.length})'),
         GridView.count(
           crossAxisCount: 4,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
+          mainAxisSpacing: Razmik.s,
+          crossAxisSpacing: Razmik.s,
           childAspectRatio: 0.75,
           children: [for (final z in znacke) _ZnackaPloscica(z)],
         ),
@@ -254,21 +268,19 @@ class _Stevilka extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(Razmik.s),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            FittedBox(
-              child: Text(vrednost,
-                  style: besedilo.headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.bold)),
+            FittedBox(child: Text(vrednost, style: besedilo.headlineSmall)),
+            const SizedBox(height: Razmik.xs),
+            Text(
+              oznaka,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: besedilo.bodySmall,
             ),
-            const SizedBox(height: 4),
-            Text(oznaka,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: besedilo.bodySmall),
           ],
         ),
       ),
@@ -283,31 +295,33 @@ class _ZnackaPloscica extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final barve = Theme.of(context).colorScheme;
+    final rb = context.ribartes;
     return Tooltip(
       message: z.opis,
       triggerMode: TooltipTriggerMode.tap,
       child: Semantics(
-        label: '${z.ime}, ${z.odklenjena ? 'odklenjena' : 'zaklenjena'}. ${z.opis}',
+        label:
+            '${z.ime}, ${z.odklenjena ? 'odklenjena' : 'zaklenjena'}. ${z.opis}',
         child: Column(
           children: [
             CircleAvatar(
               radius: 28,
+              // Odklenjena značka je nagrada – zato jantarna "muha".
               backgroundColor: z.odklenjena
-                  ? barve.tertiaryContainer
+                  ? rb.nagradaOzadje
                   : barve.surfaceContainerHighest,
               child: Icon(
                 z.odklenjena ? z.ikona : Icons.lock,
-                color: z.odklenjena ? barve.onTertiaryContainer : barve.outline,
+                color: z.odklenjena ? rb.nagradaBesedilo : barve.outline,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: Razmik.xs),
             Text(
               z.ime,
               textAlign: TextAlign.center,
               maxLines: 2,
-              style: TextStyle(
-                fontSize: 12,
-                color: z.odklenjena ? null : barve.outline,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: z.odklenjena ? barve.onSurface : barve.outline,
               ),
             ),
           ],

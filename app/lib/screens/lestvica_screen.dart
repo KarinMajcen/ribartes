@@ -5,9 +5,10 @@ import '../models/ulov.dart';
 import '../services/auth_service.dart';
 import '../services/revir_service.dart';
 import '../services/ulov_service.dart';
-import '../utils/format.dart';
 import '../tema/tema.dart';
+import '../utils/format.dart';
 import '../widgets/prazno_stanje.dart';
+import '../widgets/skupno.dart';
 
 /// Zaslon "Tedenska lestvica" – pokriva US-12.
 class LestvicaScreen extends StatefulWidget {
@@ -37,9 +38,9 @@ class _LestvicaScreenState extends State<LestvicaScreen> {
         stream: _revirjiTok,
         builder: (context, revirjiSnap) {
           // Seznam rek brez ponovitev, po abecedi.
-          final reke = {for (final r in revirjiSnap.data ?? <Revir>[]) r.reka}
-              .toList()
-            ..sort();
+          final reke = {
+            for (final r in revirjiSnap.data ?? <Revir>[]) r.reka,
+          }.toList()..sort();
           if (reke.isNotEmpty && (_reka == null || !reke.contains(_reka))) {
             _reka = reke.first;
           }
@@ -48,7 +49,12 @@ class _LestvicaScreenState extends State<LestvicaScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                padding: const EdgeInsets.fromLTRB(
+                  Razmik.l,
+                  Razmik.s,
+                  Razmik.l,
+                  0,
+                ),
                 child: Text(
                   'Teden ${formatDatum(zacetek)} – ${formatDatum(konec)} · '
                   'največji ulovi po dolžini',
@@ -60,11 +66,16 @@ class _LestvicaScreenState extends State<LestvicaScreen> {
                 height: 56,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Razmik.m,
+                    vertical: Razmik.s,
+                  ),
                   children: [
                     for (final reka in reke)
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Razmik.xs,
+                        ),
                         child: ChoiceChip(
                           label: Text(reka),
                           selected: reka == _reka,
@@ -79,29 +90,28 @@ class _LestvicaScreenState extends State<LestvicaScreen> {
                   stream: _uloviTok,
                   builder: (context, snap) {
                     if (snap.hasError) {
-                      return const _Sporocilo(
-                          'Lestvice ni bilo mogoče naložiti.');
+                      return const NapakaNalaganja('Lestvice');
                     }
                     if (!snap.hasData || _reka == null) {
-                      return const Center(child: CircularProgressIndicator());
+                      return const Nalaganje();
                     }
-                    final lestvica = snap.data!
-                        .where((u) => u.reka == _reka)
-                        .toList()
-                      ..sort((a, b) => b.dolzinaCm.compareTo(a.dolzinaCm));
+                    final lestvica =
+                        snap.data!.where((u) => u.reka == _reka).toList()
+                          ..sort((a, b) => b.dolzinaCm.compareTo(a.dolzinaCm));
 
                     if (lestvica.isEmpty) {
                       // Scenarij "ni ulovov" iz US-12.
                       return const PraznoStanje(
                         ikona: Icons.leaderboard,
                         naslov: 'Ta teden še ni ulovov',
-                        razlaga: 'Vpiši ulov s te reke in bodi prvi na lestvici.',
+                        razlaga:
+                            'Vpiši ulov s te reke in bodi prvi na lestvici.',
                       );
                     }
 
                     final prikaz = lestvica.take(_najvec).toList();
                     return ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                      padding: Odmik.zaslon,
                       children: [
                         // Prva tri mesta na zmagovalnem odru, ostali pod njim.
                         _Oder(
@@ -110,14 +120,14 @@ class _LestvicaScreenState extends State<LestvicaScreen> {
                           prvi: prikaz.take(3).toList(),
                           mojUid: _mojUid,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: Razmik.l),
                         for (var i = 3; i < prikaz.length; i++)
                           _Vrstica(
                             mesto: i + 1,
                             ulov: prikaz[i],
                             moj: prikaz[i].uid == _mojUid,
                           ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: Razmik.l),
                         Text(
                           'Zmagovalec tedna prejme nagrado sponzorja.',
                           textAlign: TextAlign.center,
@@ -196,19 +206,24 @@ class _Stopnicka extends StatelessWidget {
     final besedilo = Theme.of(context).textTheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(horizontal: Razmik.xs),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          Text(medalje[mesto]!, style: TextStyle(fontSize: mesto == 1 ? 40 : 30)),
+          Text(
+            medalje[mesto]!,
+            style: TextStyle(fontSize: mesto == 1 ? 40 : 30),
+          ),
           Text(
             '${ulov.dolzinaCm.toStringAsFixed(0)} cm',
             style: besedilo.titleMedium?.copyWith(fontWeight: FontWeight.bold),
           ),
-          Text(ulov.vrstaIme,
-              style: besedilo.bodySmall,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis),
+          Text(
+            ulov.vrstaIme,
+            style: besedilo.bodySmall,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           Text(
             moj ? 'Ti' : ulov.javnoIme,
             style: besedilo.bodySmall?.copyWith(
@@ -217,7 +232,7 @@ class _Stopnicka extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: Razmik.s),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: visina),
             duration: Duration(milliseconds: 600 + mesto * 150),
@@ -230,15 +245,18 @@ class _Stopnicka extends StatelessWidget {
                   end: Alignment.bottomCenter,
                   colors: [barva, Color.lerp(barva, Paleta.tolmun, 0.25)!],
                 ),
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(10)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(Zaobljenost.majhna),
+                ),
                 border: moj
                     ? Border.all(
-                        color: Theme.of(context).colorScheme.primary, width: 3)
+                        color: Theme.of(context).colorScheme.primary,
+                        width: 3,
+                      )
                     : null,
               ),
               alignment: Alignment.topCenter,
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: Razmik.s),
               child: h > 30
                   ? Text(
                       '$mesto',
@@ -268,8 +286,14 @@ class _Vrstica extends StatelessWidget {
     final barve = Theme.of(context).colorScheme;
     const medalje = {1: '🥇', 2: '🥈', 3: '🥉'};
 
+    // Moja vrstica: poudarjen rob (kot na odru), ne barvno polnilo.
     return Card(
-      color: moj ? barve.primaryContainer : null,
+      shape: moj
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Zaobljenost.kartica),
+              side: BorderSide(color: barve.primary, width: 2),
+            )
+          : null,
       child: ListTile(
         leading: SizedBox(
           width: 40,
@@ -280,7 +304,9 @@ class _Vrstica extends StatelessWidget {
             ),
           ),
         ),
-        title: Text('${ulov.vrstaIme} · ${ulov.dolzinaCm.toStringAsFixed(0)} cm'),
+        title: Text(
+          '${ulov.vrstaIme} · ${ulov.dolzinaCm.toStringAsFixed(0)} cm',
+        ),
         subtitle: Text(
           '${moj ? 'Ti' : ulov.javnoIme} · ${formatDatum(ulov.datum)}'
           '${ulov.revirIme == null ? '' : ' · ${ulov.revirIme}'}',
@@ -291,21 +317,6 @@ class _Vrstica extends StatelessWidget {
                 child: Icon(Icons.eco, color: context.ribartes.narava),
               )
             : null,
-      ),
-    );
-  }
-}
-
-class _Sporocilo extends StatelessWidget {
-  final String besedilo;
-  const _Sporocilo(this.besedilo);
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(besedilo, textAlign: TextAlign.center),
       ),
     );
   }

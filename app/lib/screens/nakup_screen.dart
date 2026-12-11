@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../models/dovolilnica.dart';
 import '../models/revir.dart';
 import '../services/dovolilnica_service.dart';
+import '../tema/tema.dart';
 import '../utils/format.dart';
+import '../widgets/skupno.dart';
 import 'dovolilnica_qr_screen.dart';
 
 /// Zaslon "Nakup dovolilnice" – pokriva US-05 in US-10 (popust s točkami).
@@ -55,7 +57,7 @@ class _NakupScreenState extends State<NakupScreen> {
         content: Text(
           '${_vrsta.naziv} dovolilnica – ${widget.revir.ime}\n'
           '${popust > 0 ? 'Popust s točkami: −${formatCena(popust)} '
-              '(${popust * Popust.tockNaEvro} točk)\n' : ''}'
+                    '(${popust * Popust.tockNaEvro} točk)\n' : ''}'
           'Znesek: ${formatCena(zaPlacilo)}\n\n'
           'To je simulirano plačilo. Kartica ne bo bremenjena.',
         ),
@@ -88,9 +90,11 @@ class _NakupScreenState extends State<NakupScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(popust > 0
-              ? 'Nakup uspešen. Porabljenih ${popust * Popust.tockNaEvro} točk.'
-              : 'Nakup uspešen. Dobra ribolovna sreča!'),
+          content: Text(
+            popust > 0
+                ? 'Nakup uspešen. Porabljenih ${popust * Popust.tockNaEvro} točk.'
+                : 'Nakup uspešen. Dobra ribolovna sreča!',
+          ),
         ),
       );
       // Zamenja zaslon nakupa z zaslonom QR kode (gumb Nazaj ne vrne na nakup).
@@ -119,8 +123,13 @@ class _NakupScreenState extends State<NakupScreen> {
     );
   }
 
-  Widget _zgradi(BuildContext context, int tocke, double polnaCena,
-      int moznPopust, int popust) {
+  Widget _zgradi(
+    BuildContext context,
+    int tocke,
+    double polnaCena,
+    int moznPopust,
+    int popust,
+  ) {
     final besedilo = Theme.of(context).textTheme;
     final barve = Theme.of(context).colorScheme;
     final (veljaOd, veljaDo) = _vrsta.veljavnost(_datum);
@@ -128,27 +137,27 @@ class _NakupScreenState extends State<NakupScreen> {
 
     final String opisTock;
     if (tocke < Popust.tockNaEvro) {
-      opisTock = 'Imaš $tocke točk. '
+      opisTock =
+          'Imaš $tocke točk. '
           'Za popust potrebuješ vsaj ${Popust.tockNaEvro} točk.';
     } else if (moznPopust == 0) {
       opisTock = 'Imaš $tocke točk. Za to ceno popust ni mogoč.';
     } else {
-      opisTock = 'Imaš $tocke točk → popust ${formatCena(moznPopust)} '
+      opisTock =
+          'Imaš $tocke točk → popust ${formatCena(moznPopust)} '
           '(porabiš ${moznPopust * Popust.tockNaEvro} točk)';
     }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Nakup dovolilnice')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: Odmik.zaslon,
         children: [
           Text(widget.revir.ime, style: besedilo.headlineSmall),
-          Text(widget.revir.ribiskaDruzina,
-              style: TextStyle(color: barve.onSurfaceVariant)),
-          const SizedBox(height: 24),
+          Text(widget.revir.ribiskaDruzina, style: besedilo.bodySmall),
+          const SizedBox(height: Razmik.xl),
 
-          Text('Vrsta dovolilnice', style: besedilo.titleMedium),
-          const SizedBox(height: 8),
+          const NaslovOdseka('Vrsta dovolilnice', majhen: true),
           SegmentedButton<VrstaDovolilnice>(
             segments: [
               for (final v in VrstaDovolilnice.values)
@@ -158,11 +167,11 @@ class _NakupScreenState extends State<NakupScreen> {
             onSelectionChanged: (izbrane) =>
                 setState(() => _vrsta = izbrane.first),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: Razmik.xl),
 
-          Text('Datum začetka', style: besedilo.titleMedium),
-          const SizedBox(height: 8),
+          const NaslovOdseka('Datum začetka', majhen: true),
           Card(
+            margin: EdgeInsets.zero,
             child: ListTile(
               leading: const Icon(Icons.calendar_month),
               title: Text(formatDatum(_datum)),
@@ -170,16 +179,15 @@ class _NakupScreenState extends State<NakupScreen> {
               onTap: _nalaganje ? null : _izberiDatum,
             ),
           ),
-          if (_datumVPreteklosti)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text('Datum ne sme biti v preteklosti.',
-                  style: TextStyle(color: barve.error)),
-            ),
-          const SizedBox(height: 16),
+          if (_datumVPreteklosti) ...[
+            const SizedBox(height: Razmik.s),
+            const SporociloNapake('Datum ne sme biti v preteklosti.'),
+          ],
+          const SizedBox(height: Razmik.l),
 
           // --- US-10: popust s točkami ---
           Card(
+            margin: EdgeInsets.zero,
             child: SwitchListTile(
               secondary: const Icon(Icons.stars),
               title: const Text('Unovči točke'),
@@ -191,30 +199,35 @@ class _NakupScreenState extends State<NakupScreen> {
                   : (v) => setState(() => _unovciTocke = v),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Razmik.xl),
 
+          // Povzetek: bela kartica, poudarjen je le znesek.
+          const NaslovOdseka('Povzetek', majhen: true),
           Card(
-            color: barve.secondaryContainer,
+            margin: EdgeInsets.zero,
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(Razmik.l),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Povzetek', style: besedilo.titleMedium),
-                  const SizedBox(height: 8),
                   Text('Velja od: ${formatDatum(veljaOd)}, 00:00'),
                   Text('Velja do: ${formatDatum(veljaDo)}, 23:59'),
                   const Divider(height: 24),
                   if (popust > 0) ...[
                     _Vrstica('Cena', formatCena(polnaCena)),
                     _Vrstica('Popust s točkami', '−${formatCena(popust)}'),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: Razmik.s),
                   ],
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('Za plačilo', style: besedilo.titleMedium),
-                      Text(formatCena(zaPlacilo), style: besedilo.titleLarge),
+                      Text(
+                        formatCena(zaPlacilo),
+                        style: besedilo.titleLarge?.copyWith(
+                          color: barve.primary,
+                        ),
+                      ),
                     ],
                   ),
                 ],
@@ -223,32 +236,18 @@ class _NakupScreenState extends State<NakupScreen> {
           ),
 
           if (_napaka != null) ...[
-            const SizedBox(height: 16),
-            Text(_napaka!,
-                style: TextStyle(color: barve.error),
-                textAlign: TextAlign.center),
+            const SizedBox(height: Razmik.l),
+            SporociloNapake(_napaka!),
           ],
-          const SizedBox(height: 80),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-            icon: _nalaganje
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.payment),
-            label: Text('Plačaj ${formatCena(zaPlacilo)}'),
-            onPressed: (_nalaganje || _datumVPreteklosti)
-                ? null
-                : () => _placaj(polnaCena: polnaCena, popust: popust),
-          ),
-        ),
+      bottomNavigationBar: SpodnjiGumb(
+        ikona: Icons.payment,
+        besedilo: 'Plačaj ${formatCena(zaPlacilo)}',
+        nalaganje: _nalaganje,
+        onPressed: _datumVPreteklosti
+            ? null
+            : () => _placaj(polnaCena: polnaCena, popust: popust),
       ),
     );
   }

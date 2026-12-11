@@ -5,9 +5,10 @@ import '../services/revir_service.dart';
 import '../tema/tema.dart';
 import '../utils/format.dart';
 import '../widgets/reka_glava.dart';
+import '../widgets/prazno_stanje.dart';
+import '../widgets/skupno.dart';
 import 'revir_detail_screen.dart';
 import 'zemljevid_screen.dart';
-import '../widgets/prazno_stanje.dart';
 
 /// Zaslon "Revirji" – pokriva US-03.
 class RevirjiScreen extends StatefulWidget {
@@ -31,16 +32,21 @@ class _RevirjiScreenState extends State<RevirjiScreen> {
           IconButton(
             tooltip: 'Zemljevid',
             icon: const Icon(Icons.map),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ZemljevidScreen()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const ZemljevidScreen())),
           ),
         ],
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: const EdgeInsets.fromLTRB(
+              Razmik.l,
+              Razmik.s,
+              Razmik.l,
+              Razmik.s,
+            ),
             child: TextField(
               decoration: const InputDecoration(
                 hintText: 'Išči po reki ali vrsti ribe',
@@ -54,29 +60,27 @@ class _RevirjiScreenState extends State<RevirjiScreen> {
               stream: _tok,
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return const _Sporocilo(
-                    'Revirjev ni bilo mogoče naložiti. Poskusi znova.',
-                  );
+                  return const NapakaNalaganja('Revirjev');
                 }
-                if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
+                if (!snapshot.hasData) return const Nalaganje();
 
-                final revirji =
-                    snapshot.data!.where((r) => r.ustreza(_iskanje)).toList();
+                final revirji = snapshot.data!
+                    .where((r) => r.ustreza(_iskanje))
+                    .toList();
 
                 if (revirji.isEmpty) {
                   // Scenarij "ni zadetkov" iz US-03.
                   return const PraznoStanje(
                     ikona: Icons.search_off,
                     naslov: 'Ni revirjev, ki ustrezajo iskanju',
-                    razlaga: 'Poskusi z imenom reke ali vrste ribe, '
+                    razlaga:
+                        'Poskusi z imenom reke ali vrste ribe, '
                         'npr. »Soča« ali »lipan«.',
                   );
                 }
 
                 return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  padding: Odmik.zaslon,
                   itemCount: revirji.length,
                   separatorBuilder: (_, _) => const SizedBox(height: Razmik.s),
                   itemBuilder: (context, i) => _RevirKartica(revirji[i]),
@@ -129,8 +133,11 @@ class _RevirKartica extends StatelessWidget {
                     visina: 60,
                     zaobljenost: BorderRadius.circular(Zaobljenost.gumb),
                     otrok: const Center(
-                      child: Icon(Icons.phishing,
-                          color: Paleta.naBarvi, size: 26),
+                      child: Icon(
+                        Icons.phishing,
+                        color: Paleta.naBarvi,
+                        size: 26,
+                      ),
                     ),
                   ),
                 ),
@@ -141,9 +148,8 @@ class _RevirKartica extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(revir.ime, style: besedilo.titleMedium),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: Razmik.xs),
                     Text(revir.ribiskaDruzina, style: besedilo.bodySmall),
-                    const SizedBox(height: 2),
                     Text(
                       _vrste,
                       style: besedilo.bodySmall,
@@ -159,8 +165,7 @@ class _RevirKartica extends StatelessWidget {
                 children: [
                   Text(
                     formatCena(revir.cenaDnevna),
-                    style: besedilo.titleMedium
-                        ?.copyWith(color: barve.primary),
+                    style: besedilo.titleMedium?.copyWith(color: barve.primary),
                   ),
                   Text('na dan', style: besedilo.bodySmall),
                 ],
@@ -168,21 +173,6 @@ class _RevirKartica extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Sporocilo extends StatelessWidget {
-  final String besedilo;
-  const _Sporocilo(this.besedilo);
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(besedilo, textAlign: TextAlign.center),
       ),
     );
   }

@@ -9,6 +9,7 @@ import '../services/dovolilnica_service.dart';
 import '../services/ulov_service.dart';
 import '../tema/tema.dart';
 import '../utils/format.dart';
+import '../widgets/skupno.dart';
 import '../widgets/valovi_glava.dart';
 import 'app_shell.dart';
 import 'dovolilnica_qr_screen.dart';
@@ -40,10 +41,10 @@ class _HomeScreenState extends State<HomeScreen> {
   final _ulovService = UlovService();
 
   // Toke ustvarimo enkrat (ne ob vsakem izrisu), da zaslon ne utripa.
-  late final Stream<DocumentSnapshot<Map<String, dynamic>>> _profilTok =
-      _auth.mojProfil();
-  late final Stream<List<Dovolilnica>> _dovolilniceTok =
-      DovolilnicaService().mojeDovolilnice();
+  late final Stream<DocumentSnapshot<Map<String, dynamic>>> _profilTok = _auth
+      .mojProfil();
+  late final Stream<List<Dovolilnica>> _dovolilniceTok = DovolilnicaService()
+      .mojeDovolilnice();
   late final Stream<List<Ulov>> _uloviTok = _ulovService.mojiUlovi();
   late final Stream<List<VrstaRibe>> _vrsteTok = _ulovService.vrsteRib();
 
@@ -82,14 +83,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(
-                Razmik.l, Razmik.xs, Razmik.l, 100),
+              Razmik.l,
+              Razmik.xs,
+              Razmik.l,
+              100,
+            ),
             children: [
               ValoviGlava(ime: prvoIme),
               const SizedBox(height: Razmik.l),
 
               if (jeCuvaj) ...[
                 _CuvajVrstica(
-                    onTap: () => _odpri(const PreveriDovolilnicoScreen())),
+                  onTap: () => _odpri(const PreveriDovolilnicoScreen()),
+                ),
                 const SizedBox(height: Razmik.l),
               ],
 
@@ -109,7 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: Razmik.xl),
 
               // --- Danes ob vodi ---
-              _Naslov(
+              NaslovOdseka(
                 'Danes ob vodi',
                 akcija: 'Vse dovolilnice',
                 onAkcija: () => _zavihek(Zavihek.dovolilnice),
@@ -118,10 +124,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 stream: _dovolilniceTok,
                 builder: (context, snap) {
                   if (!snap.hasData) return const SizedBox(height: 72);
-                  final veljavne = snap.data!
-                      .where((d) => d.stanje == StanjeDovolilnice.veljavna)
-                      .toList()
-                    ..sort((a, b) => a.veljaDo.compareTo(b.veljaDo));
+                  final veljavne =
+                      snap.data!
+                          .where((d) => d.stanje == StanjeDovolilnice.veljavna)
+                          .toList()
+                        ..sort((a, b) => a.veljaDo.compareTo(b.veljaDo));
                   return _DovolilniceDanes(
                     veljavne: veljavne,
                     onOdpri: (d) => _odpri(DovolilnicaQrScreen(id: d.id)),
@@ -132,7 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: Razmik.xl),
 
               // --- Hitri dostop ---
-              const _Naslov('Hitri dostop'),
+              const NaslovOdseka('Hitri dostop'),
               GridView.count(
                 crossAxisCount: 2,
                 shrinkWrap: true,
@@ -141,16 +148,30 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisSpacing: Razmik.m,
                 childAspectRatio: 1.55,
                 children: [
-                  _Ploscica(Icons.water_outlined, 'Revirji',
-                      'Kupi dovolilnico', () => _zavihek(Zavihek.revirji)),
-                  _Ploscica(Icons.photo_album_outlined, 'Ribji album',
-                      'Kartice in ulovi', () => _zavihek(Zavihek.album)),
-                  _Ploscica(Icons.leaderboard_outlined, 'Lestvica',
-                      'Največji ulovi tedna',
-                      () => _odpri(const LestvicaScreen())),
-                  _Ploscica(Icons.restaurant_outlined, 'Gostilne',
-                      'Ti ujameš, mi spečemo',
-                      () => _odpri(const GostilneScreen())),
+                  _Ploscica(
+                    Icons.water_outlined,
+                    'Revirji',
+                    'Kupi dovolilnico',
+                    () => _zavihek(Zavihek.revirji),
+                  ),
+                  _Ploscica(
+                    Icons.photo_album_outlined,
+                    'Ribji album',
+                    'Kartice in ulovi',
+                    () => _zavihek(Zavihek.album),
+                  ),
+                  _Ploscica(
+                    Icons.leaderboard_outlined,
+                    'Lestvica',
+                    'Največji ulovi tedna',
+                    () => _odpri(const LestvicaScreen()),
+                  ),
+                  _Ploscica(
+                    Icons.restaurant_outlined,
+                    'Gostilne',
+                    'Ti ujameš, mi spečemo',
+                    () => _odpri(const GostilneScreen()),
+                  ),
                 ],
               ),
             ],
@@ -162,30 +183,6 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 // ───────────────────────────────────────────────────────── sestavni deli
-
-class _Naslov extends StatelessWidget {
-  final String besedilo;
-  final String? akcija;
-  final VoidCallback? onAkcija;
-  const _Naslov(this.besedilo, {this.akcija, this.onAkcija});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Razmik.s),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(besedilo,
-                style: Theme.of(context).textTheme.titleLarge),
-          ),
-          if (akcija != null)
-            TextButton(onPressed: onAkcija, child: Text(akcija!)),
-        ],
-      ),
-    );
-  }
-}
 
 /// Ena kartica s tremi številkami. Točke so v barvi nagrad, pod njimi
 /// tanek napredek do prvega popusta.
@@ -212,7 +209,9 @@ class _StatistikaPas extends StatelessWidget {
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.symmetric(
-            vertical: Razmik.l, horizontal: Razmik.s),
+          vertical: Razmik.l,
+          horizontal: Razmik.s,
+        ),
         child: IntrinsicHeight(
           child: Row(
             children: [
@@ -223,7 +222,11 @@ class _StatistikaPas extends StatelessWidget {
                   barva: rb.nagradaBesedilo,
                   dodatek: Padding(
                     padding: const EdgeInsets.fromLTRB(
-                        Razmik.m, Razmik.s, Razmik.m, 0),
+                      Razmik.m,
+                      Razmik.s,
+                      Razmik.m,
+                      0,
+                    ),
                     child: Column(
                       children: [
                         ClipRRect(
@@ -234,8 +237,7 @@ class _StatistikaPas extends StatelessWidget {
                                 : 1,
                             minHeight: 5,
                             color: rb.nagrada,
-                            backgroundColor:
-                                rb.nagrada.withValues(alpha: 0.18),
+                            backgroundColor: rb.nagrada.withValues(alpha: 0.18),
                           ),
                         ),
                         const SizedBox(height: Razmik.xs),
@@ -260,7 +262,9 @@ class _StatistikaPas extends StatelessWidget {
                   borderRadius: BorderRadius.circular(Zaobljenost.gumb),
                   onTap: onAlbum,
                   child: _Stevilka(
-                      vrednost: '$vrst/$vsehVrst', oznaka: 'kartic v albumu'),
+                    vrednost: '$vrst/$vsehVrst',
+                    oznaka: 'kartic v albumu',
+                  ),
                 ),
               ),
             ],
@@ -276,8 +280,12 @@ class _Stevilka extends StatelessWidget {
   final String oznaka;
   final Color? barva;
   final Widget? dodatek;
-  const _Stevilka(
-      {required this.vrednost, required this.oznaka, this.barva, this.dodatek});
+  const _Stevilka({
+    required this.vrednost,
+    required this.oznaka,
+    this.barva,
+    this.dodatek,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -285,8 +293,7 @@ class _Stevilka extends StatelessWidget {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(vrednost,
-            style: besedilo.headlineMedium?.copyWith(color: barva)),
+        Text(vrednost, style: besedilo.headlineMedium?.copyWith(color: barva)),
         Text(oznaka, style: besedilo.bodySmall, textAlign: TextAlign.center),
         ?dodatek,
       ],
@@ -319,16 +326,20 @@ class _DovolilniceDanes extends StatelessWidget {
           padding: const EdgeInsets.all(Razmik.l),
           child: Row(
             children: [
-              _IkonaVKrogu(Icons.qr_code_2, rb.nevtralno),
+              IkonaVKrogu(Icons.qr_code_2, barva: rb.nevtralno),
               const SizedBox(width: Razmik.m),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Danes nimaš veljavne dovolilnice',
-                        style: besedilo.titleMedium),
-                    Text('Izberi revir in jo kupi v nekaj korakih.',
-                        style: besedilo.bodySmall),
+                    Text(
+                      'Danes nimaš veljavne dovolilnice',
+                      style: besedilo.titleMedium,
+                    ),
+                    Text(
+                      'Izberi revir in jo kupi v nekaj korakih.',
+                      style: besedilo.bodySmall,
+                    ),
                   ],
                 ),
               ),
@@ -374,10 +385,12 @@ class _VrsticaDovolilnice extends StatelessWidget {
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(
-            horizontal: Razmik.l, vertical: Razmik.m),
+          horizontal: Razmik.l,
+          vertical: Razmik.m,
+        ),
         child: Row(
           children: [
-            _IkonaVKrogu(Icons.qr_code_2, rb.uspeh),
+            IkonaVKrogu(Icons.qr_code_2, barva: rb.uspeh),
             const SizedBox(width: Razmik.m),
             Expanded(
               child: Column(
@@ -394,7 +407,8 @@ class _VrsticaDovolilnice extends StatelessWidget {
                           style: kmalu
                               ? TextStyle(
                                   color: rb.opozorilo,
-                                  fontWeight: FontWeight.w700)
+                                  fontWeight: FontWeight.w700,
+                                )
                               : null,
                         ),
                       ],
@@ -403,33 +417,19 @@ class _VrsticaDovolilnice extends StatelessWidget {
                 ],
               ),
             ),
-            Text('QR',
-                style: besedilo.labelMedium
-                    ?.copyWith(color: Theme.of(context).colorScheme.primary)),
-            Icon(Icons.chevron_right,
-                color: Theme.of(context).colorScheme.primary),
+            Text(
+              'QR',
+              style: besedilo.labelMedium?.copyWith(
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+            Icon(
+              Icons.chevron_right,
+              color: Theme.of(context).colorScheme.primary,
+            ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _IkonaVKrogu extends StatelessWidget {
-  final IconData ikona;
-  final Color barva;
-  const _IkonaVKrogu(this.ikona, this.barva);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: barva.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(Zaobljenost.gumb),
-      ),
-      child: Icon(ikona, color: barva),
     );
   }
 }
@@ -445,8 +445,10 @@ class _CuvajVrstica extends StatelessWidget {
       margin: EdgeInsets.zero,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(
-            horizontal: Razmik.l, vertical: Razmik.xs),
-        leading: _IkonaVKrogu(Icons.qr_code_scanner, barve.primary),
+          horizontal: Razmik.l,
+          vertical: Razmik.xs,
+        ),
+        leading: IkonaVKrogu(Icons.qr_code_scanner, barva: barve.primary),
         title: const Text('Preveri dovolilnico'),
         subtitle: const Text('Vloga: ribiški čuvaj'),
         trailing: Icon(Icons.chevron_right, color: barve.primary),
@@ -478,15 +480,17 @@ class _Ploscica extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _IkonaVKrogu(ikona, barve.primary),
+              IkonaVKrogu(ikona, barva: barve.primary),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(naslov, style: besedilo.titleMedium),
-                  Text(podnaslov,
-                      style: besedilo.bodySmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
+                  Text(
+                    podnaslov,
+                    style: besedilo.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ],
               ),
             ],
