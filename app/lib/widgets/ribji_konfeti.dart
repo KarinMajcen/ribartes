@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../tema/tema.dart';
+
 /// Konfeti iz ribic: ribice padajo z vrha zaslona, se vrtijo in zibljejo.
 /// Uporaba: [RibjiKonfeti.pokazi] ga za nekaj sekund položi čez cel zaslon.
 class RibjiKonfeti extends StatefulWidget {
@@ -86,7 +88,7 @@ class _KonfetiSlikar extends CustomPainter {
           text: d.emoji,
           style: TextStyle(
             fontSize: d.velikost,
-            color: Colors.black.withValues(alpha: prosojnost),
+            color: Paleta.tolmun.withValues(alpha: prosojnost),
           ),
         ),
         textDirection: TextDirection.ltr,

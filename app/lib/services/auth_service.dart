@@ -21,6 +21,12 @@ class AuthService {
 
   User? get trenutniUporabnik => _auth.currentUser;
 
+  /// Tok profila prijavljenega uporabnika (ime, točke, vloga) iz zbirke "uporabniki".
+  Stream<DocumentSnapshot<Map<String, dynamic>>> mojProfil() => _db
+      .collection('uporabniki')
+      .doc(_auth.currentUser!.uid)
+      .snapshots();
+
   /// US-01: ustvari račun in profil ribiča v zbirki "uporabniki".
   Future<void> registracija({
     required String ime,

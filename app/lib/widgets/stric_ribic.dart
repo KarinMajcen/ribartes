@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../tema/tema.dart';
+
 /// Stric ribič – animiran lik, ki ribiča na zavihku Dovolilnice "nadere".
 /// Kaj reče, je odvisno od tega, ali ima ribič veljavno dovolilnico.
 ///
@@ -270,9 +272,6 @@ class _StricRibicState extends State<StricRibic> with TickerProviderStateMixin {
                         color: barve.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(color: barve.outline, width: 1.5),
-                        boxShadow: const [
-                          BoxShadow(blurRadius: 6, color: Colors.black26)
-                        ],
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -677,7 +676,7 @@ class _StricKomentarState extends State<StricKomentar>
               margin: const EdgeInsets.only(bottom: 30),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Paleta.kamen,
                 borderRadius: const BorderRadius.only(
                   topLeft: Radius.circular(16),
                   topRight: Radius.circular(16),
@@ -688,7 +687,7 @@ class _StricKomentarState extends State<StricKomentar>
               child: Text(
                 _prikazano,
                 style: const TextStyle(
-                  color: Colors.black87,
+                  color: Paleta.tolmun,
                   fontWeight: FontWeight.w600,
                   fontSize: 15,
                 ),

@@ -174,7 +174,7 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
                     width: 240,
                     height: 240,
                     decoration: BoxDecoration(
-                      border: Border.all(color: Colors.white, width: 3),
+                      border: Border.all(color: Paleta.naBarvi, width: 3),
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
@@ -282,7 +282,7 @@ class _PanelRezultata extends StatelessWidget {
       color: barva,
       padding: const EdgeInsets.all(16),
       child: DefaultTextStyle(
-        style: const TextStyle(color: Colors.white, fontSize: 16),
+        style: const TextStyle(color: Paleta.naBarvi, fontSize: 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -290,13 +290,13 @@ class _PanelRezultata extends StatelessWidget {
             const SizedBox(height: 4),
             Row(
               children: [
-                Icon(ikona, color: Colors.white, size: 40),
+                Icon(ikona, color: Paleta.naBarvi, size: 40),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     naslov,
                     style: const TextStyle(
-                        color: Colors.white,
+                        color: Paleta.naBarvi,
                         fontSize: 20,
                         fontWeight: FontWeight.bold),
                   ),
@@ -340,7 +340,7 @@ class _Podatek extends StatelessWidget {
         children: [
           SizedBox(
             width: 100,
-            child: Text(oznaka, style: const TextStyle(color: Colors.white70)),
+            child: Text(oznaka, style: const TextStyle(color: Paleta.naBarviBled)),
           ),
           Expanded(child: Text(vrednost)),
         ],

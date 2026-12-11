@@ -1,8 +1,8 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/revir.dart';
 import '../models/ulov.dart';
+import '../services/auth_service.dart';
 import '../services/revir_service.dart';
 import '../services/ulov_service.dart';
 import '../utils/format.dart';
@@ -22,7 +22,7 @@ class _LestvicaScreenState extends State<LestvicaScreen> {
 
   late final Stream<List<Revir>> _revirjiTok = RevirService().vsiRevirji();
   late final Stream<List<Ulov>> _uloviTok = UlovService().uloviTegaTedna();
-  final _mojUid = FirebaseAuth.instance.currentUser?.uid;
+  final _mojUid = AuthService().trenutniUporabnik?.uid;
 
   String? _reka;
 
@@ -147,9 +147,9 @@ class _Oder extends StatelessWidget {
   Widget build(BuildContext context) {
     // vrstni red na odru: 2., 1., 3.
     final razpored = <(int, double, Color)>[
-      (2, 90, const Color(0xFFB8C4C0)), // srebro
+      (2, 90, Paleta.srebro),
       (1, 125, Paleta.muha), // zlato = barva nagrad
-      (3, 70, const Color(0xFFC98A5A)), // bron
+      (3, 70, Paleta.bron),
     ];
 
     return SizedBox(
@@ -228,7 +228,7 @@ class _Stopnicka extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [barva, Color.lerp(barva, Colors.black, 0.25)!],
+                  colors: [barva, Color.lerp(barva, Paleta.tolmun, 0.25)!],
                 ),
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(10)),
@@ -243,7 +243,7 @@ class _Stopnicka extends StatelessWidget {
                   ? Text(
                       '$mesto',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: Paleta.naBarvi,
                         fontSize: 28,
                         fontWeight: FontWeight.w900,
                       ),

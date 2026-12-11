@@ -57,7 +57,6 @@ class _ValoviGlavaState extends State<ValoviGlava>
 
   @override
   Widget build(BuildContext context) {
-    final barve = Theme.of(context).colorScheme;
     final ime = widget.ime.isEmpty ? 'ribič' : widget.ime;
 
     return ClipRRect(
@@ -69,7 +68,7 @@ class _ValoviGlavaState extends State<ValoviGlava>
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: _noc
-                ? const [Color(0xFF0B1D3A), Color(0xFF1F2F5C)]
+                ? const [Paleta.nocNeboZgoraj, Paleta.nocNeboSpodaj]
                 : const [Paleta.soca, Paleta.tolmun],
           ),
         ),
@@ -91,7 +90,7 @@ class _ValoviGlavaState extends State<ValoviGlava>
                   Text(
                     '$_pozdrav, $ime!',
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: Paleta.naBarvi,
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
                     ),
@@ -101,13 +100,13 @@ class _ValoviGlavaState extends State<ValoviGlava>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Icon(Icons.lightbulb_outline,
-                          color: Colors.white70, size: 16),
+                          color: Paleta.naBarviBled, size: 16),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           'Nasvet dneva: $_nasvet',
                           style: const TextStyle(
-                              color: Colors.white70, fontSize: 13),
+                              color: Paleta.naBarviBled, fontSize: 13),
                         ),
                       ),
                     ],
@@ -136,7 +135,7 @@ class _Valovi extends CustomPainter {
       final y = r.nextDouble() * s.height * 0.6;
       final utrip = 0.35 + 0.65 * (0.5 + 0.5 * math.sin(t * 2 * math.pi * 3 + i));
       c.drawCircle(Offset(x, y), 0.8 + r.nextDouble() * 1.3,
-          Paint()..color = Colors.white.withValues(alpha: utrip));
+          Paint()..color = Paleta.naBarvi.withValues(alpha: utrip));
     }
   }
 
@@ -145,11 +144,11 @@ class _Valovi extends CustomPainter {
     final sredisce = Offset(s.width - 48, 34);
     c.drawCircle(sredisce, 22,
         Paint()
-          ..color = const Color(0xFFFFF59D).withValues(alpha: 0.25)
+          ..color = Paleta.lunaSij.withValues(alpha: 0.25)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12));
-    c.drawCircle(sredisce, 16, Paint()..color = const Color(0xFFFFF8E1));
+    c.drawCircle(sredisce, 16, Paint()..color = Paleta.luna);
     c.drawCircle(sredisce.translate(7, -5), 14,
-        Paint()..color = const Color(0xFF15264A));
+        Paint()..color = Paleta.nocNeboLuna);
   }
 
   void _val(Canvas c, Size s, double visina, double amplituda, double faza,
@@ -180,7 +179,7 @@ class _Valovi extends CustomPainter {
     final y = s.height - 34 + math.sin(faza * 3) * 4;
     c.save();
     c.translate(x, y);
-    final riba = Paint()..color = Colors.white.withValues(alpha: 0.85);
+    final riba = Paint()..color = Paleta.naBarvi.withValues(alpha: 0.85);
     c.drawOval(Rect.fromCenter(center: Offset.zero, width: 22, height: 11), riba);
     c.drawPath(
         Path()
@@ -193,8 +192,8 @@ class _Valovi extends CustomPainter {
         Paint()..color = Paleta.tolmun);
     c.restore();
 
-    _val(c, s, 28, 6, faza, Colors.white.withValues(alpha: 0.18));
-    _val(c, s, 18, 5, -faza * 1.3 + 1, Colors.white.withValues(alpha: 0.28));
+    _val(c, s, 28, 6, faza, Paleta.naBarvi.withValues(alpha: 0.18));
+    _val(c, s, 18, 5, -faza * 1.3 + 1, Paleta.naBarvi.withValues(alpha: 0.28));
   }
 
   @override

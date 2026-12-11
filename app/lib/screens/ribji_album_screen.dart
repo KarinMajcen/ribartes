@@ -476,9 +476,9 @@ class _LeskState extends State<_Lesk> with SingleTickerProviderStateMixin {
               begin: Alignment(-1 + p, -1),
               end: Alignment(p, 1),
               colors: [
-                Colors.white.withValues(alpha: 0),
-                Colors.white.withValues(alpha: 0.65),
-                Colors.white.withValues(alpha: 0),
+                Paleta.naBarvi.withValues(alpha: 0),
+                Paleta.naBarvi.withValues(alpha: 0.65),
+                Paleta.naBarvi.withValues(alpha: 0),
               ],
               stops: const [0.35, 0.5, 0.65],
             ),
