@@ -16,7 +16,7 @@ Koda v `app/lib/`:
 - `screens/` – zasloni (UI)
 - `services/` – repozitoriji; edini kličejo Firebase / zunanje API-je
 - `models/` – podatkovni razredi in poslovna pravila (veljavnost, popust, stanja)
-- `widgets/` – skupni gradniki (stric ribič, valovi, prazno stanje, vreme …)
+- `widgets/` – skupni gradniki (`skupno.dart`, glava domačega zaslona, stric ribič, prazno stanje, vreme …)
 - `tema/tema.dart` – sistem oblikovanja "Bistra voda" (barve, pisave, razmiki)
 - `data/` – testni podatki in koordinate
 
