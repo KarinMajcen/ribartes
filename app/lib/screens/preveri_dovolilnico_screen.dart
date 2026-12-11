@@ -9,11 +9,19 @@ import '../models/revir.dart';
 import '../services/dovolilnica_service.dart';
 import '../services/revir_service.dart';
 import '../utils/format.dart';
-import '../widgets/stric_ribic.dart';
 import '../tema/tema.dart';
+import '../widgets/stric_ribic.dart';
 
 /// Izid preverjanja – vsak ima svojo barvo in besedilo.
-enum _Izid { veljavna, seNeVelja, potekla, drugRevir, neObstaja, neznana, niPovezave }
+enum _Izid {
+  veljavna,
+  seNeVelja,
+  potekla,
+  drugRevir,
+  neObstaja,
+  neznana,
+  niPovezave,
+}
 
 class _Rezultat {
   final _Izid izid;
@@ -79,7 +87,8 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
         rezultat = const _Rezultat(_Izid.niPovezave);
       } on FirebaseException catch (e) {
         rezultat = _Rezultat(
-            e.code == 'unavailable' ? _Izid.niPovezave : _Izid.neObstaja);
+          e.code == 'unavailable' ? _Izid.niPovezave : _Izid.neObstaja,
+        );
       }
     }
 
@@ -128,7 +137,12 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
         children: [
           // --- Izbira revirja, na katerem je čuvaj ---
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: const EdgeInsets.fromLTRB(
+              Razmik.l,
+              Razmik.s,
+              Razmik.l,
+              Razmik.s,
+            ),
             child: StreamBuilder<List<Revir>>(
               stream: _revirjiTok,
               builder: (context, snapshot) {
@@ -144,9 +158,14 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
                   ),
                   items: [
                     const DropdownMenuItem<String?>(
-                        value: null, child: Text('Ne preverjaj revirja')),
+                      value: null,
+                      child: Text('Ne preverjaj revirja'),
+                    ),
                     for (final r in seznam)
-                      DropdownMenuItem<String?>(value: r.id, child: Text(r.ime)),
+                      DropdownMenuItem<String?>(
+                        value: r.id,
+                        child: Text(r.ime),
+                      ),
                   ],
                   onChanged: (id) => setState(() => _mojRevirId = id),
                 );
@@ -175,7 +194,7 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
                     height: 240,
                     decoration: BoxDecoration(
                       border: Border.all(color: Paleta.naBarvi, width: 3),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(Zaobljenost.kartica),
                     ),
                   ),
                 ),
@@ -189,9 +208,9 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
             top: false,
             child: _rezultat == null
                 ? const Padding(
-                    padding: EdgeInsets.all(24),
+                    padding: EdgeInsets.all(Razmik.xl),
                     child: Text(
-                      'Usmerite kamero v QR kodo na ribičevem telefonu.',
+                      'Usmeri kamero v QR kodo na ribičevem telefonu.',
                       textAlign: TextAlign.center,
                     ),
                   )
@@ -221,100 +240,108 @@ class _PanelRezultata extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = rezultat.dovolilnica;
-
+    final besedilo = Theme.of(context).textTheme;
     final rb = context.ribartes;
     final (barva, ikona, naslov) = switch (rezultat.izid) {
       _Izid.veljavna => (rb.uspeh, Icons.check_circle, 'Veljavna'),
       _Izid.seNeVelja => (
-          rb.opozorilo,
-          Icons.schedule,
-          'Še ne velja – velja od ${formatDatum(d!.veljaOd)}'
-        ),
+        rb.opozorilo,
+        Icons.schedule,
+        'Še ne velja – velja od ${formatDatum(d!.veljaOd)}',
+      ),
       _Izid.potekla => (
-          rb.napaka,
-          Icons.cancel,
-          'Ni veljavna – potekla ${formatDatum(d!.veljaDo)}'
-        ),
+        rb.napaka,
+        Icons.cancel,
+        'Ni veljavna – potekla ${formatDatum(d!.veljaDo)}',
+      ),
       _Izid.drugRevir => (
-          rb.opozorilo,
-          Icons.wrong_location,
-          'Velja za drug revir: ${d!.revirIme}'
-        ),
-      _Izid.neObstaja => (
-          rb.napaka,
-          Icons.help,
-          'Dovolilnica ne obstaja'
-        ),
+        rb.opozorilo,
+        Icons.wrong_location,
+        'Velja za drug revir: ${d!.revirIme}',
+      ),
+      _Izid.neObstaja => (rb.napaka, Icons.help, 'Dovolilnica ne obstaja'),
       _Izid.neznana => (rb.nevtralno, Icons.qr_code, 'Neznana koda'),
       _Izid.niPovezave => (
-          rb.nevtralno,
-          Icons.wifi_off,
-          'Ni povezave – dovolilnice ni mogoče preveriti'
-        ),
+        rb.nevtralno,
+        Icons.wifi_off,
+        'Ni povezave – dovolilnice ni mogoče preveriti',
+      ),
     };
 
     final obdobje = d == null
         ? ''
         : d.vrsta == VrstaDovolilnice.dnevna
-            ? formatDatum(d.veljaOd)
-            : '${formatDatum(d.veljaOd)} – ${formatDatum(d.veljaDo)}';
+        ? formatDatum(d.veljaOd)
+        : '${formatDatum(d.veljaOd)} – ${formatDatum(d.veljaDo)}';
 
     // Stričkov komentar na rezultat.
     final (komentar, razpolozenje) = switch (rezultat.izid) {
-      _Izid.veljavna => ('Hmpf. Vse v redu. Lahko ribari.',
-          RazpolozenjeStrica.radoveden),
-      _Izid.potekla => ('Sem vedel! Pot pod noge, kolega! 😤',
-          RazpolozenjeStrica.vesel),
-      _Izid.seNeVelja => ('Prezgodaj, kolega. Pridi, ko bo veljala.',
-          RazpolozenjeStrica.radoveden),
-      _Izid.drugRevir => ('Napačen revir! To je moja voda!',
-          RazpolozenjeStrica.jezen),
-      _Izid.neObstaja => ('Ta dovolilnica ne obstaja. Sumljivo ...',
-          RazpolozenjeStrica.jezen),
-      _Izid.neznana => ('Kaj mi pa to kažeš? Recept za golaž?',
-          RazpolozenjeStrica.radoveden),
-      _Izid.niPovezave => ('Brez signala. Kot leta 1974.',
-          RazpolozenjeStrica.radoveden),
+      _Izid.veljavna => (
+        'Hmpf. Vse v redu. Lahko ribari.',
+        RazpolozenjeStrica.radoveden,
+      ),
+      _Izid.potekla => (
+        'Sem vedel! Pot pod noge, kolega! 😤',
+        RazpolozenjeStrica.vesel,
+      ),
+      _Izid.seNeVelja => (
+        'Prezgodaj, kolega. Pridi, ko bo veljala.',
+        RazpolozenjeStrica.radoveden,
+      ),
+      _Izid.drugRevir => (
+        'Napačen revir! To je moja voda!',
+        RazpolozenjeStrica.jezen,
+      ),
+      _Izid.neObstaja => (
+        'Ta dovolilnica ne obstaja. Sumljivo ...',
+        RazpolozenjeStrica.jezen,
+      ),
+      _Izid.neznana => (
+        'Kaj mi pa to kažeš? Recept za golaž?',
+        RazpolozenjeStrica.radoveden,
+      ),
+      _Izid.niPovezave => (
+        'Brez signala. Kot leta 1974.',
+        RazpolozenjeStrica.radoveden,
+      ),
     };
 
     return Container(
       width: double.infinity,
       color: barva,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(Razmik.l),
       child: DefaultTextStyle(
-        style: const TextStyle(color: Paleta.naBarvi, fontSize: 16),
+        style: besedilo.bodyLarge!.copyWith(color: Paleta.naBarvi),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             StricKomentar(besedilo: komentar, razpolozenje: razpolozenje),
-            const SizedBox(height: 4),
+            const SizedBox(height: Razmik.xs),
             Row(
               children: [
                 Icon(ikona, color: Paleta.naBarvi, size: 40),
-                const SizedBox(width: 12),
+                const SizedBox(width: Razmik.m),
                 Expanded(
                   child: Text(
                     naslov,
-                    style: const TextStyle(
-                        color: Paleta.naBarvi,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold),
+                    style: besedilo.titleLarge?.copyWith(color: Paleta.naBarvi),
                   ),
                 ),
               ],
             ),
             if (d != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: Razmik.m),
               _Podatek('Ribič', d.imeRibica),
               _Podatek('Revir', d.revirIme),
               _Podatek('Dovolilnica', '${d.vrsta.naziv} · $obdobje'),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: Razmik.l),
             SizedBox(
               width: double.infinity,
               child: FilledButton.tonalIcon(
                 style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48)),
+                  minimumSize: const Size.fromHeight(52),
+                ),
                 icon: const Icon(Icons.qr_code_scanner),
                 label: const Text('Skeniraj naslednjo'),
                 onPressed: onNaslednja,
@@ -335,12 +362,15 @@ class _Podatek extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 4),
+      padding: const EdgeInsets.only(top: Razmik.xs),
       child: Row(
         children: [
           SizedBox(
             width: 100,
-            child: Text(oznaka, style: const TextStyle(color: Paleta.naBarviBled)),
+            child: Text(
+              oznaka,
+              style: const TextStyle(color: Paleta.naBarviBled),
+            ),
           ),
           Expanded(child: Text(vrednost)),
         ],

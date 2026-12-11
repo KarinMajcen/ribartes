@@ -1,3 +1,5 @@
+import '../widgets/skupno.dart';
+
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -61,9 +63,11 @@ class _NovUlovScreenState extends State<NovUlovScreen> {
       if (foto != null) setState(() => _foto = foto);
     } on PlatformException {
       // Scenarij "zavrnjeno dovoljenje za kamero" iz US-07.
-      setState(() => _napaka = vir == ImageSource.camera
-          ? 'Brez dovoljenja za kamero fotografije ni mogoče dodati.'
-          : 'Brez dovoljenja za galerijo fotografije ni mogoče dodati.');
+      setState(
+        () => _napaka = vir == ImageSource.camera
+            ? 'Brez dovoljenja za kamero fotografije ni mogoče dodati.'
+            : 'Brez dovoljenja za galerijo fotografije ni mogoče dodati.',
+      );
     }
   }
 
@@ -74,8 +78,9 @@ class _NovUlovScreenState extends State<NovUlovScreen> {
     setState(() => _nalaganje = true);
     try {
       final vrsta = _vrste[_vrstaId]!;
-      final fotoPot =
-          _foto == null ? null : await _service.shraniFotografijo(_foto!);
+      final fotoPot = _foto == null
+          ? null
+          : await _service.shraniFotografijo(_foto!);
 
       final rezultat = await _service.shrani(
         vrsta: vrsta,
@@ -106,8 +111,11 @@ class _NovUlovScreenState extends State<NovUlovScreen> {
                 angle: (1 - v) * 0.8,
                 child: Transform.scale(scale: v, child: child),
               ),
-              child: const Icon(Icons.emoji_events,
-                  size: 72, color: Paleta.muha),
+              child: const Icon(
+                Icons.emoji_events,
+                size: 72,
+                color: Paleta.muha,
+              ),
             ),
             title: Text(vrsta.redka ? '✨ Redka kartica! ✨' : 'Nova kartica!'),
             content: Text(
@@ -133,9 +141,8 @@ class _NovUlovScreenState extends State<NovUlovScreen> {
           'Ulov je shranjen.',
         if (!rezultat.poslano) 'Ni povezave – ulov bo poslan, ko bo povezava.',
       ];
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(sporocila.join(' '))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(sporocila.join(' '))));
       Navigator.of(context).pop();
     } catch (e) {
       if (mounted) setState(() => _napaka = 'Ulova ni bilo mogoče shraniti.');
@@ -146,14 +153,12 @@ class _NovUlovScreenState extends State<NovUlovScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final barve = Theme.of(context).colorScheme;
-
     return Scaffold(
       appBar: AppBar(title: const Text('Nov ulov')),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: Odmik.zaslon,
           children: [
             // --- Vrsta ribe (obvezno) ---
             StreamBuilder<List<VrstaRibe>>(
@@ -177,7 +182,7 @@ class _NovUlovScreenState extends State<NovUlovScreen> {
                 );
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: Razmik.l),
 
             // --- Revir (neobvezno, potreben za lestvico po rekah) ---
             StreamBuilder<List<Revir>>(
@@ -194,23 +199,28 @@ class _NovUlovScreenState extends State<NovUlovScreen> {
                   ),
                   items: [
                     const DropdownMenuItem<String?>(
-                        value: null, child: Text('Brez revirja')),
+                      value: null,
+                      child: Text('Brez revirja'),
+                    ),
                     for (final r in seznam)
-                      DropdownMenuItem<String?>(value: r.id, child: Text(r.ime)),
+                      DropdownMenuItem<String?>(
+                        value: r.id,
+                        child: Text(r.ime),
+                      ),
                   ],
                   onChanged: (id) => setState(() => _revirId = id),
                 );
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: Razmik.l),
 
             // --- Ravnilo: drsnik in riba, ki raste ---
             _Ravnilo(
               dolzina: _stevilo(_dolzinaCtrl.text) ?? 0,
-              onSpremeni: (cm) => setState(
-                  () => _dolzinaCtrl.text = cm.toStringAsFixed(0)),
+              onSpremeni: (cm) =>
+                  setState(() => _dolzinaCtrl.text = cm.toStringAsFixed(0)),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: Razmik.s),
 
             // --- Mere ---
             Row(
@@ -219,8 +229,9 @@ class _NovUlovScreenState extends State<NovUlovScreen> {
                 Expanded(
                   child: TextFormField(
                     controller: _dolzinaCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     decoration: const InputDecoration(
                       labelText: 'Dolžina *',
                       suffixText: 'cm',
@@ -234,18 +245,21 @@ class _NovUlovScreenState extends State<NovUlovScreen> {
                     },
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: Razmik.m),
                 Expanded(
                   child: TextFormField(
                     controller: _tezaCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     decoration: const InputDecoration(
                       labelText: 'Teža',
                       suffixText: 'kg',
                     ),
                     validator: (v) {
-                      if (v == null || v.trim().isEmpty) return null; // neobvezno
+                      if (v == null || v.trim().isEmpty) {
+                        return null; // neobvezno
+                      }
                       final x = _stevilo(v);
                       if (x == null || x <= 0 || x > 150) {
                         return 'Med 0 in 150 kg.';
@@ -256,14 +270,14 @@ class _NovUlovScreenState extends State<NovUlovScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: Razmik.l),
 
             // --- Fotografija ---
             if (_foto != null)
               Stack(
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(Zaobljenost.kartica),
                     child: Image.file(
                       File(_foto!.path),
                       height: 220,
@@ -292,7 +306,7 @@ class _NovUlovScreenState extends State<NovUlovScreen> {
                       onPressed: () => _izberiFoto(ImageSource.camera),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: Razmik.m),
                   Expanded(
                     child: OutlinedButton.icon(
                       icon: const Icon(Icons.photo_library),
@@ -302,44 +316,37 @@ class _NovUlovScreenState extends State<NovUlovScreen> {
                   ),
                 ],
               ),
-            const SizedBox(height: 8),
+            const SizedBox(height: Razmik.l),
 
-            // --- Ujemi in spusti (US-09) ---
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              secondary: const Icon(Icons.eco),
-              title: const Text('Vrnjena v reko'),
-              subtitle: Text('Ujemi in spusti: +${Tocke.zaSpuscenoRibo} točk'),
-              value: _spuscena,
-              onChanged: (v) => setState(() => _spuscena = v),
+            // --- Ujemi in spusti (US-09) – zelena "narava" je pomenska barva ---
+            Card(
+              margin: EdgeInsets.zero,
+              child: SwitchListTile(
+                secondary: IkonaVKrogu(
+                  Icons.eco,
+                  barva: context.ribartes.narava,
+                ),
+                title: const Text('Vrnjena v reko'),
+                subtitle: Text(
+                  'Ujemi in spusti: +${Tocke.zaSpuscenoRibo} točk',
+                ),
+                value: _spuscena,
+                onChanged: (v) => setState(() => _spuscena = v),
+              ),
             ),
 
             if (_napaka != null) ...[
-              const SizedBox(height: 8),
-              Text(_napaka!,
-                  style: TextStyle(color: barve.error),
-                  textAlign: TextAlign.center),
+              const SizedBox(height: Razmik.l),
+              SporociloNapake(_napaka!),
             ],
-            const SizedBox(height: 80),
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-            icon: _nalaganje
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.save),
-            label: const Text('Shrani'),
-            onPressed: _nalaganje ? null : _shrani,
-          ),
-        ),
+      bottomNavigationBar: SpodnjiGumb(
+        ikona: Icons.save,
+        besedilo: 'Shrani',
+        nalaganje: _nalaganje,
+        onPressed: _shrani,
       ),
     );
   }
@@ -370,7 +377,12 @@ class _Ravnilo extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+        padding: const EdgeInsets.fromLTRB(
+          Razmik.m,
+          Razmik.m,
+          Razmik.m,
+          Razmik.xs,
+        ),
         child: Column(
           children: [
             SizedBox(
@@ -390,9 +402,7 @@ class _Ravnilo extends StatelessWidget {
               ),
             ),
             Text(
-              dolzina > 0
-                  ? '${dolzina.toStringAsFixed(0)} cm · $_opis'
-                  : _opis,
+              dolzina > 0 ? '${dolzina.toStringAsFixed(0)} cm · $_opis' : _opis,
               style: Theme.of(context).textTheme.titleSmall,
             ),
             Slider(
@@ -427,7 +437,11 @@ class _RibaNaRavnilu extends CustomPainter {
     for (var cm = 0; cm <= 120; cm += 10) {
       final x = s.width * cm / 120;
       final dolga = cm % 50 == 0;
-      c.drawLine(Offset(x, yRavnila), Offset(x, yRavnila - (dolga ? 10 : 5)), p);
+      c.drawLine(
+        Offset(x, yRavnila),
+        Offset(x, yRavnila - (dolga ? 10 : 5)),
+        p,
+      );
     }
 
     if (delez <= 0) return;
@@ -437,23 +451,29 @@ class _RibaNaRavnilu extends CustomPainter {
     final sredina = Offset(dolzinaRibe * 0.45, yRavnila - 8 - visina / 2);
     final telo = Paint()..color = riba;
     c.drawOval(
-        Rect.fromCenter(
-            center: sredina, width: dolzinaRibe * 0.82, height: visina),
-        telo);
+      Rect.fromCenter(
+        center: sredina,
+        width: dolzinaRibe * 0.82,
+        height: visina,
+      ),
+      telo,
+    );
     // rep na levi
     final repX = sredina.dx - dolzinaRibe * 0.38;
     c.drawPath(
-        Path()
-          ..moveTo(repX + 4, sredina.dy)
-          ..lineTo(repX - dolzinaRibe * 0.07, sredina.dy - visina * 0.45)
-          ..lineTo(repX - dolzinaRibe * 0.07, sredina.dy + visina * 0.45)
-          ..close(),
-        telo);
+      Path()
+        ..moveTo(repX + 4, sredina.dy)
+        ..lineTo(repX - dolzinaRibe * 0.07, sredina.dy - visina * 0.45)
+        ..lineTo(repX - dolzinaRibe * 0.07, sredina.dy + visina * 0.45)
+        ..close(),
+      telo,
+    );
     // oko na desni
     c.drawCircle(
-        Offset(sredina.dx + dolzinaRibe * 0.28, sredina.dy - visina * 0.12),
-        math.max(1.5, visina * 0.09),
-        Paint()..color = Paleta.naBarvi);
+      Offset(sredina.dx + dolzinaRibe * 0.28, sredina.dy - visina * 0.12),
+      math.max(1.5, visina * 0.09),
+      Paint()..color = Paleta.naBarvi,
+    );
   }
 
   @override

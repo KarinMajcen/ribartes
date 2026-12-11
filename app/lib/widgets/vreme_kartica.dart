@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/vreme.dart';
 import '../services/vreme_service.dart';
+import '../tema/tema.dart';
 import '../utils/format.dart';
 
 /// Kartica s trenutnim vremenom ob revirju in ribolovno napovedjo.
@@ -42,15 +43,18 @@ class _VremeKarticaState extends State<VremeKartica> {
         if (snap.connectionState != ConnectionState.done) {
           return const Card(
             child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Row(children: [
-                SizedBox(
+              padding: EdgeInsets.all(Razmik.l),
+              child: Row(
+                children: [
+                  SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2)),
-                SizedBox(width: 12),
-                Text('Nalagam vreme …'),
-              ]),
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  SizedBox(width: Razmik.m),
+                  Text('Nalagam vreme …'),
+                ],
+              ),
             ),
           );
         }
@@ -88,22 +92,26 @@ class _VremeKarticaState extends State<VremeKartica> {
 
         return Card(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(Razmik.l),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     Text(ikona, style: const TextStyle(fontSize: 44)),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: Razmik.m),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('${v.temperatura.round()} °C · $opis',
-                              style: besedilo.titleLarge),
-                          Text('Veter ${v.veter.round()} km/h',
-                              style: besedilo.bodyMedium),
+                          Text(
+                            '${v.temperatura.round()} °C · $opis',
+                            style: besedilo.titleLarge,
+                          ),
+                          Text(
+                            'Veter ${v.veter.round()} km/h',
+                            style: besedilo.bodyMedium,
+                          ),
                         ],
                       ),
                     ),
@@ -111,12 +119,14 @@ class _VremeKarticaState extends State<VremeKartica> {
                 ),
                 const Divider(height: 24),
                 Text('Ribolovna napoved', style: besedilo.titleSmall),
-                const SizedBox(height: 4),
-                Row(children: [
-                  ...trnki,
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(v.opisIndeksa)),
-                ]),
+                const SizedBox(height: Razmik.xs),
+                Row(
+                  children: [
+                    ...trnki,
+                    const SizedBox(width: Razmik.s),
+                    Expanded(child: Text(v.opisIndeksa)),
+                  ],
+                ),
                 if (v.vzhod != null && v.zahod != null) ...[
                   const Divider(height: 24),
                   Row(
@@ -126,17 +136,18 @@ class _VremeKarticaState extends State<VremeKartica> {
                       _Sonce('🌇', 'Zahod', formatUra(v.zahod!)),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: Razmik.s),
                   Text(
                     '✨ Zlata ura: ${formatUra(v.jutranjaZlataUra!.$1)}–'
                     '${formatUra(v.jutranjaZlataUra!.$2)} in '
                     '${formatUra(v.vecernaZlataUra!.$1)}–'
                     '${formatUra(v.vecernaZlataUra!.$2)}',
-                    style: besedilo.bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
+                    style: besedilo.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
-                const SizedBox(height: 8),
+                const SizedBox(height: Razmik.s),
                 Text('Vir: Open-Meteo.com', style: besedilo.bodySmall),
               ],
             ),

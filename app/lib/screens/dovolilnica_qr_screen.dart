@@ -1,3 +1,5 @@
+import '../widgets/skupno.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -6,8 +8,9 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../models/dovolilnica.dart';
 import '../services/dovolilnica_service.dart';
-import '../utils/format.dart';
 import '../tema/tema.dart';
+import '../utils/format.dart';
+import '../widgets/prazno_stanje.dart';
 
 /// Zaslon z QR kodo dovolilnice, ki jo ribič pokaže čuvaju – US-06.
 class DovolilnicaQrScreen extends StatelessWidget {
@@ -21,15 +24,17 @@ class DovolilnicaQrScreen extends StatelessWidget {
       body: StreamBuilder<Dovolilnica?>(
         stream: DovolilnicaService().dovolilnica(id),
         builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return const Center(child: Text('Dovolilnice ni bilo mogoče naložiti.'));
-          }
+          if (snapshot.hasError) return const NapakaNalaganja('Dovolilnice');
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const Nalaganje();
           }
           final d = snapshot.data;
           if (d == null) {
-            return const Center(child: Text('Dovolilnica ne obstaja.'));
+            return const PraznoStanje(
+              ikona: Icons.help_outline,
+              naslov: 'Dovolilnica ne obstaja',
+              razlaga: 'Morda je bila izbrisana. Preveri seznam dovolilnic.',
+            );
           }
           return _Vsebina(d);
         },
@@ -52,8 +57,9 @@ class _Vsebina extends StatefulWidget {
 class _VsebinaState extends State<_Vsebina>
     with SingleTickerProviderStateMixin {
   late final AnimationController _vrtenje = AnimationController(
-      vsync: this, duration: const Duration(seconds: 3))
-    ..repeat();
+    vsync: this,
+    duration: const Duration(seconds: 3),
+  )..repeat();
   late final Timer _ura;
   DateTime _zdaj = DateTime.now();
 
@@ -72,6 +78,8 @@ class _VsebinaState extends State<_Vsebina>
     super.dispose();
   }
 
+  static const _debelinaObroca = 5.0;
+
   String _dvomestno(int n) => n.toString().padLeft(2, '0');
 
   @override
@@ -81,10 +89,10 @@ class _VsebinaState extends State<_Vsebina>
     final veljavna = d.stanje == StanjeDovolilnice.veljavna;
 
     final qr = Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(Razmik.l),
       decoration: BoxDecoration(
         color: Paleta.kamen, // QR koda potrebuje svetlo ozadje za skeniranje
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(Zaobljenost.kartica),
       ),
       child: QrImageView(
         data: d.qrVsebina,
@@ -95,29 +103,34 @@ class _VsebinaState extends State<_Vsebina>
     );
 
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: Odmik.zaslon.copyWith(top: Razmik.l),
       children: [
         Center(
           child: veljavna
               ? ScaleTransition(
                   // rahlo "dihanje" oznake Veljavna
-                  scale: Tween(begin: 0.95, end: 1.06).animate(CurvedAnimation(
-                    parent: _vrtenje,
-                    curve: const _NazajNaprej(),
-                  )),
+                  scale: Tween(begin: 0.95, end: 1.06).animate(
+                    CurvedAnimation(
+                      parent: _vrtenje,
+                      curve: const _NazajNaprej(),
+                    ),
+                  ),
                   child: OznakaStanja(d.stanje),
                 )
               : OznakaStanja(d.stanje),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: Razmik.l),
         Center(
           child: veljavna
               ? AnimatedBuilder(
                   animation: _vrtenje,
                   builder: (context, otrok) => Container(
-                    padding: const EdgeInsets.all(5),
+                    padding: const EdgeInsets.all(_debelinaObroca),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(21),
+                      // obroč se zaobli enako kot QR kartica v njem
+                      borderRadius: BorderRadius.circular(
+                        Zaobljenost.kartica + _debelinaObroca,
+                      ),
                       gradient: SweepGradient(
                         colors: const [
                           Paleta.socaSvetla,
@@ -126,8 +139,9 @@ class _VsebinaState extends State<_Vsebina>
                           Paleta.muha,
                           Paleta.socaSvetla,
                         ],
-                        transform:
-                            GradientRotation(_vrtenje.value * 2 * math.pi),
+                        transform: GradientRotation(
+                          _vrtenje.value * 2 * math.pi,
+                        ),
                       ),
                     ),
                     child: otrok,
@@ -136,7 +150,7 @@ class _VsebinaState extends State<_Vsebina>
                 )
               : Opacity(opacity: 0.5, child: qr),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Razmik.m),
         if (veljavna)
           Column(
             children: [
@@ -156,13 +170,20 @@ class _VsebinaState extends State<_Vsebina>
               ),
             ],
           ),
-        const SizedBox(height: 16),
-        Text(d.revirIme,
-            style: besedilo.headlineSmall, textAlign: TextAlign.center),
-        Text('${d.vrsta.naziv} dovolilnica',
-            style: besedilo.titleMedium, textAlign: TextAlign.center),
-        const SizedBox(height: 16),
+        const SizedBox(height: Razmik.l),
+        Text(
+          d.revirIme,
+          style: besedilo.headlineSmall,
+          textAlign: TextAlign.center,
+        ),
+        Text(
+          '${d.vrsta.naziv} dovolilnica',
+          style: besedilo.titleMedium,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: Razmik.xl),
         Card(
+          margin: EdgeInsets.zero,
           child: Column(
             children: [
               ListTile(
@@ -195,7 +216,7 @@ class _VsebinaState extends State<_Vsebina>
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: Razmik.m),
         // SelectableText: številko je mogoče kopirati (ročni vnos pri čuvaju).
         SelectableText(
           'Številka: ${d.id}',
@@ -215,8 +236,14 @@ class OznakaStanja extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (barva, ikona) = switch (stanje) {
-      StanjeDovolilnice.veljavna => (context.ribartes.uspeh, Icons.check_circle),
-      StanjeDovolilnice.seNeVelja => (context.ribartes.opozorilo, Icons.schedule),
+      StanjeDovolilnice.veljavna => (
+        context.ribartes.uspeh,
+        Icons.check_circle,
+      ),
+      StanjeDovolilnice.seNeVelja => (
+        context.ribartes.opozorilo,
+        Icons.schedule,
+      ),
       StanjeDovolilnice.potekla => (context.ribartes.nevtralno, Icons.cancel),
     };
     return Chip(

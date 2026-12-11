@@ -4,7 +4,9 @@ import '../models/gostilna.dart';
 import '../models/ulov.dart';
 import '../services/gostilna_service.dart';
 import '../services/ulov_service.dart';
+import '../tema/tema.dart';
 import '../utils/format.dart';
+import '../widgets/skupno.dart';
 
 /// Zaslon "Rezervacija" v izbrani gostilni – pokriva US-13.
 class RezervacijaScreen extends StatefulWidget {
@@ -88,57 +90,65 @@ class _RezervacijaScreenState extends State<RezervacijaScreen> {
   Widget build(BuildContext context) {
     final g = widget.gostilna;
     final besedilo = Theme.of(context).textTheme;
-    final barve = Theme.of(context).colorScheme;
     final termini = g.prostiTermini(_dan);
     // Če je izbrani termin medtem minil, ga ne štejemo več (scenarij "ura v preteklosti").
-    final termin = (_termin != null && termini.contains(_termin)) ? _termin : null;
+    final termin = (_termin != null && termini.contains(_termin))
+        ? _termin
+        : null;
 
     return Scaffold(
       appBar: AppBar(title: Text(g.ime)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: Odmik.zaslon,
         children: [
           Text('${g.kraj} · ${g.reka}', style: besedilo.titleMedium),
-          const SizedBox(height: 4),
+          const SizedBox(height: Razmik.xs),
           Text(g.opis),
-          const SizedBox(height: 12),
+          const SizedBox(height: Razmik.l),
           Card(
+            margin: EdgeInsets.zero,
             child: ListTile(
-              leading: const Icon(Icons.set_meal),
+              leading: const IkonaVKrogu(Icons.set_meal),
               title: Text(g.ponudba),
-              subtitle: Text('Priprava tvojega ulova · '
-                  'odprto ${g.odpreOb}:00–${g.zapreOb}:00'),
-              trailing: Text('${formatCena(g.cenaPriprave)}\nna osebo',
-                  textAlign: TextAlign.end),
+              subtitle: Text(
+                'Priprava tvojega ulova · '
+                'odprto ${g.odpreOb}:00–${g.zapreOb}:00',
+              ),
+              trailing: Text(
+                '${formatCena(g.cenaPriprave)}\nna osebo',
+                textAlign: TextAlign.end,
+              ),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: Razmik.xl),
 
           // --- Dan ---
-          Text('Dan', style: besedilo.titleMedium),
-          const SizedBox(height: 8),
+          const NaslovOdseka('Dan', majhen: true),
           Card(
+            margin: EdgeInsets.zero,
             child: ListTile(
               leading: const Icon(Icons.calendar_month),
-              title: Text(_dan == _danes
-                  ? 'Danes, ${formatDatum(_dan)}'
-                  : formatDatum(_dan)),
+              title: Text(
+                _dan == _danes
+                    ? 'Danes, ${formatDatum(_dan)}'
+                    : formatDatum(_dan),
+              ),
               trailing: const Icon(Icons.edit),
               onTap: _nalaganje ? null : _izberiDan,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Razmik.xl),
 
           // --- Ura ---
-          Text('Ura', style: besedilo.titleMedium),
-          const SizedBox(height: 8),
+          const NaslovOdseka('Ura', majhen: true),
           if (termini.isEmpty)
-            Text('Za ta dan ni več prostih terminov. Izberi drug dan.',
-                style: TextStyle(color: barve.error))
+            const SporociloNapake(
+              'Za ta dan ni več prostih terminov. Izberi drug dan.',
+            )
           else
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: Razmik.s,
+              runSpacing: Razmik.s,
               children: [
                 for (final t in termini)
                   ChoiceChip(
@@ -150,12 +160,14 @@ class _RezervacijaScreenState extends State<RezervacijaScreen> {
                   ),
               ],
             ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Razmik.xl),
 
           // --- Število oseb ---
           Row(
             children: [
-              Expanded(child: Text('Število oseb', style: besedilo.titleMedium)),
+              Expanded(
+                child: Text('Število oseb', style: besedilo.titleMedium),
+              ),
               IconButton.outlined(
                 tooltip: 'Manj oseb',
                 icon: const Icon(Icons.remove),
@@ -163,8 +175,11 @@ class _RezervacijaScreenState extends State<RezervacijaScreen> {
               ),
               SizedBox(
                 width: 40,
-                child: Text('$_osebe',
-                    textAlign: TextAlign.center, style: besedilo.titleLarge),
+                child: Text(
+                  '$_osebe',
+                  textAlign: TextAlign.center,
+                  style: besedilo.titleLarge,
+                ),
               ),
               IconButton.outlined(
                 tooltip: 'Več oseb',
@@ -173,7 +188,7 @@ class _RezervacijaScreenState extends State<RezervacijaScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Razmik.xl),
 
           // --- Kateri ulov naj pripravijo (neobvezno) ---
           StreamBuilder<List<Ulov>>(
@@ -194,20 +209,24 @@ class _RezervacijaScreenState extends State<RezervacijaScreen> {
                 ),
                 items: [
                   const DropdownMenuItem<String?>(
-                      value: null, child: Text('Povem ob prihodu')),
+                    value: null,
+                    child: Text('Povem ob prihodu'),
+                  ),
                   for (final u in primerni)
                     DropdownMenuItem<String?>(
                       value: u.id,
-                      child: Text('${u.vrstaIme}, '
-                          '${u.dolzinaCm.toStringAsFixed(0)} cm · '
-                          '${formatDatum(u.datum)}'),
+                      child: Text(
+                        '${u.vrstaIme}, '
+                        '${u.dolzinaCm.toStringAsFixed(0)} cm · '
+                        '${formatDatum(u.datum)}',
+                      ),
                     ),
                 ],
                 onChanged: (id) => setState(() => _ulovId = id),
               );
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Razmik.l),
 
           TextField(
             controller: _opombaCtrl,
@@ -220,34 +239,20 @@ class _RezervacijaScreenState extends State<RezervacijaScreen> {
           ),
 
           if (_napaka != null) ...[
-            const SizedBox(height: 8),
-            Text(_napaka!,
-                style: TextStyle(color: barve.error),
-                textAlign: TextAlign.center),
+            const SizedBox(height: Razmik.s),
+            SporociloNapake(_napaka!),
           ],
-          const SizedBox(height: 80),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-            icon: _nalaganje
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.event_available),
-            label: Text(termin == null
-                ? 'Izberi uro'
-                : 'Rezerviraj ob ${formatUra(termin)} · '
-                    '${formatCena(g.cenaPriprave * _osebe)}'),
-            // Brez izbrane (prihodnje) ure je gumb onemogočen.
-            onPressed: (termin == null || _nalaganje) ? null : _rezerviraj,
-          ),
-        ),
+      bottomNavigationBar: SpodnjiGumb(
+        ikona: Icons.event_available,
+        besedilo: termin == null
+            ? 'Izberi uro'
+            : 'Rezerviraj ob ${formatUra(termin)} · '
+                  '${formatCena(g.cenaPriprave * _osebe)}',
+        nalaganje: _nalaganje,
+        // Brez izbrane (prihodnje) ure je gumb onemogočen.
+        onPressed: termin == null ? null : _rezerviraj,
       ),
     );
   }

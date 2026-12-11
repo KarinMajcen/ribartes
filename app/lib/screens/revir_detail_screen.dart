@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../tema/tema.dart';
-
 import '../models/revir.dart';
+import '../tema/tema.dart';
 import '../utils/format.dart';
 import '../widgets/reka_glava.dart';
+import '../widgets/skupno.dart';
 import '../widgets/vreme_kartica.dart';
 import 'nakup_screen.dart';
 
@@ -28,11 +28,16 @@ class RevirDetailScreen extends StatelessWidget {
             backgroundColor: barveReke(revir.reka).last,
             flexibleSpace: FlexibleSpaceBar(
               titlePadding: const EdgeInsetsDirectional.only(
-                  start: 56, bottom: 14, end: 16),
+                start: 56,
+                bottom: 14,
+                end: 16,
+              ),
               title: Text(
                 revir.ime,
                 style: const TextStyle(
-                    color: Paleta.naBarvi, fontWeight: FontWeight.bold),
+                  color: Paleta.naBarvi,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               background: Hero(
                 tag: 'revir-${revir.id}',
@@ -41,62 +46,69 @@ class RevirDetailScreen extends StatelessWidget {
                   visina: 260,
                   otrok: Align(
                     alignment: const Alignment(0.85, -0.1),
-                    child: Icon(Icons.phishing,
-                        size: 72,
-                        color: Paleta.naBarvi.withValues(alpha: 0.35)),
+                    child: Icon(
+                      Icons.phishing,
+                      size: 72,
+                      color: Paleta.naBarvi.withValues(alpha: 0.35),
+                    ),
                   ),
                 ),
               ),
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.all(16),
+            padding: Odmik.zaslon.copyWith(top: Razmik.l),
             sliver: SliverList.list(
               children: [
-                Text('${revir.reka} · ${revir.ribiskaDruzina}',
-                    style: besedilo.titleMedium),
-                const SizedBox(height: 8),
+                Text(
+                  '${revir.reka} · ${revir.ribiskaDruzina}',
+                  style: besedilo.titleMedium,
+                ),
+                const SizedBox(height: Razmik.s),
                 Text(revir.opis),
-                const SizedBox(height: 24),
+                const SizedBox(height: Razmik.xl),
 
                 if (revir.lat != null && revir.lng != null) ...[
-                  Text('Vreme ob revirju', style: besedilo.titleLarge),
-                  const SizedBox(height: 8),
+                  const NaslovOdseka('Vreme ob revirju'),
                   VremeKartica(lat: revir.lat!, lng: revir.lng!),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: Razmik.xl),
                 ],
 
-                Text('Vrste rib', style: besedilo.titleLarge),
-                const SizedBox(height: 8),
+                const NaslovOdseka('Vrste rib'),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: Razmik.s,
+                  runSpacing: Razmik.s,
                   children: [
                     for (final v in revir.vrste)
                       Chip(
-                          avatar: const Icon(Icons.phishing, size: 18),
-                          label: Text(v)),
+                        avatar: const Icon(Icons.phishing, size: 18),
+                        label: Text(v),
+                      ),
                   ],
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: Razmik.xl),
 
-                Text('Pravila revirja', style: besedilo.titleLarge),
-                const SizedBox(height: 8),
+                const NaslovOdseka('Pravila revirja'),
                 Card(
+                  margin: EdgeInsets.zero,
                   child: Padding(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(Razmik.l),
                     child: Column(
                       children: [
                         for (final p in revir.pravila)
                           Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: Razmik.xs,
+                            ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(Icons.rule,
-                                    size: 18,
-                                    color: barveReke(revir.reka).last),
-                                const SizedBox(width: 8),
+                                Icon(
+                                  Icons.rule,
+                                  size: 18,
+                                  color: barveReke(revir.reka).last,
+                                ),
+                                const SizedBox(width: Razmik.s),
                                 Expanded(child: Text(p)),
                               ],
                             ),
@@ -105,39 +117,28 @@ class RevirDetailScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: Razmik.xl),
 
-                Text('Cene dovolilnic', style: besedilo.titleLarge),
-                const SizedBox(height: 8),
+                const NaslovOdseka('Cene dovolilnic'),
                 Row(
                   children: [
                     Expanded(child: _Cena('Dnevna', revir.cenaDnevna)),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: Razmik.s),
                     Expanded(child: _Cena('Tedenska', revir.cenaTedenska)),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: Razmik.s),
                     Expanded(child: _Cena('Letna', revir.cenaLetna)),
                   ],
                 ),
-                const SizedBox(height: 80),
               ],
             ),
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-            ),
-            icon: const Icon(Icons.shopping_cart),
-            label: const Text('Kupi dovolilnico'),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => NakupScreen(revir: revir)),
-            ),
-          ),
-        ),
+      bottomNavigationBar: SpodnjiGumb(
+        ikona: Icons.shopping_cart,
+        besedilo: 'Kupi dovolilnico',
+        onPressed: () => Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => NakupScreen(revir: revir))),
       ),
     );
   }
@@ -154,15 +155,21 @@ class _Cena extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        padding: const EdgeInsets.symmetric(
+          vertical: Razmik.m,
+          horizontal: Razmik.s,
+        ),
         child: Column(
           children: [
             Text(vrsta, style: besedilo.bodySmall),
-            const SizedBox(height: 4),
+            const SizedBox(height: Razmik.xs),
             FittedBox(
-              child: Text(formatCena(cena),
-                  style: besedilo.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.bold)),
+              child: Text(
+                formatCena(cena),
+                style: besedilo.titleLarge?.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
             ),
           ],
         ),

@@ -7,12 +7,12 @@ import '../models/gostilna.dart';
 import '../models/revir.dart';
 import '../services/gostilna_service.dart';
 import '../services/revir_service.dart';
+import '../tema/tema.dart';
 import '../utils/format.dart';
 import '../widgets/reka_glava.dart';
 import '../widgets/vreme_kartica.dart';
 import 'revir_detail_screen.dart';
 import 'rezervacija_screen.dart';
-import '../tema/tema.dart';
 
 /// Zemljevid revirjev in partnerskih gostiln (OpenStreetMap).
 class ZemljevidScreen extends StatefulWidget {
@@ -30,14 +30,14 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
   Gostilna? _izbranaGostilna;
 
   void _izberiRevir(Revir r) => setState(() {
-        _izbranRevir = r;
-        _izbranaGostilna = null;
-      });
+    _izbranRevir = r;
+    _izbranaGostilna = null;
+  });
 
   void _izberiGostilno(Gostilna g) => setState(() {
-        _izbranaGostilna = g;
-        _izbranRevir = null;
-      });
+    _izbranaGostilna = g;
+    _izbranRevir = null;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -79,8 +79,10 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
                         markers: [
                           for (final g in gostilne)
                             Marker(
-                              point: LatLng(koordinateGostiln[g.id]!.$1,
-                                  koordinateGostiln[g.id]!.$2),
+                              point: LatLng(
+                                koordinateGostiln[g.id]!.$1,
+                                koordinateGostiln[g.id]!.$2,
+                              ),
                               width: 40,
                               height: 40,
                               child: _Oznaka(
@@ -115,7 +117,9 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
                     bottom: 4,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       color: Paleta.kamen.withValues(alpha: 0.8),
                       child: const Text(
                         '© OpenStreetMap contributors',
@@ -126,27 +130,36 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
 
                   // Legenda
                   Positioned(
-                    left: 12,
-                    top: 12,
+                    left: Razmik.m,
+                    top: Razmik.m,
                     child: Card(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 8),
+                          horizontal: Razmik.m,
+                          vertical: Razmik.s,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: const [
-                            Row(children: [
-                              Icon(Icons.phishing, size: 18),
-                              SizedBox(width: 6),
-                              Text('Revir'),
-                            ]),
-                            SizedBox(height: 4),
-                            Row(children: [
-                              Icon(Icons.restaurant,
-                                  size: 18, color: Paleta.tolmun),
-                              SizedBox(width: 6),
-                              Text('Gostilna'),
-                            ]),
+                            Row(
+                              children: [
+                                Icon(Icons.phishing, size: 18),
+                                SizedBox(width: Razmik.s),
+                                Text('Revir'),
+                              ],
+                            ),
+                            SizedBox(height: Razmik.xs),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.restaurant,
+                                  size: 18,
+                                  color: Paleta.tolmun,
+                                ),
+                                SizedBox(width: Razmik.s),
+                                Text('Gostilna'),
+                              ],
+                            ),
                           ],
                         ),
                       ),
@@ -156,16 +169,16 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
                   // Kartica izbranega revirja ali gostilne
                   if (_izbranRevir != null)
                     Positioned(
-                      left: 12,
-                      right: 12,
-                      bottom: 28,
+                      left: Razmik.m,
+                      right: Razmik.m,
+                      bottom: Razmik.xl,
                       child: _KarticaRevirja(_izbranRevir!),
                     ),
                   if (_izbranaGostilna != null)
                     Positioned(
-                      left: 12,
-                      right: 12,
-                      bottom: 28,
+                      left: Razmik.m,
+                      right: Razmik.m,
+                      bottom: Razmik.xl,
                       child: _KarticaGostilne(_izbranaGostilna!),
                     ),
                 ],
@@ -233,20 +246,26 @@ class _KarticaRevirja extends StatelessWidget {
         children: [
           RekaGlava(reka: r.reka, visina: 10),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            padding: const EdgeInsets.symmetric(
+              horizontal: Razmik.l,
+              vertical: Razmik.m,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(r.ime, style: besedilo.titleMedium),
-                Text('${r.ribiskaDruzina} · dnevna od ${formatCena(r.cenaDnevna)}',
-                    style: besedilo.bodySmall),
-                const SizedBox(height: 8),
+                Text(
+                  '${r.ribiskaDruzina} · dnevna od ${formatCena(r.cenaDnevna)}',
+                  style: besedilo.bodySmall,
+                ),
+                const SizedBox(height: Razmik.s),
                 VremeKartica(lat: r.lat!, lng: r.lng!, kompaktna: true),
-                const SizedBox(height: 8),
+                const SizedBox(height: Razmik.s),
                 FilledButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                        builder: (_) => RevirDetailScreen(revir: r)),
+                      builder: (_) => RevirDetailScreen(revir: r),
+                    ),
                   ),
                   child: const Text('Podrobnosti in nakup'),
                 ),
@@ -268,23 +287,26 @@ class _KarticaGostilne extends StatelessWidget {
     final besedilo = Theme.of(context).textTheme;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Razmik.l),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(g.ime, style: besedilo.titleMedium),
-            Text('${g.kraj} · ${g.odpreOb}:00–${g.zapreOb}:00',
-                style: besedilo.bodySmall),
-            const SizedBox(height: 4),
+            Text(
+              '${g.kraj} · ${g.odpreOb}:00–${g.zapreOb}:00',
+              style: besedilo.bodySmall,
+            ),
+            const SizedBox(height: Razmik.xs),
             Text('${g.ponudba} · ${formatCena(g.cenaPriprave)} na osebo'),
-            const SizedBox(height: 8),
+            const SizedBox(height: Razmik.s),
             FilledButton.icon(
               icon: const Icon(Icons.event_available),
               label: const Text('Rezerviraj'),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(
-                    builder: (_) => RezervacijaScreen(gostilna: g)),
+                  builder: (_) => RezervacijaScreen(gostilna: g),
+                ),
               ),
             ),
           ],

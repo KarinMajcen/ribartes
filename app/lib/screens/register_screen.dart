@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../services/auth_service.dart';
+import '../tema/tema.dart';
+import '../widgets/skupno.dart';
 
 /// Zaslon "Registracija" – pokriva US-01.
 class RegisterScreen extends StatefulWidget {
@@ -55,13 +57,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final barve = Theme.of(context).colorScheme;
-
     return Scaffold(
       appBar: AppBar(title: const Text('Registracija')),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(Razmik.xl),
           child: Form(
             key: _formKey,
             child: Column(
@@ -75,11 +75,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     labelText: 'Ime in priimek',
                     prefixIcon: Icon(Icons.person_outline),
                   ),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Vpiši ime.'
-                      : null,
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Vpiši ime.' : null,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: Razmik.l),
                 TextFormField(
                   controller: _emailCtrl,
                   keyboardType: TextInputType.emailAddress,
@@ -92,7 +91,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ? 'Vpiši veljaven e-poštni naslov.'
                       : null,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: Razmik.l),
                 TextFormField(
                   controller: _gesloCtrl,
                   obscureText: _skrijGeslo,
@@ -104,7 +103,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     suffixIcon: IconButton(
                       tooltip: _skrijGeslo ? 'Pokaži geslo' : 'Skrij geslo',
                       icon: Icon(
-                          _skrijGeslo ? Icons.visibility : Icons.visibility_off),
+                        _skrijGeslo ? Icons.visibility : Icons.visibility_off,
+                      ),
                       onPressed: () =>
                           setState(() => _skrijGeslo = !_skrijGeslo),
                     ),
@@ -116,25 +116,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   onFieldSubmitted: (_) => _registracija(),
                 ),
                 if (_napaka != null) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    _napaka!,
-                    style: TextStyle(color: barve.error),
-                    textAlign: TextAlign.center,
-                  ),
+                  const SizedBox(height: Razmik.l),
+                  SporociloNapake(_napaka!),
                 ],
-                const SizedBox(height: 24),
+                const SizedBox(height: Razmik.xl),
                 FilledButton(
                   onPressed: _nalaganje ? null : _registracija,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                  ),
                   child: _nalaganje
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
+                      ? const Vrtavka()
                       : const Text('Ustvari račun'),
                 ),
               ],

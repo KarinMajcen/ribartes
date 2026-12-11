@@ -1,3 +1,5 @@
+import '../widgets/skupno.dart';
+
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -6,9 +8,9 @@ import '../models/ulov.dart';
 import '../models/vrsta_ribe.dart';
 import '../services/ulov_service.dart';
 import '../utils/format.dart';
-import 'nov_ulov_screen.dart';
 import '../tema/tema.dart';
 import '../widgets/prazno_stanje.dart';
+import 'nov_ulov_screen.dart';
 
 /// Zaslon "Ribji album" – zavihka Album (US-08) in Moji ulovi (US-07).
 class RibjiAlbumScreen extends StatefulWidget {
@@ -40,9 +42,8 @@ class _RibjiAlbumScreenState extends State<RibjiAlbumScreen> {
         floatingActionButton: FloatingActionButton.extended(
           icon: const Icon(Icons.add),
           label: const Text('Nov ulov'),
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const NovUlovScreen()),
-          ),
+          onPressed: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const NovUlovScreen())),
         ),
         body: StreamBuilder<List<VrstaRibe>>(
           stream: _vrsteTok,
@@ -51,11 +52,10 @@ class _RibjiAlbumScreenState extends State<RibjiAlbumScreen> {
               stream: _uloviTok,
               builder: (context, uloviSnap) {
                 if (vrsteSnap.hasError || uloviSnap.hasError) {
-                  return const Center(
-                      child: Text('Podatkov ni bilo mogoče naložiti.'));
+                  return const NapakaNalaganja('Albuma');
                 }
                 if (!vrsteSnap.hasData || !uloviSnap.hasData) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const Nalaganje();
                 }
                 final vrste = vrsteSnap.data!;
                 final ulovi = uloviSnap.data!;
@@ -92,25 +92,26 @@ class _Album extends StatelessWidget {
       if (u.dolzinaCm > dosedanji) najdaljsiPoVrsti[u.vrstaId] = u.dolzinaCm;
     }
     final zbranih = vrste.where((v) => steviloPoVrsti.containsKey(v.id)).length;
-    final besedilo = Theme.of(context).textTheme;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+      padding: Odmik.zaslonSFab.copyWith(top: Razmik.l),
       children: [
-        Text('Zbranih $zbranih / ${vrste.length}', style: besedilo.titleLarge),
-        const SizedBox(height: 8),
+        NaslovOdseka(
+          'Zbranih $zbranih / ${vrste.length}',
+          podnaslov: 'Prva riba vsake vrste odklene kartico.',
+        ),
         LinearProgressIndicator(
           value: vrste.isEmpty ? 0 : zbranih / vrste.length,
-          minHeight: 8,
-          borderRadius: BorderRadius.circular(4),
+          minHeight: 6,
+          borderRadius: BorderRadius.circular(Zaobljenost.majhna),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: Razmik.l),
         GridView.count(
           crossAxisCount: 3,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
+          mainAxisSpacing: Razmik.s,
+          crossAxisSpacing: Razmik.s,
           childAspectRatio: 0.8,
           children: [
             for (final v in vrste)
@@ -141,9 +142,9 @@ class _Kartica extends StatelessWidget {
 
   void _podrobnosti(BuildContext context) {
     if (stevilo == 0) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Ujemi ${vrsta.ime}, da odkleneš kartico.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Ujemi ${vrsta.ime}, da odkleneš kartico.')),
+      );
       return;
     }
     showModalBottomSheet<void>(
@@ -163,82 +164,84 @@ class _Kartica extends StatelessWidget {
     return GestureDetector(
       onTap: () => _podrobnosti(context),
       child: Semantics(
-      button: true,
-      label: odklenjena
-          ? '${vrsta.ime}, ujetih $stevilo'
-          : '${vrsta.ime}, zaklenjena kartica',
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        color: odklenjena
-            ? (vrsta.redka ? rb.nagradaOzadje : barve.primary.withValues(alpha: 0.12))
-            : barve.surfaceContainerHighest,
-        // Redka kartica: zlat rob
-        shape: vrsta.redka
-            ? RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
-                  color: odklenjena
-                      ? rb.nagrada
-                      : rb.nagrada.withValues(alpha: 0.4),
-                  width: 2.5,
-                ),
-              )
-            : null,
-        child: Stack(
-          children: [
-            if (odklenjena && vrsta.redka)
-              const Positioned.fill(child: IgnorePointer(child: _Lesk())),
-            Positioned.fill(
-              child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                odklenjena ? Icons.phishing : Icons.lock,
-                size: 40,
-                color: odklenjena
-                    ? (vrsta.redka ? rb.nagradaBesedilo : barve.primary)
-                    : barve.outline,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                vrsta.ime,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: odklenjena
-                      ? (vrsta.redka ? rb.nagradaBesedilo : null)
-                      : barve.outline,
-                ),
-              ),
-              if (odklenjena) ...[
-                const SizedBox(height: 4),
-                Text(
-                  '×$stevilo · ${najdaljsi!.toStringAsFixed(0)} cm',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: vrsta.redka ? rb.nagradaBesedilo : null),
-                ),
-              ],
-              if (vrsta.redka)
-                Text(
-                  '✨ redka',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
+        button: true,
+        label: odklenjena
+            ? '${vrsta.ime}, ujetih $stevilo'
+            : '${vrsta.ime}, zaklenjena kartica',
+        child: Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          // Odklenjena kartica je bela; jantarno ozadje ima le redka (nagrada).
+          color: odklenjena
+              ? (vrsta.redka ? rb.nagradaOzadje : null)
+              : barve.surfaceContainerHighest,
+          // Redka kartica: zlat rob
+          shape: vrsta.redka
+              ? RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(Zaobljenost.kartica),
+                  side: BorderSide(
                     color: odklenjena
-                        ? rb.nagradaBesedilo
-                        : barve.outline,
+                        ? rb.nagrada
+                        : rb.nagrada.withValues(alpha: 0.4),
+                    width: 2.5,
+                  ),
+                )
+              : null,
+          child: Stack(
+            children: [
+              if (odklenjena && vrsta.redka)
+                const Positioned.fill(child: IgnorePointer(child: _Lesk())),
+              Positioned.fill(
+                child: Padding(
+                  padding: const EdgeInsets.all(Razmik.s),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        odklenjena ? Icons.phishing : Icons.lock,
+                        size: 40,
+                        color: odklenjena
+                            ? (vrsta.redka ? rb.nagradaBesedilo : barve.primary)
+                            : barve.outline,
+                      ),
+                      const SizedBox(height: Razmik.s),
+                      Text(
+                        vrsta.ime,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: odklenjena
+                              ? (vrsta.redka ? rb.nagradaBesedilo : null)
+                              : barve.outline,
+                        ),
+                      ),
+                      if (odklenjena) ...[
+                        const SizedBox(height: Razmik.xs),
+                        Text(
+                          '×$stevilo · ${najdaljsi!.toStringAsFixed(0)} cm',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: vrsta.redka ? rb.nagradaBesedilo : null,
+                              ),
+                        ),
+                      ],
+                      if (vrsta.redka)
+                        Text(
+                          '✨ redka',
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: odklenjena
+                                    ? rb.nagradaBesedilo
+                                    : barve.outline,
+                              ),
+                        ),
+                    ],
                   ),
                 ),
+              ),
             ],
           ),
         ),
-            ),
-          ],
-        ),
-      ),
       ),
     );
   }
@@ -253,27 +256,24 @@ class _PodrobnostiVrste extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final besedilo = Theme.of(context).textTheme;
-    final barve = Theme.of(context).colorScheme;
     final razvrsceni = [...ulovi]
       ..sort((a, b) => b.dolzinaCm.compareTo(a.dolzinaCm));
     final spuscenih = ulovi.where((u) => u.spuscena).length;
-    final prvi = ulovi.map((u) => u.datum).reduce((a, b) => a.isBefore(b) ? a : b);
+    final prvi = ulovi
+        .map((u) => u.datum)
+        .reduce((a, b) => a.isBefore(b) ? a : b);
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        padding: Odmik.list,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: barve.primaryContainer,
-                  child: Icon(Icons.phishing, color: barve.primary, size: 32),
-                ),
-                const SizedBox(width: 16),
+                const IkonaVKrogu(Icons.phishing, velikost: 56),
+                const SizedBox(width: Razmik.l),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -282,23 +282,29 @@ class _PodrobnostiVrste extends StatelessWidget {
                         '${vrsta.ime[0].toUpperCase()}${vrsta.ime.substring(1)}',
                         style: besedilo.headlineSmall,
                       ),
-                      Text(vrsta.latinsko,
-                          style: besedilo.bodyMedium
-                              ?.copyWith(fontStyle: FontStyle.italic)),
+                      Text(
+                        vrsta.latinsko,
+                        style: besedilo.bodyMedium?.copyWith(
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            Text('Kartica odklenjena ${formatDatum(prvi)} · '
-                'ulovov: ${ulovi.length} · vrnjenih v reko: $spuscenih'),
-            const SizedBox(height: 16),
-            Text('Moji ulovi te vrste', style: besedilo.titleMedium),
-            const SizedBox(height: 8),
+            const SizedBox(height: Razmik.l),
+            Text(
+              'Kartica odklenjena ${formatDatum(prvi)} · '
+              'ulovov: ${ulovi.length} · vrnjenih v reko: $spuscenih',
+              style: besedilo.bodySmall,
+            ),
+            const SizedBox(height: Razmik.xl),
+            const NaslovOdseka('Moji ulovi te vrste', majhen: true),
             ConstrainedBox(
               constraints: BoxConstraints(
-                  maxHeight: MediaQuery.of(context).size.height * 0.35),
+                maxHeight: MediaQuery.of(context).size.height * 0.35,
+              ),
               child: ListView(
                 shrinkWrap: true,
                 children: [
@@ -306,13 +312,18 @@ class _PodrobnostiVrste extends StatelessWidget {
                     ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      leading: Text(i == 0 ? '🏆' : '${i + 1}.',
-                          style: const TextStyle(fontSize: 18)),
+                      leading: Text(
+                        i == 0 ? '🏆' : '${i + 1}.',
+                        style: const TextStyle(fontSize: 18),
+                      ),
                       title: Text(
-                          '${razvrsceni[i].dolzinaCm.toStringAsFixed(0)} cm'
-                          '${razvrsceni[i].tezaKg == null ? '' : ' · ${razvrsceni[i].tezaKg!.toStringAsFixed(1)} kg'}'),
-                      subtitle: Text('${formatDatum(razvrsceni[i].datum)}'
-                          '${razvrsceni[i].revirIme == null ? '' : ' · ${razvrsceni[i].revirIme}'}'),
+                        '${razvrsceni[i].dolzinaCm.toStringAsFixed(0)} cm'
+                        '${razvrsceni[i].tezaKg == null ? '' : ' · ${razvrsceni[i].tezaKg!.toStringAsFixed(1)} kg'}',
+                      ),
+                      subtitle: Text(
+                        '${formatDatum(razvrsceni[i].datum)}'
+                        '${razvrsceni[i].revirIme == null ? '' : ' · ${razvrsceni[i].revirIme}'}',
+                      ),
                       trailing: razvrsceni[i].spuscena
                           ? Icon(Icons.eco, color: context.ribartes.narava)
                           : null,
@@ -339,23 +350,26 @@ class _SeznamUlovov extends StatelessWidget {
       return PraznoStanje(
         ikona: Icons.phishing,
         naslov: 'Še ni ulovov',
-        razlaga: 'Ko kaj ujameš, vpiši ulov. Prva riba vsake vrste '
+        razlaga:
+            'Ko kaj ujameš, vpiši ulov. Prva riba vsake vrste '
             'odklene kartico v albumu.',
         gumb: 'Vpiši ulov',
-        onGumb: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const NovUlovScreen()),
-        ),
+        onGumb: () =>
+            Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const NovUlovScreen())),
       );
     }
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+      padding: Odmik.zaslonSFab.copyWith(top: Razmik.l),
       itemCount: ulovi.length + 1,
       itemBuilder: (context, i) {
         if (i == 0) {
           return Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text('Za brisanje ulov povleci v levo.',
-                style: Theme.of(context).textTheme.bodySmall),
+            padding: const EdgeInsets.only(bottom: Razmik.s),
+            child: Text(
+              'Za brisanje ulov povleci v levo.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           );
         }
         final u = ulovi[i - 1];
@@ -364,14 +378,16 @@ class _SeznamUlovov extends StatelessWidget {
           direction: DismissDirection.endToStart,
           background: Container(
             alignment: Alignment.centerRight,
-            padding: const EdgeInsets.only(right: 24),
-            margin: const EdgeInsets.symmetric(vertical: 4),
+            padding: const EdgeInsets.only(right: Razmik.xl),
+            margin: const EdgeInsets.symmetric(vertical: Razmik.xs),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.error,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(Zaobljenost.kartica),
             ),
-            child: Icon(Icons.delete,
-                color: Theme.of(context).colorScheme.onError),
+            child: Icon(
+              Icons.delete,
+              color: Theme.of(context).colorScheme.onError,
+            ),
           ),
           confirmDismiss: (_) => showDialog<bool>(
             context: context,
@@ -384,11 +400,13 @@ class _SeznamUlovov extends StatelessWidget {
               ),
               actions: [
                 TextButton(
-                    onPressed: () => Navigator.pop(ctx, false),
-                    child: const Text('Prekliči')),
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Prekliči'),
+                ),
                 FilledButton(
-                    onPressed: () => Navigator.pop(ctx, true),
-                    child: const Text('Izbriši')),
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Izbriši'),
+                ),
               ],
             ),
           ),
@@ -414,24 +432,31 @@ class _UlovKartica extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final imaFoto = u.fotoPot != null && File(u.fotoPot!).existsSync();
-    final teza = u.tezaKg == null ? '' : ' · ${u.tezaKg!.toStringAsFixed(1)} kg';
+    final teza = u.tezaKg == null
+        ? ''
+        : ' · ${u.tezaKg!.toStringAsFixed(1)} kg';
     final kraj = u.revirIme == null ? '' : ' · ${u.revirIme}';
 
     return Card(
       child: ListTile(
-        leading: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: imaFoto
-              ? Image.file(File(u.fotoPot!),
-                  width: 56, height: 56, fit: BoxFit.cover)
-              : Container(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: Razmik.l,
+          vertical: Razmik.xs,
+        ),
+        leading: imaFoto
+            ? ClipRRect(
+                borderRadius: BorderRadius.circular(Zaobljenost.gumb),
+                child: Image.file(
+                  File(u.fotoPot!),
                   width: 56,
                   height: 56,
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  child: const Icon(Icons.phishing),
+                  fit: BoxFit.cover,
                 ),
+              )
+            : const IkonaVKrogu(Icons.phishing, velikost: 56),
+        title: Text(
+          '${u.vrstaIme} · ${u.dolzinaCm.toStringAsFixed(0)} cm$teza',
         ),
-        title: Text('${u.vrstaIme} · ${u.dolzinaCm.toStringAsFixed(0)} cm$teza'),
         subtitle: Text('${formatDatum(u.datum)}$kraj'),
         trailing: u.spuscena
             ? Tooltip(
@@ -454,8 +479,9 @@ class _Lesk extends StatefulWidget {
 
 class _LeskState extends State<_Lesk> with SingleTickerProviderStateMixin {
   late final AnimationController _cas = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 2600))
-    ..repeat();
+    vsync: this,
+    duration: const Duration(milliseconds: 2600),
+  )..repeat();
 
   @override
   void dispose() {

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../services/auth_service.dart';
+import '../tema/tema.dart';
+import '../widgets/skupno.dart';
 import 'register_screen.dart';
 
 /// Zaslon "Prijava" – pokriva US-02.
@@ -38,10 +40,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      await _auth.prijava(
-        email: _emailCtrl.text,
-        geslo: _gesloCtrl.text,
-      );
+      await _auth.prijava(email: _emailCtrl.text, geslo: _gesloCtrl.text);
       // Ob uspehu ni treba ničesar: AuthGate sam preklopi na Domači zaslon.
     } on AuthNapaka catch (e) {
       setState(() => _napaka = e.sporocilo);
@@ -53,8 +52,9 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _pozabljenoGeslo() async {
     final email = _emailCtrl.text.trim();
     if (!email.contains('@')) {
-      setState(() => _napaka =
-          'Vpiši e-pošto zgoraj, nato tapni »Pozabljeno geslo?«.');
+      setState(
+        () => _napaka = 'Vpiši e-pošto zgoraj, nato tapni »Pozabljeno geslo?«.',
+      );
       return;
     }
     setState(() {
@@ -64,9 +64,11 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await _auth.ponastaviGeslo(email);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Povezavo za novo geslo smo poslali na $email.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Povezavo za novo geslo smo poslali na $email.'),
+        ),
+      );
     } on AuthNapaka catch (e) {
       setState(() => _napaka = e.sporocilo);
     } finally {
@@ -77,12 +79,13 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final barve = Theme.of(context).colorScheme;
+    final besedilo = Theme.of(context).textTheme;
 
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(Razmik.xl),
             child: Form(
               key: _formKey,
               child: Column(
@@ -92,26 +95,27 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: CircleAvatar(
                       radius: 48,
                       backgroundColor: barve.primary,
-                      child: Icon(Icons.phishing,
-                          size: 56, color: barve.onPrimary),
+                      child: Icon(
+                        Icons.phishing,
+                        size: 56,
+                        color: barve.onPrimary,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: Razmik.l),
                   Text(
                     'RIBARTes',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context)
-                        .textTheme
-                        .headlineMedium
-                        ?.copyWith(fontWeight: FontWeight.bold),
+                    style: besedilo.headlineMedium,
                   ),
                   Text(
                     'Lovim, torej sem',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: barve.onSurfaceVariant),
+                    style: besedilo.bodyMedium?.copyWith(
+                      color: context.ribartes.nevtralno,
+                    ),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: Razmik.xxl),
                   TextFormField(
                     controller: _emailCtrl,
                     keyboardType: TextInputType.emailAddress,
@@ -124,7 +128,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ? 'Vpiši veljaven e-poštni naslov.'
                         : null,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: Razmik.l),
                   TextFormField(
                     controller: _gesloCtrl,
                     obscureText: _skrijGeslo,
@@ -134,9 +138,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
                         tooltip: _skrijGeslo ? 'Pokaži geslo' : 'Skrij geslo',
-                        icon: Icon(_skrijGeslo
-                            ? Icons.visibility
-                            : Icons.visibility_off),
+                        icon: Icon(
+                          _skrijGeslo ? Icons.visibility : Icons.visibility_off,
+                        ),
                         onPressed: () =>
                             setState(() => _skrijGeslo = !_skrijGeslo),
                       ),
@@ -153,36 +157,23 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   if (_napaka != null) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      _napaka!,
-                      style: TextStyle(color: barve.error),
-                      textAlign: TextAlign.center,
-                    ),
+                    const SizedBox(height: Razmik.s),
+                    SporociloNapake(_napaka!),
                   ],
-                  const SizedBox(height: 24),
+                  const SizedBox(height: Razmik.xl),
                   FilledButton(
                     onPressed: _nalaganje ? null : _prijava,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
-                    ),
-                    child: _nalaganje
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Prijava'),
+                    child: _nalaganje ? const Vrtavka() : const Text('Prijava'),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: Razmik.s),
                   TextButton(
                     onPressed: _nalaganje
                         ? null
                         : () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const RegisterScreen(),
-                              ),
+                            MaterialPageRoute(
+                              builder: (_) => const RegisterScreen(),
                             ),
+                          ),
                     child: const Text('Nimaš računa? Registriraj se'),
                   ),
                 ],
