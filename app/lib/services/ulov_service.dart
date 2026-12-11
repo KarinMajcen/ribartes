@@ -130,7 +130,8 @@ class UlovService {
 
     // Ulov in točke zapišemo v enem paketu (batch): uspe oboje ali nič.
     final batch = _db.batch();
-    batch.set(_ulovi.doc(), {
+    final ulovRef = _ulovi.doc();
+    batch.set(ulovRef, {
       'uid': uid,
       'imeRibica': user.displayName ?? '',
       'vrstaId': vrsta.id,
@@ -146,9 +147,14 @@ class UlovService {
       'datum': Timestamp.now(),
     });
     if (spuscena) {
+      // "zadnjiUlov" pove varnostnim pravilom, kateri ulov je prinesel točke –
+      // brez tega pravila povečanja točk ne dovolijo (docs/firestore.rules).
       batch.set(
         _db.collection('uporabniki').doc(uid),
-        {'tocke': FieldValue.increment(Tocke.zaSpuscenoRibo)},
+        {
+          'tocke': FieldValue.increment(Tocke.zaSpuscenoRibo),
+          'zadnjiUlov': ulovRef.id,
+        },
         SetOptions(merge: true),
       );
     }
