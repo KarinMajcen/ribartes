@@ -99,7 +99,8 @@ class _VremeKarticaState extends State<VremeKartica> {
 // ───────────────────────────────────────────────────────── sestavni deli
 
 /// WMO koda vremena → Material ikona (enoten slog namesto emojijev).
-IconData _ikonaVremena(int koda) {
+/// Uporablja jo tudi glava domačega zaslona.
+IconData ikonaVremena(int koda) {
   if (koda == 0) return Icons.wb_sunny_outlined;
   if (koda <= 2) return Icons.filter_drama_outlined;
   if (koda == 3) return Icons.cloud_outlined;
@@ -156,7 +157,7 @@ class _PolnaKartica extends StatelessWidget {
           // --- Vreme zdaj: veter je del opisa, brez ločenega stolpca ---
           Row(
             children: [
-              IkonaVKrogu(_ikonaVremena(v.koda), velikost: 48),
+              IkonaVKrogu(ikonaVremena(v.koda), velikost: 48),
               const SizedBox(width: Razmik.m),
               Expanded(
                 child: Column(
@@ -376,7 +377,7 @@ class _KompaktnaVrstica extends StatelessWidget {
     return Row(
       children: [
         Icon(
-          _ikonaVremena(vreme.koda),
+          ikonaVremena(vreme.koda),
           size: 20,
           color: Theme.of(context).colorScheme.primary,
         ),

@@ -89,7 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
               100,
             ),
             children: [
-              // --- Glava: nebo, zlata ura, točke, ulovi in kartice ---
+              // --- Glava: fotografija z lokom sonca, točke, ulovi, kartice, zlata ura ---
               StreamBuilder<List<Ulov>>(
                 stream: _uloviTok,
                 builder: (context, uloviSnap) => StreamBuilder<List<VrstaRibe>>(
