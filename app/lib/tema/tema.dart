@@ -42,15 +42,9 @@ class Paleta {
   static const srebro = Color(0xFFB8C4C0); // 2. mesto na odru
   static const bron = Color(0xFFC98A5A); // 3. mesto na odru
 
-  // Glava domačega zaslona – nebo nad vodo in voda (noč in dan).
+  // Glava domačega zaslona – nočna zatemnitev fotografije, luna in sonce.
   static const nocNeboZgoraj = Color(0xFF0B1D3A);
   static const nocNeboSpodaj = Color(0xFF1F2F5C);
-  static const nocVodaZgoraj = Color(0xFF3D5A9A);
-  static const nocVodaSpodaj = Color(0xFF2C4583);
-  static const danNeboZgoraj = tolmun;
-  static const danNeboSpodaj = soca;
-  static const danVodaZgoraj = Color(0xFF1A9886);
-  static const danVodaSpodaj = Color(0xFF0E6E60);
   static const luna = Color(0xFFFFF8E1);
   static const sonce = Color(0xFFFFF59D);
 }
