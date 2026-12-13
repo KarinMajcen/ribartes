@@ -6,15 +6,14 @@ import 'data/testni_podatki.dart';
 import 'firebase_options.dart';
 import 'screens/auth_gate.dart';
 import 'tema/tema.dart';
+import 'utils/slovenske_lokalizacije.dart';
 
 void main() async {
   // Pripravi Flutter, preden zaženemo karkoli asinhronega.
   WidgetsFlutterBinding.ensureInitialized();
 
   // Poveže aplikacijo s Firebase projektom (nastavitve iz flutterfire configure).
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // Samo med razvojem: če baza nima revirjev, vnese testne podatke.
   if (kDebugMode) {
@@ -40,6 +39,8 @@ class RibartesApp extends StatelessWidget {
       theme: ribartesTema(Brightness.light),
       darkTheme: ribartesTema(Brightness.dark),
       themeMode: ThemeMode.system, // sledi nastavitvi telefona
+      // Slovenska besedila v koledarju in pogovornih oknih, teden od ponedeljka.
+      localizationsDelegates: const [SlovenskeLokalizacije.delegat],
       home: const AuthGate(),
     );
   }

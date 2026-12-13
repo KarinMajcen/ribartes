@@ -49,6 +49,22 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Po uspešni registraciji se vrnemo sem z e-pošto novega računa.
+  Future<void> _odpriRegistracijo() async {
+    final email = await Navigator.of(
+      context,
+    ).push<String>(MaterialPageRoute(builder: (_) => const RegisterScreen()));
+    if (email == null || !mounted) return;
+    setState(() {
+      _emailCtrl.text = email;
+      _gesloCtrl.clear();
+      _napaka = null;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Račun je ustvarjen. Prijavi se.')),
+    );
+  }
+
   Future<void> _pozabljenoGeslo() async {
     final email = _emailCtrl.text.trim();
     if (!email.contains('@')) {
@@ -167,13 +183,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: Razmik.s),
                   TextButton(
-                    onPressed: _nalaganje
-                        ? null
-                        : () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const RegisterScreen(),
-                            ),
-                          ),
+                    onPressed: _nalaganje ? null : _odpriRegistracijo,
                     child: const Text('Nimaš računa? Registriraj se'),
                   ),
                 ],
