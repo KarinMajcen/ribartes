@@ -338,7 +338,7 @@ class _Sonce extends StatelessWidget {
 }
 
 /// Ena vrstica za kartico na zemljevidu: ikona, temperatura, opis in
-/// majhna lestvica ribolovne napovedi.
+/// ribolovna napoved (napis "Ribolov: Dobro" nad majhno lestvico).
 class _KompaktnaVrstica extends StatelessWidget {
   final Vreme? v;
   final bool _napaka;
@@ -372,6 +372,7 @@ class _KompaktnaVrstica extends StatelessWidget {
 
     final (_, opis) = vreme.opis;
     final indeks = vreme.ribolovniIndeks;
+    final barva = _barvaNapovedi(context, indeks);
     return Row(
       children: [
         Icon(
@@ -388,15 +389,35 @@ class _KompaktnaVrstica extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ),
+        const SizedBox(width: Razmik.s),
+        // Lestvica z napisom, da je jasno, kaj pomeni.
         Semantics(
-          label: 'Ribolovna napoved $indeks od 5',
+          label: 'Ribolovna napoved $indeks od 5: ${vreme.opisIndeksa}',
           excludeSemantics: true,
           child: SizedBox(
-            width: 64,
-            child: _Lestvica(
-              indeks: indeks,
-              barva: _barvaNapovedi(context, indeks),
-              visina: 4,
+            width: 92,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      const TextSpan(text: 'Ribolov: '),
+                      TextSpan(
+                        // Samo ocena brez dodatka ("Odlično – hitro k vodi!").
+                        text: vreme.opisIndeksa.split(' – ').first,
+                        style: TextStyle(color: barva),
+                      ),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: besedilo.labelSmall,
+                ),
+                const SizedBox(height: Razmik.xs),
+                _Lestvica(indeks: indeks, barva: barva, visina: 4),
+              ],
             ),
           ),
         ),

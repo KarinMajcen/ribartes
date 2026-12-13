@@ -18,7 +18,7 @@ Koda v `app/lib/`:
 - `models/` – podatkovni razredi in poslovna pravila (veljavnost, popust, stanja)
 - `widgets/` – skupni gradniki (`skupno.dart`, glava domačega zaslona, stric ribič, prazno stanje, vreme …)
 - `tema/tema.dart` – sistem oblikovanja "Bistra voda" (barve, pisave, razmiki)
-- `data/` – testni podatki in koordinate
+- `data/` – testni podatki, koordinate in seznam fotografij revirjev (slike v `app/assets/revirji/`, z Wikimedia Commons; avtor in licenca se prikažeta v podrobnostih revirja)
 
 ## Zagon
 
