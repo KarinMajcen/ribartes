@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 
 /// Napaka z že prevedenim sporočilom, ki ga zaslon prikaže uporabniku.
 class AuthNapaka implements Exception {
@@ -22,17 +23,21 @@ class AuthService {
   User? get trenutniUporabnik => _auth.currentUser;
 
   /// Tok profila prijavljenega uporabnika (ime, točke, vloga) iz zbirke "uporabniki".
-  Stream<DocumentSnapshot<Map<String, dynamic>>> mojProfil() => _db
-      .collection('uporabniki')
-      .doc(_auth.currentUser!.uid)
-      .snapshots();
+  Stream<DocumentSnapshot<Map<String, dynamic>>> mojProfil() =>
+      _db.collection('uporabniki').doc(_auth.currentUser!.uid).snapshots();
 
-  /// US-01: ustvari račun in profil ribiča v zbirki "uporabniki".
+  /// Med registracijo je ribič za trenutek prijavljen (Firebase ob ustvarjanju
+  /// računa prijavi samodejno). AuthGate takrat ne preklopi v aplikacijo.
+  static final registracijaVTeku = ValueNotifier<bool>(false);
+
+  /// US-01: ustvari račun in profil ribiča v zbirki "uporabniki", nato ga
+  /// odjavi – ribič se prijavi sam na zaslonu »Prijava«.
   Future<void> registracija({
     required String ime,
     required String email,
     required String geslo,
   }) async {
+    registracijaVTeku.value = true;
     try {
       final rezultat = await _auth.createUserWithEmailAndPassword(
         email: email.trim(),
@@ -50,6 +55,11 @@ class AuthService {
       });
     } on FirebaseAuthException catch (e) {
       throw AuthNapaka(_prevediNapako(e.code));
+    } on FirebaseException catch (e) {
+      throw AuthNapaka('Profila ni bilo mogoče shraniti (${e.code}).');
+    } finally {
+      if (_auth.currentUser != null) await _auth.signOut();
+      registracijaVTeku.value = false;
     }
   }
 

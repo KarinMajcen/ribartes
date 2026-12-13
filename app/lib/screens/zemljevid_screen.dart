@@ -2,7 +2,6 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../data/koordinate.dart';
 import '../data/slike_revirjev.dart';
 import '../models/gostilna.dart';
 import '../models/revir.dart';
@@ -27,8 +26,27 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
   late final Stream<List<Revir>> _revirjiTok = RevirService().vsiRevirji();
   late final Stream<List<Gostilna>> _gostilneTok = GostilnaService().gostilne();
 
+  final _zemljevid = MapController();
+  static const _najmanjsaPovecava = 6.0;
+  static const _najvecjaPovecava = 17.0;
+
   Revir? _izbranRevir;
   Gostilna? _izbranaGostilna;
+
+  @override
+  void dispose() {
+    _zemljevid.dispose();
+    super.dispose();
+  }
+
+  /// Gumba + in −: povečava za en korak okrog trenutnega središča.
+  void _povecaj(double korak) {
+    final k = _zemljevid.camera;
+    _zemljevid.move(
+      k.center,
+      (k.zoom + korak).clamp(_najmanjsaPovecava, _najvecjaPovecava),
+    );
+  }
 
   void _izberiRevir(Revir r) => setState(() {
     _izbranRevir = r;
@@ -54,17 +72,22 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
                   .where((r) => r.lat != null && r.lng != null)
                   .toList();
               final gostilne = (gostilneSnap.data ?? [])
-                  .where((g) => koordinateGostiln.containsKey(g.id))
+                  .where((g) => g.lat != null && g.lng != null)
                   .toList();
 
               return Stack(
                 children: [
                   FlutterMap(
+                    mapController: _zemljevid,
                     options: MapOptions(
                       initialCenter: const LatLng(46.05, 14.6), // Slovenija
                       initialZoom: 7.8,
-                      minZoom: 6,
-                      maxZoom: 17,
+                      minZoom: _najmanjsaPovecava,
+                      maxZoom: _najvecjaPovecava,
+                      // Povečava s prsti, dvojnim tapom in kolescem; brez vrtenja.
+                      interactionOptions: const InteractionOptions(
+                        flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                      ),
                       onTap: (_, _) => setState(() {
                         _izbranRevir = null;
                         _izbranaGostilna = null;
@@ -76,24 +99,10 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
                             'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                         userAgentPackageName: 'si.ribartes.ribartes',
                       ),
+                      // Revirji (krogi) spodaj, gostilne (bucike) nad njimi:
+                      // ležijo blizu revirjev in bi jih krogi sicer prekrili.
                       MarkerLayer(
                         markers: [
-                          for (final g in gostilne)
-                            Marker(
-                              point: LatLng(
-                                koordinateGostiln[g.id]!.$1,
-                                koordinateGostiln[g.id]!.$2,
-                              ),
-                              width: 40,
-                              height: 40,
-                              child: _Oznaka(
-                                barva: Paleta.tolmun,
-                                ikona: Icons.restaurant,
-                                izbrana: _izbranaGostilna?.id == g.id,
-                                onTap: () => _izberiGostilno(g),
-                                opis: g.ime,
-                              ),
-                            ),
                           for (final r in revirji)
                             Marker(
                               point: LatLng(r.lat!, r.lng!),
@@ -104,7 +113,20 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
                                 ikona: Icons.phishing,
                                 izbrana: _izbranRevir?.id == r.id,
                                 onTap: () => _izberiRevir(r),
-                                opis: r.ime,
+                                opis: 'Revir ${r.ime}',
+                              ),
+                            ),
+                          for (final g in gostilne)
+                            Marker(
+                              point: LatLng(g.lat!, g.lng!),
+                              width: _Bucika.sirina,
+                              height: _Bucika.visina,
+                              // Konica bucike je točno na lokaciji gostilne.
+                              alignment: Alignment.topCenter,
+                              child: _Bucika(
+                                izbrana: _izbranaGostilna?.id == g.id,
+                                onTap: () => _izberiGostilno(g),
+                                opis: 'Gostilna ${g.ime}',
                               ),
                             ),
                         ],
@@ -153,7 +175,7 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
                             Row(
                               children: [
                                 Icon(
-                                  Icons.restaurant,
+                                  Icons.location_on,
                                   size: 18,
                                   color: Paleta.tolmun,
                                 ),
@@ -163,6 +185,32 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
                             ),
                           ],
                         ),
+                      ),
+                    ),
+                  ),
+
+                  // Povečava: gumba + in − desno zgoraj
+                  Positioned(
+                    right: Razmik.m,
+                    top: Razmik.m,
+                    child: Card(
+                      margin: EdgeInsets.zero,
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Povečaj',
+                            icon: const Icon(Icons.add),
+                            onPressed: () => _povecaj(1),
+                          ),
+                          const SizedBox(width: 32, child: Divider(height: 1)),
+                          IconButton(
+                            tooltip: 'Pomanjšaj',
+                            icon: const Icon(Icons.remove),
+                            onPressed: () => _povecaj(-1),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -225,6 +273,61 @@ class _Oznaka extends StatelessWidget {
               border: Border.all(color: Paleta.naBarvi, width: izbrana ? 4 : 2),
             ),
             child: Icon(ikona, color: Paleta.naBarvi, size: 22),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Oznaka gostilne: bucika s priborom, konica kaže na lokacijo.
+class _Bucika extends StatelessWidget {
+  static const sirina = 40.0;
+  static const visina = 50.0;
+
+  final bool izbrana;
+  final VoidCallback onTap;
+  final String opis;
+
+  const _Bucika({
+    required this.izbrana,
+    required this.onTap,
+    required this.opis,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: opis,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedScale(
+          scale: izbrana ? 1.2 : 1,
+          alignment: Alignment.bottomCenter,
+          duration: const Duration(milliseconds: 200),
+          child: Stack(
+            alignment: Alignment.topCenter,
+            children: [
+              // Obroba: večja bela bucika pod barvno.
+              const Icon(
+                Icons.location_on,
+                size: visina,
+                color: Paleta.naBarvi,
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Icon(
+                  Icons.location_on,
+                  size: visina - 6,
+                  color: izbrana ? Paleta.soca : Paleta.tolmun,
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 11),
+                child: Icon(Icons.restaurant, size: 15, color: Paleta.naBarvi),
+              ),
+            ],
           ),
         ),
       ),

@@ -46,8 +46,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         geslo: _gesloCtrl.text,
       );
       if (!mounted) return;
-      // Zapri ta zaslon; pod njim AuthGate že kaže Domači zaslon.
-      Navigator.of(context).popUntil((route) => route.isFirst);
+      // Nazaj na prijavo z vpisano e-pošto; ribič se prijavi sam.
+      Navigator.of(context).pop(_emailCtrl.text.trim());
     } on AuthNapaka catch (e) {
       setState(() => _napaka = e.sporocilo);
     } finally {

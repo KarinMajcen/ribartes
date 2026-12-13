@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../data/koordinate.dart';
+
 /// Partnerska gostilna – en dokument v zbirki "gostilne".
 class Gostilna {
   final String id;
@@ -17,6 +19,10 @@ class Gostilna {
   final int odpreOb;
   final int zapreOb;
 
+  /// Lokacija za zemljevid. Null, če ni znana.
+  final double? lat;
+  final double? lng;
+
   const Gostilna({
     required this.id,
     required this.ime,
@@ -28,6 +34,8 @@ class Gostilna {
     required this.cenaPriprave,
     required this.odpreOb,
     required this.zapreOb,
+    this.lat,
+    this.lng,
   });
 
   factory Gostilna.izFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
@@ -43,6 +51,9 @@ class Gostilna {
       cenaPriprave: (d['cenaPriprave'] as num?)?.toDouble() ?? 0,
       odpreOb: (d['odpreOb'] as num?)?.toInt() ?? 11,
       zapreOb: (d['zapreOb'] as num?)?.toInt() ?? 21,
+      // Koordinate iz baze; če jih ni, iz testnih podatkov v kodi.
+      lat: (d['lat'] as num?)?.toDouble() ?? koordinateGostiln[doc.id]?.$1,
+      lng: (d['lng'] as num?)?.toDouble() ?? koordinateGostiln[doc.id]?.$2,
     );
   }
 

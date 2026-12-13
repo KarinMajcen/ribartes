@@ -27,17 +27,14 @@ class _RevirjiScreenState extends State<RevirjiScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Revirji'),
-        actions: [
-          IconButton(
-            tooltip: 'Zemljevid',
-            icon: const Icon(Icons.map),
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const ZemljevidScreen())),
-          ),
-        ],
+      appBar: AppBar(title: const Text('Revirji')),
+      // Zemljevid je glavni drugi pogled na revirje, zato velik gumb z napisom.
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'zemljevid',
+        icon: const Icon(Icons.map_outlined),
+        label: const Text('Zemljevid'),
+        onPressed: () => Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const ZemljevidScreen())),
       ),
       body: Column(
         children: [
@@ -81,7 +78,7 @@ class _RevirjiScreenState extends State<RevirjiScreen> {
                 }
 
                 return ListView.separated(
-                  padding: Odmik.zaslon,
+                  padding: Odmik.zaslonSFab,
                   itemCount: revirji.length,
                   separatorBuilder: (_, _) => const SizedBox(height: Razmik.s),
                   itemBuilder: (context, i) => _RevirKartica(revirji[i]),

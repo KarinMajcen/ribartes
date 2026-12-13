@@ -74,7 +74,9 @@ Scenario: uspešna registracija
   And vnese ime »Janez Novak«, e-pošto »janez@primer.si« in geslo »ribolov123«
   When tapne »Ustvari račun«
   Then račun se ustvari
-  And odpre se »Domači zaslon« s pozdravom »Pozdravljen, Janez«
+  And odpre se zaslon »Prijava« z vpisano e-pošto in sporočilom »Račun je ustvarjen. Prijavi se.«
+  When vnese geslo »ribolov123« in tapne »Prijava«
+  Then odpre se »Domači zaslon« s pozdravom in imenom »Janez«
 
 Scenario: e-pošta je že v uporabi
   Given račun z e-pošto »janez@primer.si« že obstaja

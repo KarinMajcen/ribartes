@@ -29,24 +29,28 @@ class _AuthGateState extends State<AuthGate> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<User?>(
-      stream: AuthService().spremembePrijave,
-      builder: (context, snapshot) {
-        final Widget zaslon;
-        if (!_uvodKoncan ||
-            snapshot.connectionState == ConnectionState.waiting) {
-          zaslon = const UvodniZaslon(key: ValueKey('uvod'));
-        } else if (snapshot.hasData) {
-          zaslon = const AppShell(key: ValueKey('aplikacija'));
-        } else {
-          zaslon = const LoginScreen(key: ValueKey('prijava'));
-        }
-        // Mehak prehod med uvodom, prijavo in aplikacijo.
-        return AnimatedSwitcher(
-          duration: const Duration(milliseconds: 500),
-          child: zaslon,
-        );
-      },
+    return ValueListenableBuilder<bool>(
+      valueListenable: AuthService.registracijaVTeku,
+      builder: (context, registracija, _) => StreamBuilder<User?>(
+        stream: AuthService().spremembePrijave,
+        builder: (context, snapshot) {
+          final Widget zaslon;
+          if (!_uvodKoncan ||
+              snapshot.connectionState == ConnectionState.waiting) {
+            zaslon = const UvodniZaslon(key: ValueKey('uvod'));
+          } else if (snapshot.hasData && !registracija) {
+            // Med registracijo ostane prijava (glej AuthService.registracija).
+            zaslon = const AppShell(key: ValueKey('aplikacija'));
+          } else {
+            zaslon = const LoginScreen(key: ValueKey('prijava'));
+          }
+          // Mehak prehod med uvodom, prijavo in aplikacijo.
+          return AnimatedSwitcher(
+            duration: const Duration(milliseconds: 500),
+            child: zaslon,
+          );
+        },
+      ),
     );
   }
 }
