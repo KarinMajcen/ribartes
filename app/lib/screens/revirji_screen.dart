@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/slike_revirjev.dart';
 import '../models/revir.dart';
 import '../services/revir_service.dart';
 import '../tema/tema.dart';
@@ -122,7 +123,7 @@ class _RevirKartica extends StatelessWidget {
           padding: const EdgeInsets.all(Razmik.m),
           child: Row(
             children: [
-              // Kamenček v barvi reke – ob tapu se razširi v glavo podrobnosti.
+              // Fotografija revirja – ob tapu se razširi v glavo podrobnosti.
               SizedBox(
                 width: 60,
                 height: 60,
@@ -132,13 +133,17 @@ class _RevirKartica extends StatelessWidget {
                     reka: revir.reka,
                     visina: 60,
                     zaobljenost: BorderRadius.circular(Zaobljenost.gumb),
-                    otrok: const Center(
-                      child: Icon(
-                        Icons.phishing,
-                        color: Paleta.naBarvi,
-                        size: 26,
-                      ),
-                    ),
+                    slika: slikeRevirjev[revir.id]?.pot,
+                    // Ikona samo, če revir nima fotografije.
+                    otrok: slikeRevirjev.containsKey(revir.id)
+                        ? null
+                        : const Center(
+                            child: Icon(
+                              Icons.phishing,
+                              color: Paleta.naBarvi,
+                              size: 26,
+                            ),
+                          ),
                   ),
                 ),
               ),

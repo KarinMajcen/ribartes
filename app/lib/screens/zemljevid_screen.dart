@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/koordinate.dart';
+import '../data/slike_revirjev.dart';
 import '../models/gostilna.dart';
 import '../models/revir.dart';
 import '../services/gostilna_service.dart';
@@ -244,7 +245,12 @@ class _KarticaRevirja extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          RekaGlava(reka: r.reka, visina: 10),
+          // Fotografija revirja; brez nje le tanek pas v barvi reke.
+          RekaGlava(
+            reka: r.reka,
+            slika: slikeRevirjev[r.id]?.pot,
+            visina: slikeRevirjev.containsKey(r.id) ? 96 : 10,
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: Razmik.l,

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/slike_revirjev.dart';
 import '../models/revir.dart';
 import '../tema/tema.dart';
 import '../utils/format.dart';
@@ -16,11 +17,12 @@ class RevirDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final besedilo = Theme.of(context).textTheme;
+    final slika = slikeRevirjev[revir.id];
 
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          // Velika barvna glava, ki se ob drsenju skrči v običajno vrstico.
+          // Velika glava s fotografijo, ki se ob drsenju skrči v običajno vrstico.
           SliverAppBar(
             pinned: true,
             expandedHeight: 190,
@@ -44,14 +46,18 @@ class RevirDetailScreen extends StatelessWidget {
                 child: RekaGlava(
                   reka: revir.reka,
                   visina: 260,
-                  otrok: Align(
-                    alignment: const Alignment(0.85, -0.1),
-                    child: Icon(
-                      Icons.phishing,
-                      size: 72,
-                      color: Paleta.naBarvi.withValues(alpha: 0.35),
-                    ),
-                  ),
+                  slika: slika?.pot,
+                  zatemnitev: true,
+                  otrok: slika != null
+                      ? null
+                      : Align(
+                          alignment: const Alignment(0.85, -0.1),
+                          child: Icon(
+                            Icons.phishing,
+                            size: 72,
+                            color: Paleta.naBarvi.withValues(alpha: 0.35),
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -129,6 +135,17 @@ class RevirDetailScreen extends StatelessWidget {
                     Expanded(child: _Cena('Letna', revir.cenaLetna)),
                   ],
                 ),
+
+                // Navedba avtorja fotografije – zahteva licence CC BY / BY-SA.
+                if (slika != null) ...[
+                  const SizedBox(height: Razmik.xl),
+                  Text(
+                    slika.navedba,
+                    style: besedilo.labelSmall?.copyWith(
+                      color: context.ribartes.nevtralno,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
