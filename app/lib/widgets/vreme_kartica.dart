@@ -11,7 +11,7 @@ import 'skupno.dart';
 /// Zgradba (od zgoraj navzdol):
 ///   1. vreme zdaj – ikona, temperatura, opis in veter
 ///   2. ribolovna napoved – lestvica s 5 deli v pomenski barvi
-///   3. sonce – vzhod, zahod in zlata ura (jantarna = "nagrada")
+///   3. sonce – vzhod in zahod, pod vsakim njegova zlata ura (jantarna)
 class VremeKartica extends StatefulWidget {
   final double lat;
   final double lng;
@@ -150,12 +150,13 @@ class _PolnaKartica extends StatelessWidget {
 
     return _OkvirKartice(
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // --- Vreme zdaj ---
+          // --- Vreme zdaj: veter je del opisa, brez ločenega stolpca ---
           Row(
             children: [
-              IkonaVKrogu(_ikonaVremena(v.koda), velikost: 56),
+              IkonaVKrogu(_ikonaVremena(v.koda), velikost: 48),
               const SizedBox(width: Razmik.m),
               Expanded(
                 child: Column(
@@ -165,56 +166,56 @@ class _PolnaKartica extends StatelessWidget {
                       '${v.temperatura.round()} °C',
                       style: besedilo.headlineMedium,
                     ),
-                    Text(opis, style: besedilo.bodyMedium),
+                    Text(
+                      '$opis · veter ${v.veter.round()} km/h',
+                      style: besedilo.bodyMedium?.copyWith(color: rb.nevtralno),
+                    ),
                   ],
                 ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.air, size: 18, color: rb.nevtralno),
-                      const SizedBox(width: Razmik.xs),
-                      Text(
-                        '${v.veter.round()} km/h',
-                        style: besedilo.titleSmall,
-                      ),
-                    ],
-                  ),
-                  Text('veter', style: besedilo.labelSmall),
-                ],
-              ),
             ],
           ),
-          const SizedBox(height: Razmik.l),
+          const SizedBox(height: Razmik.xl),
 
           // --- Ribolovna napoved ---
           _RibolovnaNapoved(indeks: v.ribolovniIndeks, opis: v.opisIndeksa),
 
-          // --- Sonce in zlata ura ---
+          // --- Sonce: vzhod in zahod, pod vsakim njegova zlata ura ---
           if (imaSonce) ...[
             const SizedBox(height: Razmik.l),
             Divider(height: 1, color: rb.rob),
             const SizedBox(height: Razmik.l),
-            Row(
-              children: [
-                Expanded(child: _Sonce(Icons.wb_twilight, 'Vzhod', v.vzhod!)),
-                Expanded(
-                  child: _Sonce(Icons.nights_stay_outlined, 'Zahod', v.zahod!),
-                ),
-              ],
-            ),
-            const SizedBox(height: Razmik.m),
-            _ZlataUra(
-              jutranja: v.jutranjaZlataUra!,
-              vecerna: v.vecernaZlataUra!,
+            IntrinsicHeight(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _Sonce(
+                      oznaka: 'Vzhod',
+                      cas: v.vzhod!,
+                      zlataUra:
+                          'zlata ura do ${formatUra(v.jutranjaZlataUra!.$2)}',
+                    ),
+                  ),
+                  VerticalDivider(width: Razmik.xl, color: rb.rob),
+                  Expanded(
+                    child: _Sonce(
+                      oznaka: 'Zahod',
+                      cas: v.zahod!,
+                      zlataUra:
+                          'zlata ura od ${formatUra(v.vecernaZlataUra!.$1)}',
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
 
-          const SizedBox(height: Razmik.m),
-          Text('Vir: Open-Meteo.com', style: besedilo.labelSmall),
+          const SizedBox(height: Razmik.l),
+          Text(
+            'Vir: Open-Meteo.com',
+            textAlign: TextAlign.end,
+            style: besedilo.labelSmall?.copyWith(color: rb.nevtralno),
+          ),
         ],
       ),
     );
@@ -294,68 +295,44 @@ class _Lestvica extends StatelessWidget {
   }
 }
 
+/// Vzhod ali zahod: oznaka, ura in pod njo pripadajoča zlata ura.
+/// Zlata ura je edini jantarni element kartice (jantarna = nagrada, zlata ura).
 class _Sonce extends StatelessWidget {
-  final IconData ikona;
   final String oznaka;
   final DateTime cas;
-  const _Sonce(this.ikona, this.oznaka, this.cas);
+  final String zlataUra;
+  const _Sonce({
+    required this.oznaka,
+    required this.cas,
+    required this.zlataUra,
+  });
 
   @override
   Widget build(BuildContext context) {
     final besedilo = Theme.of(context).textTheme;
-    return Row(
+    final rb = context.ribartes;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        IkonaVKrogu(ikona, velikost: 36),
-        const SizedBox(width: Razmik.s),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        Text(
+          oznaka,
+          style: besedilo.labelMedium?.copyWith(color: rb.nevtralno),
+        ),
+        Text(formatUra(cas), style: besedilo.titleLarge),
+        const SizedBox(height: Razmik.xs),
+        Row(
           children: [
-            Text(formatUra(cas), style: besedilo.titleMedium),
-            Text(oznaka, style: besedilo.labelSmall),
+            Icon(Icons.auto_awesome, size: 14, color: rb.nagrada),
+            const SizedBox(width: Razmik.xs),
+            Flexible(
+              child: Text(
+                zlataUra,
+                style: besedilo.bodySmall?.copyWith(color: rb.nagradaBesedilo),
+              ),
+            ),
           ],
         ),
       ],
-    );
-  }
-}
-
-/// Zlata ura – edini jantarni element kartice (po pravilih teme je jantarna
-/// rezervirana za nagrade in zlato uro).
-class _ZlataUra extends StatelessWidget {
-  final (DateTime, DateTime) jutranja;
-  final (DateTime, DateTime) vecerna;
-  const _ZlataUra({required this.jutranja, required this.vecerna});
-
-  String _obdobje((DateTime, DateTime) o) =>
-      '${formatUra(o.$1)}–${formatUra(o.$2)}';
-
-  @override
-  Widget build(BuildContext context) {
-    final rb = context.ribartes;
-    final besedilo = Theme.of(context).textTheme;
-    final slog = besedilo.bodySmall?.copyWith(color: rb.nagradaBesedilo);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Razmik.m,
-        vertical: Razmik.s,
-      ),
-      decoration: BoxDecoration(
-        color: rb.nagradaOzadje,
-        borderRadius: BorderRadius.circular(Zaobljenost.gumb),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.auto_awesome, size: 18, color: rb.nagrada),
-          const SizedBox(width: Razmik.s),
-          Text(
-            'Zlata ura',
-            style: besedilo.titleSmall?.copyWith(color: rb.nagradaBesedilo),
-          ),
-          const Spacer(),
-          Text('${_obdobje(jutranja)}  ·  ${_obdobje(vecerna)}', style: slog),
-        ],
-      ),
     );
   }
 }
