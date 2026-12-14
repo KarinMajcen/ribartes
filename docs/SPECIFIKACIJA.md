@@ -58,7 +58,7 @@ Rekreativni ribič mora danes ribolovno dovolilnico kupiti pri ribiški družini
 | Ribji album | Zbirka kartic vseh vrst rib. Kartica je zaklenjena, dokler ribič te vrste ne ujame prvič. |
 | Ujemi in spusti | Riba, ki jo ribič po ulovu vrne v reko. Zanjo prejme točke. |
 | Točke | Nagrada za ujemi in spusti, ki jo ribič unovči kot popust pri nakupu dovolilnice. |
-| Čuvaj | Ribiški nadzornik, ki preverja dovolilnice na revirju. V bazi ima uporabnik polje `vloga = "cuvaj"`. |
+| Čuvaj | Ribiški nadzornik, ki preverja dovolilnice na revirju. V bazi ima uporabnik polje `vloga = "cuvaj"`. Po prijavi vidi samo preverjanje dovolilnic. |
 
 ---
 
@@ -322,6 +322,12 @@ Scenario: premalo točk
 **Prioriteta:** Should
 
 ```gherkin
+Scenario: čuvaj vidi samo preverjanje
+  Given uporabnik ima v bazi vlogo »cuvaj«
+  When se prijavi
+  Then prikaže se zaslon čuvaja s fotografijo, gumbom »Skeniraj« in odjavo
+  And spodnje vrstice z revirji, dovolilnicami, albumom in profilom ni
+
 Scenario: veljavna dovolilnica
   Given čuvaj je na zaslonu »Preveri dovolilnico«
   When skenira QR kodo dovolilnice, ki velja danes
@@ -543,7 +549,15 @@ flowchart LR
     ZG -->|tap na nakup| QR
 ```
 
-Zasloni Zemljevid, Lestvica, Gostilne in Preveri dovolilnico (čuvaj) so dosegljivi iz domačega zaslona oziroma profila in v diagramu niso prikazani.
+Zasloni Zemljevid, Lestvica in Gostilne so dosegljivi iz domačega zaslona oziroma profila in v diagramu niso prikazani. Diagram velja za ribiča. Čuvaj ima po prijavi svoj tok:
+
+```mermaid
+flowchart LR
+    P[Prijava] -->|vloga cuvaj| C[Zaslon čuvaja]
+    C -->|Skeniraj| PD[Preveri dovolilnico]
+    PD -->|Skeniraj naslednjo| PD
+    C -->|Odjava| P
+```
 
 ### 4.2 Zasloni
 
@@ -1008,7 +1022,7 @@ stateDiagram-v2
 | US-08 Ribji album | Must | Ribji album | ročni test po scenarijih | narejeno |
 | US-09 Točke ujemi in spusti | Should | Nov ulov, Domači zaslon | ročni test po scenarijih | narejeno |
 | US-10 Popust s točkami | Should | Nakup dovolilnice | ročni test po scenarijih, testi enot (`modeli_test.dart`) | narejeno |
-| US-11 Preverjanje dovolilnice | Should | Preveri dovolilnico | demonstracija na zagovoru, testi pravil (`test_pravil/`) | narejeno |
+| US-11 Preverjanje dovolilnice | Should | Zaslon čuvaja, Preveri dovolilnico | demonstracija na zagovoru, testi pravil (`test_pravil/`) | narejeno |
 | US-12 Tedenska lestvica | Could | Lestvica | ročni test po scenarijih | narejeno |
 | US-13 Rezervacija v gostilni | Could | Gostilne | ročni test po scenarijih, testi pravil | narejeno |
 | US-14 Opomniki | Could | Profil (Opomniki) | testi enot (`dodatki_test.dart`), ročni test | narejeno |
@@ -1024,4 +1038,4 @@ stateDiagram-v2
 |---|---|---|
 | 0.1 | 24. 11. 2026 | Prva različica: uvod, uporabniške zgodbe, sledljivost |
 | 0.2 | 25. 11. 2026 | Nefunkcionalne zahteve, osebni podatki in dovoljenja, vmesnik, arhitektura, podatkovni model, zunanji vmesniki, dinamika in algoritmi; posodobljena sledljivost (US-01–US-09) |
-| 0.3 | 14. 12. 2026 | Nove zgodbe US-14–US-17 (opomnik pred potekom dovolilnice, zgodovina dovolilnic, moja lokacija na zemljevidu, deljenje ulova); US-11 preverjanje brez signala; NFR-14 (Crashlytics), NFR-15 (velikost paketa); NFR-07 s samodejnimi testi pravil; lokacija, obvestila in poročila o sesutjih v 3.1; sledljivost US-10–US-17 |
+| 0.3 | 14. 12. 2026 | Nove zgodbe US-14–US-17 (opomnik pred potekom dovolilnice, zgodovina dovolilnic, moja lokacija na zemljevidu, deljenje ulova); US-11 preverjanje brez signala in ločen zaslon čuvaja (vidi samo preverjanje); NFR-14 (Crashlytics), NFR-15 (velikost paketa); NFR-07 s samodejnimi testi pravil; lokacija, obvestila in poročila o sesutjih v 3.1; sledljivost US-10–US-17 |
