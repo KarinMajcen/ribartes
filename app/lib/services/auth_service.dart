@@ -53,19 +53,33 @@ class AuthService {
         password: geslo,
       );
       final user = rezultat.user!;
-      await user.updateDisplayName(ime.trim());
-
-      await _db.collection('uporabniki').doc(user.uid).set({
-        'ime': ime.trim(),
-        'email': email.trim(),
-        'tocke': 0,
-        'vloga': 'ribic',
-        'ustvarjen': FieldValue.serverTimestamp(),
-      });
+      try {
+        await user.updateDisplayName(ime.trim());
+        await _db
+            .collection('uporabniki')
+            .doc(user.uid)
+            .set({
+              'ime': ime.trim(),
+              'email': email.trim(),
+              'tocke': 0,
+              'vloga': 'ribic',
+              'ustvarjen': FieldValue.serverTimestamp(),
+            })
+            .timeout(const Duration(seconds: 15));
+      } catch (napaka) {
+        // Račun brez profila ne bi deloval (točke, vloga), ponovna
+        // registracija pa bi javila »račun že obstaja«. Zato ga izbrišemo,
+        // da ribič lahko poskusi znova.
+        try {
+          await user.delete();
+        } catch (_) {}
+        if (napaka is FirebaseAuthException) rethrow;
+        throw AuthNapaka(
+          'Profila ni bilo mogoče shraniti. Preveri povezavo in poskusi znova.',
+        );
+      }
     } on FirebaseAuthException catch (e) {
       throw AuthNapaka(_prevediNapako(e.code));
-    } on FirebaseException catch (e) {
-      throw AuthNapaka('Profila ni bilo mogoče shraniti (${e.code}).');
     } finally {
       if (_auth.currentUser != null) await _auth.signOut();
       registracijaVTeku.value = false;

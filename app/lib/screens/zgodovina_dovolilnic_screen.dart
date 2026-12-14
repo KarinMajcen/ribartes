@@ -86,7 +86,13 @@ class _Vsebina extends StatelessWidget {
                 _Podatek(
                   ikona: Icons.receipt_long_outlined,
                   vrednost: '${vse.length}',
-                  oznaka: vse.length == 1 ? 'dovolilnica' : 'dovolilnic',
+                  oznaka: sklanjaj(
+                    vse.length,
+                    'dovolilnica',
+                    'dovolilnici',
+                    'dovolilnice',
+                    'dovolilnic',
+                  ),
                 ),
                 const SizedBox(height: Razmik.xs),
                 _Podatek(

@@ -42,8 +42,13 @@ class _AppShellState extends State<AppShell> {
   });
 
   /// Zavihek, ki še ni bil odprt, je le prazen prostor.
-  Widget _leni(int zavihek, Widget zaslon) =>
-      _obiskani.contains(zavihek) ? zaslon : const SizedBox.shrink();
+  /// Skriti zavihki ostanejo v drevesu (IndexedStack), zato jim izklopimo
+  /// animacije Hero: sicer imata gumba »Nov ulov« na Domov in v Albumu isto
+  /// oznako in prehod na nov zaslon javi napako.
+  Widget _leni(int zavihek, Widget zaslon) => HeroMode(
+    enabled: zavihek == _zavihek,
+    child: _obiskani.contains(zavihek) ? zaslon : const SizedBox.shrink(),
+  );
 
   final _obvestila = ObvestilaService.instance;
 
@@ -97,53 +102,61 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _zavihek,
-        children: [
-          HomeScreen(onPojdiNa: _pojdiNa),
-          _leni(Zavihek.revirji, const RevirjiScreen()),
-          _leni(
-            Zavihek.dovolilnice,
-            MojeDovolilniceScreen(
-              aktiven: _zavihek == Zavihek.dovolilnice,
-              onKupi: () => _pojdiNa(Zavihek.revirji),
+    // Gumb Nazaj na drugem zavihku najprej vrne na Domov, šele tam zapre
+    // aplikacijo.
+    return PopScope(
+      canPop: _zavihek == Zavihek.domov,
+      onPopInvokedWithResult: (zaprto, _) {
+        if (!zaprto) _pojdiNa(Zavihek.domov);
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: _zavihek,
+          children: [
+            _leni(Zavihek.domov, HomeScreen(onPojdiNa: _pojdiNa)),
+            _leni(Zavihek.revirji, const RevirjiScreen()),
+            _leni(
+              Zavihek.dovolilnice,
+              MojeDovolilniceScreen(
+                aktiven: _zavihek == Zavihek.dovolilnice,
+                onKupi: () => _pojdiNa(Zavihek.revirji),
+              ),
             ),
-          ),
-          _leni(Zavihek.album, const RibjiAlbumScreen()),
-          _leni(Zavihek.profil, const ProfilScreen()),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _zavihek,
-        onDestinationSelected: _pojdiNa,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Domov',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.water_outlined),
-            selectedIcon: Icon(Icons.water),
-            label: 'Revirji',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.qr_code_2_outlined),
-            selectedIcon: Icon(Icons.qr_code_2),
-            label: 'Dovolilnice',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.photo_album_outlined),
-            selectedIcon: Icon(Icons.photo_album),
-            label: 'Album',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profil',
-          ),
-        ],
+            _leni(Zavihek.album, const RibjiAlbumScreen()),
+            _leni(Zavihek.profil, const ProfilScreen()),
+          ],
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _zavihek,
+          onDestinationSelected: _pojdiNa,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Domov',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.water_outlined),
+              selectedIcon: Icon(Icons.water),
+              label: 'Revirji',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.qr_code_2_outlined),
+              selectedIcon: Icon(Icons.qr_code_2),
+              label: 'Dovolilnice',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.photo_album_outlined),
+              selectedIcon: Icon(Icons.photo_album),
+              label: 'Album',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person),
+              label: 'Profil',
+            ),
+          ],
+        ),
       ),
     );
   }

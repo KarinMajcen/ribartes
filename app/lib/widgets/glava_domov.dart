@@ -972,7 +972,7 @@ class _Povzetek extends StatelessWidget {
             ),
             const SizedBox(width: Razmik.s),
             Text(
-              _sklanjaj(tocke, 'točka', 'točki', 'točke', 'točk'),
+              sklanjaj(tocke, 'točka', 'točki', 'točke', 'točk'),
               style: besedilo.titleMedium?.copyWith(color: barve.primary),
             ),
             const SizedBox(width: Razmik.s),
@@ -1018,7 +1018,7 @@ class _Povzetek extends StatelessWidget {
               Expanded(
                 child: _Stevilka(
                   '$ulovov',
-                  _sklanjaj(ulovov, 'ulov', 'ulova', 'ulovi', 'ulovov'),
+                  sklanjaj(ulovov, 'ulov', 'ulova', 'ulovi', 'ulovov'),
                 ),
               ),
               VerticalDivider(width: Razmik.xl, color: rb.rob),
@@ -1037,21 +1037,6 @@ class _Povzetek extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  /// Slovenska množina: 1 ulov, 2 ulova, 3–4 ulovi, 5+ ulovov (enako za 101 …).
-  static String _sklanjaj(
-    int n,
-    String ednina,
-    String dvojina,
-    String mnozina,
-    String rodilnik,
-  ) {
-    final s = n.abs() % 100;
-    if (s == 1) return ednina;
-    if (s == 2) return dvojina;
-    if (s == 3 || s == 4) return mnozina;
-    return rodilnik;
   }
 }
 

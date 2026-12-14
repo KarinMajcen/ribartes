@@ -5,7 +5,7 @@
 | **Člani** | Karin Majcen (63240198) |
 | **Repozitorij** | https://github.com/KarinMajcen/ribartes |
 | **Platforma in orodja** | Android in iOS, Flutter (Dart), Firebase Authentication, Cloud Firestore, Firebase Crashlytics |
-| **Različica dokumenta** | 0.3, 14. 12. 2026 |
+| **Različica dokumenta** | 0.4, 15. 12. 2026 |
 
 ---
 
@@ -118,7 +118,7 @@ Scenario: napačno geslo
 Scenario: ni internetne povezave
   Given naprava nima internetne povezave
   When ribič tapne »Prijava«
-  Then izpiše se »Ni povezave. Preverite internet in poskusite znova.«
+  Then izpiše se »Ni povezave. Preveri internet in poskusi znova.«
 
 Scenario: ostane prijavljen
   Given ribič se je prijavil in zaprl aplikacijo
@@ -193,6 +193,12 @@ Scenario: ni povezave ob plačilu
   When ribič tapne »Plačaj« in potrdi plačilo
   Then dovolilnica se ne ustvari
   And izpiše se »Nakup ni uspel, ni povezave. Denar ni bil bremenjen.«
+
+Scenario: dovolilnica za ta revir že velja
+  Given ribič ima veljavno dnevno dovolilnico za »Kolpa – Vinica« za danes
+  When na zaslonu »Nakup dovolilnice« za isti revir izbere današnji datum
+  Then izpiše se opozorilo »Za ta revir že imaš dovolilnico, ki velja v tem obdobju.«
+  And nakup je še vedno mogoč
 ```
 
 ### US-06: Moje dovolilnice s QR kodo
@@ -239,7 +245,7 @@ Scenario: manjka vrsta ribe
   And vrsta ribe ni izbrana
   When tapne »Shrani«
   Then ulov se ne shrani
-  And izpiše se »Izberite vrsto ribe.«
+  And izpiše se »Izberi vrsto ribe.«
 
 Scenario: zavrnjeno dovoljenje za kamero
   Given ribič na zaslonu »Nov ulov« tapne »Fotografiraj«
@@ -312,7 +318,14 @@ Scenario: premalo točk
   Given ribič ima 60 točk
   When odpre zaslon »Nakup dovolilnice«
   Then stikalo »Unovči točke« je onemogočeno
-  And izpiše se »Za popust potrebujete vsaj 100 točk.«
+  And izpiše se »Imaš 60 točk. Za popust potrebuješ vsaj 100 točk.«
+
+Scenario: točke se med nakupom spremenijo
+  Given ribič je potrdil plačilo s popustom 2,00 €
+  And medtem je na drugem telefonu porabil del točk
+  When se nakup izvede
+  Then dovolilnica se ne ustvari in točke se ne odštejejo
+  And izpiše se »Stanje točk se je medtem spremenilo. Preveri znesek in poskusi znova.«
 ```
 
 ### US-11: Preverjanje dovolilnice (čuvaj)
@@ -374,7 +387,7 @@ Scenario: prikaz lestvice
 Scenario: ni ulovov
   Given ta teden na Krki ni bilo vpisanih ulovov
   When ribič izbere reko »Krka«
-  Then izpiše se »Ta teden še ni ulovov. Bodi prvi!«
+  Then izpiše se »Ta teden še ni ulovov« in »Vpiši ulov s te reke in bodi prvi na lestvici.«
 ```
 
 ### US-13: Rezervacija priprave ulova v gostilni
@@ -829,7 +842,7 @@ FirebaseAuth.instance.createUserWithEmailAndPassword(
 { "user": { "uid": "Xk3…", "email": "janez@primer.si", "displayName": "Janez Novak" } }
 ```
 
-**Napake:** koda napake se prevede v sporočilo za uporabnika: `email-already-in-use` → »Račun s to e-pošto že obstaja.«, `weak-password` → »Geslo mora imeti vsaj 6 znakov.«, `invalid-credential` → »Napačna e-pošta ali geslo.«, `network-request-failed` → »Ni povezave. Preverite internet in poskusite znova.«, `too-many-requests` → »Preveč poskusov. Poskusite znova čez nekaj minut.«
+**Napake:** koda napake se prevede v sporočilo za uporabnika: `email-already-in-use` → »Račun s to e-pošto že obstaja.«, `weak-password` → »Geslo mora imeti vsaj 6 znakov.«, `invalid-credential` → »Napačna e-pošta ali geslo.«, `network-request-failed` → »Ni povezave. Preveri internet in poskusi znova.«, `too-many-requests` → »Preveč poskusov. Poskusi znova čez nekaj minut.«
 
 ### 7.2 Cloud Firestore
 
@@ -932,7 +945,7 @@ sequenceDiagram
         A-->>R: »Napačna e-pošta ali geslo.«
     else ni povezave
         AU-->>A: network-request-failed
-        A-->>R: »Ni povezave. Preverite internet in poskusite znova.«
+        A-->>R: »Ni povezave. Preveri internet in poskusi znova.«
     end
 ```
 
@@ -1039,3 +1052,4 @@ stateDiagram-v2
 | 0.1 | 24. 11. 2026 | Prva različica: uvod, uporabniške zgodbe, sledljivost |
 | 0.2 | 25. 11. 2026 | Nefunkcionalne zahteve, osebni podatki in dovoljenja, vmesnik, arhitektura, podatkovni model, zunanji vmesniki, dinamika in algoritmi; posodobljena sledljivost (US-01–US-09) |
 | 0.3 | 14. 12. 2026 | Nove zgodbe US-14–US-17 (opomnik pred potekom dovolilnice, zgodovina dovolilnic, moja lokacija na zemljevidu, deljenje ulova); US-11 preverjanje brez signala in ločen zaslon čuvaja (vidi samo preverjanje); NFR-14 (Crashlytics), NFR-15 (velikost paketa); NFR-07 s samodejnimi testi pravil; lokacija, obvestila in poročila o sesutjih v 3.1; sledljivost US-10–US-17 |
+| 0.4 | 15. 12. 2026 | US-05 opozorilo, če za revir že velja dovolilnica; US-10 scenarij spremembe točk med nakupom in poenoteno sporočilo »premalo točk« |

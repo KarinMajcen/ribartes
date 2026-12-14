@@ -111,7 +111,7 @@ class KarticaUlova extends StatelessWidget {
     final u = ulov;
     final pot = u.fotoPot;
     final podrobnosti = [
-      if (u.tezaKg != null) '${u.tezaKg!.toStringAsFixed(1)} kg',
+      if (u.tezaKg != null) formatKg(u.tezaKg!),
       if (u.revirIme != null) u.revirIme!,
       formatDatum(u.datum),
     ].join(' · ');

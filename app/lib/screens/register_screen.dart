@@ -73,7 +73,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.name],
+                  // Pravila baze dovolijo ime do 100 znakov.
+                  maxLength: 100,
                   decoration: const InputDecoration(
+                    counterText: '',
                     labelText: 'Ime in priimek',
                     prefixIcon: Icon(Icons.person_outline),
                   ),

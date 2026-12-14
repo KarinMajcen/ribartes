@@ -319,7 +319,7 @@ class _PodrobnostiVrste extends StatelessWidget {
                       ),
                       title: Text(
                         '${razvrsceni[i].dolzinaCm.toStringAsFixed(0)} cm'
-                        '${razvrsceni[i].tezaKg == null ? '' : ' · ${razvrsceni[i].tezaKg!.toStringAsFixed(1)} kg'}',
+                        '${razvrsceni[i].tezaKg == null ? '' : ' · ${formatKg(razvrsceni[i].tezaKg!)}'}',
                       ),
                       subtitle: Text(
                         '${formatDatum(razvrsceni[i].datum)}'
@@ -447,9 +447,7 @@ class _UlovKartica extends StatelessWidget {
     // ni več, errorBuilder pokaže ikono.
     final pot = u.fotoPot;
     const ikona = IkonaVKrogu(Icons.phishing, velikost: 56);
-    final teza = u.tezaKg == null
-        ? ''
-        : ' · ${u.tezaKg!.toStringAsFixed(1)} kg';
+    final teza = u.tezaKg == null ? '' : ' · ${formatKg(u.tezaKg!)}';
     final kraj = u.revirIme == null ? '' : ' · ${u.revirIme}';
 
     return Card(

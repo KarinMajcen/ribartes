@@ -8,6 +8,7 @@ import 'package:ribartes/models/dovolilnica.dart';
 import 'package:ribartes/models/opomniki.dart';
 import 'package:ribartes/models/statistika.dart';
 import 'package:ribartes/services/obvestila_service.dart';
+import 'package:ribartes/utils/format.dart';
 
 Dovolilnica _dov(
   String id, {
@@ -114,6 +115,22 @@ void main() {
       expect(p.skupaj, 0);
       expect(p.poLetih, isEmpty);
       expect(p.poRevirjih, isEmpty);
+    });
+  });
+
+  group('Oblikovanje besedil', () {
+    test('slovenska množina: 1, 2, 3–4, 5+ in stotice', () {
+      String ulov(int n) => sklanjaj(n, 'ulov', 'ulova', 'ulovi', 'ulovov');
+      expect([0, 1, 2, 3, 4, 5, 11, 101, 102, 104, 111].map(ulov).toList(), [
+        'ulovov', 'ulov', 'ulova', 'ulovi', 'ulovi', 'ulovov', //
+        'ulovov', 'ulov', 'ulova', 'ulovi', 'ulovov',
+      ]);
+    });
+
+    test('teža z decimalno vejico', () {
+      expect(formatKg(0.5), '0,5 kg');
+      expect(formatKg(2), '2 kg');
+      expect(formatKg(1.25), '1,25 kg');
     });
   });
 }
