@@ -1,4 +1,3 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// ─────────────────────────────────────────────────────────────────────────
@@ -66,6 +65,12 @@ class Odmik {
     Razmik.s,
     Razmik.l,
     Razmik.xl,
+  );
+
+  /// Kot [zaslon], spodaj pa še pas sistemske navigacije – za zaslone brez
+  /// spodnje vrstice (na Androidu 15 vsebina sega do spodnjega roba).
+  static EdgeInsets zaslonDoRoba(BuildContext context) => zaslon.copyWith(
+    bottom: zaslon.bottom + MediaQuery.paddingOf(context).bottom,
   );
 
   /// Zaslon s plavajočim gumbom (FAB) – spodaj prostor, da gumb ne prekrije vsebine.
@@ -163,18 +168,18 @@ extension RibartesTemaKontekst on BuildContext {
       Theme.of(this).extension<RibartesBarve>() ?? RibartesBarve.svetla;
 }
 
-/// Pisava iz Google Fonts; če je ni mogoče naložiti, ostane privzeta.
-String? _pisava(String ime) {
-  try {
-    return GoogleFonts.getFont(ime).fontFamily;
-  } catch (_) {
-    return null;
-  }
+/// Pisavi sta del aplikacije (assets/pisave, licenca SIL OFL) – vsaka debelina
+/// v svoji datoteki, zato so krepki naslovi zares krepki (ne umetno
+/// odebeljeni), besedilo pa je pravilno izrisano že ob prvem zagonu brez
+/// povezave.
+abstract final class Pisava {
+  static const naslovi = 'BricolageGrotesque';
+  static const besedilo = 'Figtree';
 }
 
 TextTheme _besedila(Color glavna, Color blaga) {
-  final naslovi = _pisava('Bricolage Grotesque');
-  final besedilo = _pisava('Figtree');
+  const naslovi = Pisava.naslovi;
+  const besedilo = Pisava.besedilo;
   TextStyle s(
     String? pisava,
     double velikost,

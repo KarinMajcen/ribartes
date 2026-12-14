@@ -256,55 +256,76 @@ class _HomeScreenState extends State<HomeScreen> {
 
 /// Vrstica "RIBARTes" s profilom nad fotografijo. Na vrhu je prosojna (vidi se
 /// fotografija), ko pozdrav zdrsne podnjo, pa se obarva temnozeleno.
-class _ZgornjaVrstica extends StatelessWidget {
+class _ZgornjaVrstica extends StatefulWidget {
   final ScrollController drsnik;
   final VoidCallback onProfil;
   const _ZgornjaVrstica({required this.drsnik, required this.onProfil});
 
   @override
+  State<_ZgornjaVrstica> createState() => _ZgornjaVrsticaState();
+}
+
+class _ZgornjaVrsticaState extends State<_ZgornjaVrstica> {
+  /// Prekrivnost ozadja 0–1. Vrstico zgradimo znova samo, ko se spremeni,
+  /// ne ob vsakem premiku drsnika (večino časa je 0 ali 1).
+  double _t = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.drsnik.addListener(_obDrsenju);
+  }
+
+  @override
+  void dispose() {
+    widget.drsnik.removeListener(_obDrsenju);
+    super.dispose();
+  }
+
+  void _obDrsenju() {
+    final odmik = widget.drsnik.hasClients ? widget.drsnik.offset : 0.0;
+    // Barva se pojavi v zadnjih 40 px, preden fotografija izgine.
+    const prehod = 40.0;
+    const zacetek = GlavaFotografija.visinaVsebine - prehod;
+    final t = ((odmik - zacetek) / prehod).clamp(0.0, 1.0);
+    if (t != _t) setState(() => _t = t);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final naslov = Theme.of(context).appBarTheme.titleTextStyle;
     final visina = MediaQuery.paddingOf(context).top + kToolbarHeight;
+    final t = _t;
 
     return Positioned(
       left: 0,
       right: 0,
       top: 0,
       height: visina,
-      child: AnimatedBuilder(
-        animation: drsnik,
-        builder: (context, _) {
-          final odmik = drsnik.hasClients ? drsnik.offset : 0.0;
-          // Barva se pojavi v zadnjih 40 px, preden fotografija izgine.
-          const prehod = 40.0;
-          final zacetek = GlavaFotografija.visinaVsebine - prehod;
-          final t = ((odmik - zacetek) / prehod).clamp(0.0, 1.0);
-          return AppBar(
-            primary: true,
-            // Brez samodejnega gumba za predal (odpre ga jeziček).
-            automaticallyImplyLeading: false,
-            backgroundColor: Paleta.tolmun.withValues(alpha: t),
-            foregroundColor: Paleta.naBarvi,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            systemOverlayStyle: SystemUiOverlayStyle.light,
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.vertical(
-                bottom: Radius.circular(Zaobljenost.glava),
-              ),
-            ),
-            title: const Text('RIBARTes'),
-            titleTextStyle: naslov?.copyWith(color: Paleta.naBarvi),
-            actions: [
-              IconButton(
-                tooltip: 'Profil',
-                icon: const Icon(Icons.account_circle_outlined),
-                onPressed: onProfil,
-              ),
-            ],
-          );
-        },
+      child: AppBar(
+        primary: true,
+        // Brez samodejnega gumba za predal (odpre ga jeziček).
+        automaticallyImplyLeading: false,
+        backgroundColor: Paleta.tolmun.withValues(alpha: t),
+        foregroundColor: Paleta.naBarvi,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            bottom: Radius.circular(Zaobljenost.glava),
+          ),
+        ),
+        title: const Text('RIBARTes'),
+        titleTextStyle: naslov?.copyWith(color: Paleta.naBarvi),
+        actions: [
+          IconButton(
+            tooltip: 'Profil',
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: widget.onProfil,
+          ),
+        ],
       ),
     );
   }

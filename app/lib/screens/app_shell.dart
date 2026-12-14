@@ -26,7 +26,18 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _zavihek = 0;
 
-  void _pojdiNa(int zavihek) => setState(() => _zavihek = zavihek);
+  /// Zavihki, ki so bili že odprti. Ostali se zgradijo šele ob prvem
+  /// obisku – hitrejši zagon in manj hkratnih poizvedb ob prijavi.
+  final _obiskani = <int>{0};
+
+  void _pojdiNa(int zavihek) => setState(() {
+    _zavihek = zavihek;
+    _obiskani.add(zavihek);
+  });
+
+  /// Zavihek, ki še ni bil odprt, je le prazen prostor.
+  Widget _leni(int zavihek, Widget zaslon) =>
+      _obiskani.contains(zavihek) ? zaslon : const SizedBox.shrink();
 
   @override
   void initState() {
@@ -55,13 +66,16 @@ class _AppShellState extends State<AppShell> {
         index: _zavihek,
         children: [
           HomeScreen(onPojdiNa: _pojdiNa),
-          const RevirjiScreen(),
-          MojeDovolilniceScreen(
-            aktiven: _zavihek == Zavihek.dovolilnice,
-            onKupi: () => _pojdiNa(Zavihek.revirji),
+          _leni(Zavihek.revirji, const RevirjiScreen()),
+          _leni(
+            Zavihek.dovolilnice,
+            MojeDovolilniceScreen(
+              aktiven: _zavihek == Zavihek.dovolilnice,
+              onKupi: () => _pojdiNa(Zavihek.revirji),
+            ),
           ),
-          const RibjiAlbumScreen(),
-          const ProfilScreen(),
+          _leni(Zavihek.album, const RibjiAlbumScreen()),
+          _leni(Zavihek.profil, const ProfilScreen()),
         ],
       ),
       bottomNavigationBar: NavigationBar(

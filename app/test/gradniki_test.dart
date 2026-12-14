@@ -1,10 +1,6 @@
 // Testi gradnikov, ki ne potrebujejo Firebase: uvodni zaslon, glava
 // domačega zaslona z jezičkom zlate ure in stranski predal "Dan ob vodi".
-import 'dart:io';
-
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:ribartes/tema/tema.dart';
@@ -13,28 +9,6 @@ import 'package:ribartes/widgets/glava_domov.dart';
 import 'package:ribartes/widgets/skupno.dart';
 import 'package:ribartes/widgets/uvodni_zaslon.dart';
 
-/// Pisave teme (Google Fonts) v testih niso dosegljive s spleta, zato pod
-/// njihova imena naložimo Roboto iz Flutterjevega predpomnilnika.
-Future<void> _naloziPisave() async {
-  GoogleFonts.config.allowRuntimeFetching = false;
-  final flutterRoot = Platform.environment['FLUTTER_ROOT'];
-  if (flutterRoot == null) return;
-  final mapa = Directory('$flutterRoot/bin/cache/artifacts/material_fonts');
-  if (!mapa.existsSync()) return;
-  final roboto = File('${mapa.path}/Roboto-Regular.ttf');
-  if (!roboto.existsSync()) return;
-  final bajti = roboto.readAsBytesSync();
-  for (final druzina in [
-    'Roboto',
-    'BricolageGrotesque_regular',
-    'Figtree_regular',
-  ]) {
-    final loader = FontLoader(druzina)
-      ..addFont(Future.value(ByteData.view(bajti.buffer)));
-    await loader.load();
-  }
-}
-
 Widget _aplikacija(Widget domov) => MaterialApp(
   theme: ribartesTema(Brightness.light),
   localizationsDelegates: const [SlovenskeLokalizacije.delegat],
@@ -42,8 +16,6 @@ Widget _aplikacija(Widget domov) => MaterialApp(
 );
 
 void main() {
-  setUpAll(_naloziPisave);
-
   testWidgets('Uvodni zaslon pokaže ime in slogan', (tester) async {
     await tester.pumpWidget(_aplikacija(const UvodniZaslon()));
     expect(find.text('RIBARTes'), findsOneWidget);
@@ -142,4 +114,41 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('Povečano besedilo (130 %) ne prelije glave in predala', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final oder = GlobalKey<ScaffoldState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ribartesTema(Brightness.light),
+        localizationsDelegates: const [SlovenskeLokalizacije.delegat],
+        builder: (context, otrok) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.3)),
+          child: otrok!,
+        ),
+        home: Scaffold(
+          key: oder,
+          drawer: PredalSonca(cas: DateTime(2026, 6, 21, 20, 30), vreme: false),
+          body: SizedBox(
+            height: kToolbarHeight + GlavaFotografija.visinaVsebine,
+            child: GlavaFotografija(
+              ime: 'Janez',
+              cas: DateTime(2026, 6, 21, 20, 30),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    oder.currentState!.openDrawer();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

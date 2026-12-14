@@ -1,5 +1,6 @@
-import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import 'data/testni_podatki.dart';
@@ -11,6 +12,17 @@ import 'utils/slovenske_lokalizacije.dart';
 void main() async {
   // Pripravi Flutter, preden zaženemo karkoli asinhronega.
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Licenci pisav (SIL OFL) – prikažeta se na strani licenc aplikacije.
+  LicenseRegistry.addLicense(() async* {
+    for (final (pisava, datoteka) in const [
+      ('Figtree', 'OFL-figtree.txt'),
+      ('Bricolage Grotesque', 'OFL-bricolagegrotesque.txt'),
+    ]) {
+      final besedilo = await rootBundle.loadString('assets/pisave/$datoteka');
+      yield LicenseEntryWithLineBreaks([pisava], besedilo);
+    }
+  });
 
   // Poveže aplikacijo s Firebase projektom (nastavitve iz flutterfire configure).
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);

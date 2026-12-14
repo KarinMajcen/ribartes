@@ -297,6 +297,13 @@ String _trajanje(Duration d) {
   return h > 0 ? '$h h ${min % 60} min' : '$min min';
 }
 
+/// Krajša oblika za časovnico, kjer je natančna ura že izpisana:
+/// do ene ure na minuto natančno, sicer zaokroženo na cele ure.
+String _trajanjeKratko(Duration d) {
+  final min = d.inMinutes;
+  return min < 60 ? '$min min' : '${(min + 30) ~/ 60} h';
+}
+
 /// Dogodek na časovnici; zlati uri imata začetek in konec.
 class _Dogodek {
   final String naslov;
@@ -337,8 +344,8 @@ class _VrsticaCasovnice extends StatelessWidget {
     final stanje = minilo
         ? 'minilo'
         : traja
-        ? 'še ${_trajanje(konec.difference(zdaj))}'
-        : 'čez ${_trajanje(d.zacetek.difference(zdaj))}';
+        ? 'še ${_trajanjeKratko(konec.difference(zdaj))}'
+        : 'čez ${_trajanjeKratko(d.zacetek.difference(zdaj))}';
 
     final barva = d.zlata ? rb.nagrada : glavna;
     final ura = d.konec == null
@@ -422,15 +429,24 @@ class _VrsticaCasovnice extends StatelessWidget {
                           ],
                         ),
                       ),
-                      Text(
-                        stanje,
-                        style: besedilo.labelLarge?.copyWith(
-                          color: traja
-                              ? rb.nagradaBesedilo
-                              : minilo
-                              ? rb.nevtralno
-                              : glavna,
-                          fontWeight: FontWeight.w700,
+                      const SizedBox(width: Razmik.s),
+                      // Pri povečanem besedilu (nastavitve telefona) se
+                      // stanje prelomi, namesto da bi se vrstica prelila.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.sizeOf(context).width * 0.3,
+                        ),
+                        child: Text(
+                          stanje,
+                          textAlign: TextAlign.end,
+                          style: besedilo.labelLarge?.copyWith(
+                            color: traja
+                                ? rb.nagradaBesedilo
+                                : minilo
+                                ? rb.nevtralno
+                                : glavna,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],
@@ -504,7 +520,7 @@ class _Ploscica extends StatelessWidget {
         ],
       ),
     );
-  } 
+  }
 }
 
 /// Poudarjena kartica "Najboljši čas za ribolov": naslednja zlata ura

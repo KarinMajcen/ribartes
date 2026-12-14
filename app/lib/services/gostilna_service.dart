@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/gostilna.dart';
 import '../models/ulov.dart';
+import 'deljeni_tok.dart';
 
 /// Napaka pri rezervaciji z že prevedenim sporočilom.
 class RezervacijaNapaka implements Exception {
@@ -24,11 +25,15 @@ class GostilnaService {
   static const _niPovezave =
       'Rezervacija ni uspela, ni povezave. Poskusi znova.';
 
-  Stream<List<Gostilna>> gostilne() {
-    return _db.collection('gostilne').orderBy('ime').snapshots().map(
-          (s) => s.docs.map(Gostilna.izFirestore).toList(),
-        );
-  }
+  /// Deljen tok: seznam gostiln in zemljevid.
+  Stream<List<Gostilna>> gostilne() => DeljeniTok.za(
+    'gostilne',
+    () => _db
+        .collection('gostilne')
+        .orderBy('ime')
+        .snapshots()
+        .map((s) => s.docs.map(Gostilna.izFirestore).toList()),
+  );
 
   /// Rezervacije prijavljenega ribiča, najbližji termin najprej.
   Stream<List<Rezervacija>> mojeRezervacije() {
@@ -57,25 +62,27 @@ class GostilnaService {
 
     final ref = _rezervacije.doc();
     try {
-      await _db.runTransaction((tx) async {
-        tx.set(ref, {
-          'uid': user.uid,
-          'imeRibica': user.displayName ?? '',
-          'gostilnaId': gostilna.id,
-          'gostilnaIme': gostilna.ime,
-          'kraj': gostilna.kraj,
-          'termin': Timestamp.fromDate(termin),
-          'steviloOseb': steviloOseb,
-          'ulovId': ulov?.id,
-          'ulovOpis': ulov == null
-              ? null
-              : '${ulov.vrstaIme}, ${ulov.dolzinaCm.toStringAsFixed(0)} cm',
-          'opomba': opomba.trim(),
-          'cena': gostilna.cenaPriprave * steviloOseb,
-          'stanje': StanjeRezervacije.potrjena.name,
-          'ustvarjena': FieldValue.serverTimestamp(),
-        });
-      }).timeout(const Duration(seconds: 15));
+      await _db
+          .runTransaction((tx) async {
+            tx.set(ref, {
+              'uid': user.uid,
+              'imeRibica': user.displayName ?? '',
+              'gostilnaId': gostilna.id,
+              'gostilnaIme': gostilna.ime,
+              'kraj': gostilna.kraj,
+              'termin': Timestamp.fromDate(termin),
+              'steviloOseb': steviloOseb,
+              'ulovId': ulov?.id,
+              'ulovOpis': ulov == null
+                  ? null
+                  : '${ulov.vrstaIme}, ${ulov.dolzinaCm.toStringAsFixed(0)} cm',
+              'opomba': opomba.trim(),
+              'cena': gostilna.cenaPriprave * steviloOseb,
+              'stanje': StanjeRezervacije.potrjena.name,
+              'ustvarjena': FieldValue.serverTimestamp(),
+            });
+          })
+          .timeout(const Duration(seconds: 15));
     } on TimeoutException {
       throw RezervacijaNapaka(_niPovezave);
     } on FirebaseException catch (e) {
@@ -87,10 +94,13 @@ class GostilnaService {
   /// Preklic: rezervacija ostane v zgodovini s stanjem "preklicana".
   Future<void> preklici(String id) async {
     try {
-      await _db.runTransaction((tx) async {
-        tx.update(_rezervacije.doc(id),
-            {'stanje': StanjeRezervacije.preklicana.name});
-      }).timeout(const Duration(seconds: 15));
+      await _db
+          .runTransaction((tx) async {
+            tx.update(_rezervacije.doc(id), {
+              'stanje': StanjeRezervacije.preklicana.name,
+            });
+          })
+          .timeout(const Duration(seconds: 15));
     } on TimeoutException {
       throw RezervacijaNapaka('Preklic ni uspel, ni povezave.');
     } on FirebaseException catch (e) {
