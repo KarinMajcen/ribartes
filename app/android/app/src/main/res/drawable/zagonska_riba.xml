@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Riba na sistemskem zagonskem zaslonu (Android 12+): ista slika kot
+     ikona, a z odmikom 10 % na vsaki strani, zato je za petino manjša. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_launcher_foreground"
+    android:inset="10%" />
