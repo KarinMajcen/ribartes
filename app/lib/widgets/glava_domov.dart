@@ -8,6 +8,7 @@ import '../models/sonce.dart';
 import '../tema/tema.dart';
 import '../utils/format.dart';
 import 'dan_ob_vodi.dart';
+import 'skupno.dart';
 
 /// Fotografija ribiča na reki na vrhu domačega zaslona: sega čez ves vrh,
 /// tudi pod statusno vrstico in vrstico z naslovom; spodnji rob prekrije
@@ -70,7 +71,7 @@ class _GlavaFotografijaState extends State<GlavaFotografija>
 
 /// Kartica pod fotografijo domačega zaslona.
 ///
-/// Zgradba (od zgoraj navzdol):
+/// Zgradba (od zgoraj navzdol), pod naslovom "Moj napredek":
 ///   1. točke z ribo na vrvici, ki plava proti trnku (napredek do popusta),
 ///   2. število ulovov in zbranih kartic.
 ///
@@ -100,21 +101,37 @@ class GlavaDomov extends StatelessWidget {
       borderRadius: const BorderRadius.vertical(
         top: Radius.circular(Zaobljenost.glava),
       ),
+      // Podlaga enaka kot ozadje zaslona pod njo (zelenkast "prod"); na njej
+      // je povzetek v beli kartici s tankim robom, kot ploščice v seznamu.
       child: ColoredBox(
-        color: tema.cardTheme.color ?? tema.colorScheme.surface,
+        color: tema.scaffoldBackgroundColor,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Razmik.xl,
-            Razmik.xl,
-            Razmik.xl,
-            Razmik.l,
-          ),
-          child: _Povzetek(
-            tocke: tocke,
-            ulovov: ulovov,
-            kartic: kartic,
-            vsehKartic: vsehKartic,
-            onAlbum: onAlbum,
+          // Vodoravni odmik enak kot pri seznamu pod njo.
+          padding: const EdgeInsets.fromLTRB(Razmik.l, Razmik.xl, Razmik.l, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Naslov odseka v enakem slogu kot "Danes ob vodi" spodaj.
+              const NaslovOdseka('Moj napredek'),
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Razmik.l,
+                    Razmik.l,
+                    Razmik.l,
+                    Razmik.s,
+                  ),
+                  child: _Povzetek(
+                    tocke: tocke,
+                    ulovov: ulovov,
+                    kartic: kartic,
+                    vsehKartic: vsehKartic,
+                    onAlbum: onAlbum,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -136,32 +153,93 @@ class PredalSonca extends StatelessWidget {
 
   const PredalSonca({super.key, this.cas, this.vreme = true});
 
+  /// Pas ob desnem robu, kjer je ročaj (vsebina se mu umakne).
+  static const _pasRocaja = Razmik.xl;
   @override
   Widget build(BuildContext context) {
     final sirina = MediaQuery.sizeOf(context).width;
     return Drawer(
-      width: math.min(sirina * 0.9, 420),
+      width: math.min(sirina * 0.94, 420),
+      // Zelenkasta podlaga z belimi karticami, kot na domačem zaslonu.
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      clipBehavior: Clip.antiAlias,
+      // Desna kota zaobljena enako kot kartica na domačem zaslonu.
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.horizontal(
           right: Radius.circular(Zaobljenost.glava),
         ),
       ),
+      // Mehka senca ob robu (sledi obliki), da predal lebdi nad zaslonom.
+      elevation: 16,
+      shadowColor: Paleta.tolmun,
+      // Zgornji odmik za statusno vrstico doda vsebina sama (seznam).
       child: SafeArea(
-        child: DanObVodi(
-          cas: cas,
-          vreme: vreme,
-          lok: (zdaj) {
-            final stanje = _StanjeDneva.zdaj(zdaj);
-            final s = stanje.prikazani;
-            return s == null
-                ? const SizedBox.shrink()
-                : _PotSonca(stanje: stanje, sonce: s);
-          },
+        top: false,
+        child: Stack(
+          children: [
+            // Vsebina pusti pas za ročaj, da ta ni stisnjen ob kartice.
+            Padding(
+              padding: const EdgeInsets.only(right: _pasRocaja),
+              child: DanObVodi(
+                cas: cas,
+                vreme: vreme,
+                lok: (zdaj) {
+                  final stanje = _StanjeDneva.zdaj(zdaj);
+                  final s = stanje.prikazani;
+                  return s == null
+                      ? const SizedBox.shrink()
+                      : _PotSonca(stanje: stanje, sonce: s);
+                },
+              ),
+            ),
+            // Ročaj ob desnem robu: nakazuje, da se predal odrine nazaj
+            // (poteg v levo); dotik ga zapre.
+            Positioned(
+              top: 0,
+              bottom: 0,
+              right: Razmik.s,
+              child: Center(child: _Rocaj()),
+            ),
+          ],
         ),
       ),
     );
   }
 }
+
+/// Navpičen ročaj ob robu predala.
+class _Rocaj extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Zapri dan ob vodi',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Scaffold.maybeOf(context)?.closeDrawer(),
+        // Večja površina za dotik kot sam ročaj.
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Razmik.xs,
+            vertical: Razmik.l,
+          ),
+          child: Container(
+            width: 5,
+            height: 64,
+            decoration: BoxDecoration(
+              color: context.ribartes.nevtralno.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(100),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fotografija v glavi (ribič na Soči).
+const _fotografija = 'assets/domov/ribic.jpg';
 
 const _nasveti = [
   'Ob oblačnem vremenu ribe prijemajo bolje.',
@@ -171,9 +249,6 @@ const _nasveti = [
   'Po nevihti je voda kalna, poskusi z večjo vabo.',
   'Tiho ob vodi: ribe čutijo tresljaje korakov.',
 ];
-
-/// Fotografija v glavi (ribič na Soči).
-const _fotografija = 'assets/domov/ribic.jpg';
 
 /// Trenutni čas, ki se osveži vsako minuto (pozdrav, dan/noč, lega sonca,
 /// odštevanje do zlate ure).
@@ -345,35 +420,59 @@ class _Fotografija extends StatelessWidget {
             ),
           ),
 
-          // Pozdrav in nasvet zgoraj; ponoči desno luna.
+          // Pozdrav in nasvet zgoraj; pod njima, na sredini med nasvetom in
+          // robom kartice, jeziček s potjo sonca, prislonjen ob levi rob (levi
+          // rob obrobe je odrezan, da je videti, kot da gleda izza roba).
+          // Ponoči je desno luna.
           Positioned(
-            left: Razmik.xl,
-            right: noc ? 76 : Razmik.xl,
+            left: 0,
+            right: 0,
             top: podVrstico + Razmik.xs,
+            bottom: GlavaFotografija.prekrivanje,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    pozdrav,
-                    maxLines: 1,
-                    style: besedilo.headlineMedium?.copyWith(
-                      color: Paleta.naBarvi,
-                      fontWeight: FontWeight.w800,
-                      shadows: _senca,
-                    ),
+                Padding(
+                  padding: EdgeInsets.only(
+                    left: Razmik.xl,
+                    right: noc ? 76 : Razmik.xl,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          pozdrav,
+                          maxLines: 1,
+                          style: besedilo.headlineMedium?.copyWith(
+                            color: Paleta.naBarvi,
+                            fontWeight: FontWeight.w800,
+                            shadows: _senca,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: Razmik.xs),
+                      Text(
+                        nasvet,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: besedilo.bodyMedium?.copyWith(
+                          color: Paleta.naBarvi,
+                          shadows: _senca,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: Razmik.xs),
-                Text(
-                  nasvet,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: besedilo.bodyMedium?.copyWith(
-                    color: Paleta.naBarvi,
-                    shadows: _senca,
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Transform.translate(
+                      offset: const Offset(-2, 0),
+                      child: jezicek,
+                    ),
                   ),
                 ),
               ],
@@ -398,15 +497,6 @@ class _Fotografija extends StatelessWidget {
                 ),
               ),
             ),
-
-          // Spodaj levo, nad delom, ki ga prekrije kartica: jeziček s potjo
-          // sonca, prislonjen ob levi rob (levi rob obrobe je odrezan, da je
-          // videti, kot da gleda izza roba).
-          Positioned(
-            left: -2,
-            bottom: GlavaFotografija.prekrivanje + Razmik.m,
-            child: jezicek,
-          ),
         ],
       ),
     );
