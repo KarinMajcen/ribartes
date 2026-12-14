@@ -209,7 +209,8 @@ class _StanjeDneva {
   (String, String) get doZlateUre {
     final d = danes;
     if (d == null) return ('zlata ura', '–');
-    if (zdaj.isBefore(d.vzhod)) return ('zlata ura danes', _jutranja(d));
+    // Pred vzhodom in po zahodu: odštevanje do jutranje zlate ure (ob vzhodu).
+    if (zdaj.isBefore(d.vzhod)) return ('do zlate ure', _trajanje(d.vzhod));
     if (jutranjaZlata) {
       return ('zlata ura še', _trajanje(d.konecJutranjeZlateUre));
     }
@@ -218,13 +219,8 @@ class _StanjeDneva {
     }
     if (vecernaZlata) return ('zlata ura še', _trajanje(d.zahod));
     final j = jutri;
-    return ('zlata ura jutri', j == null ? '–' : _jutranja(j));
+    return ('do zlate ure', j == null ? '–' : _trajanje(j.vzhod));
   }
-
-  /// Obdobje jutranje zlate ure, npr. "7:37–8:37" – ne samo začetek, ker bi
-  /// bil enak času vzhoda.
-  static String _jutranja(SoncniCas s) =>
-      '${formatUra(s.vzhod)}–${formatUra(s.konecJutranjeZlateUre)}';
 
   /// Čas do [konec]: "1 h 56 min" ali "36 min".
   String _trajanje(DateTime konec) {
@@ -421,9 +417,9 @@ class _VremePilula extends StatelessWidget {
 ///
 /// Jantarna konca loka sta zlati uri (prva ura po vzhodu in zadnja pred
 /// zahodom), njuna dolžina je izračunana iz dejanske dolžine dneva. Podnevi je
-/// na loku sonce na trenutni legi, ponoči je lok pikčast. V loku je stanje
-/// zlate ure, pod obzorjem pa vzhod, trenutni čas in zahod – vsak pod svojo
-/// točko na loku.
+/// na loku sonce na trenutni legi, ponoči je lok pikčast. Ob obročkih na loku
+/// sta uri konca jutranje in začetka večerne zlate ure, v loku odštevanje,
+/// pod obzorjem pa vzhod, trenutni čas in zahod – vsak pod svojo točko.
 class _PotSonca extends StatelessWidget {
   final _StanjeDneva stanje;
   final SoncniCas sonce; // prikazani časi (po zahodu jutrišnji)
@@ -453,6 +449,16 @@ class _PotSonca extends StatelessWidget {
           final polmer = math.min((sirina - 80) / 2, 96.0);
           final obzorje = _vrh + polmer;
           final sredisce = Offset(sirina / 2, obzorje);
+          Offset naLoku(double delez) {
+            final kot = math.pi + math.pi * delez;
+            return sredisce +
+                Offset(polmer * math.cos(kot), polmer * math.sin(kot));
+          }
+
+          final zlatoBesedilo = besedilo.labelMedium?.copyWith(
+            color: rb.nagradaBesedilo,
+            fontWeight: FontWeight.w700,
+          );
 
           // Čas pod točko na obzorju (vzhod, zdaj, zahod).
           Widget cas(double x, String ura, String opis, {bool krepko = true}) {
@@ -481,7 +487,9 @@ class _PotSonca extends StatelessWidget {
           return Semantics(
             label:
                 'Vzhod ${formatUra(sonce.vzhod)}, zahod ${formatUra(sonce.zahod)}, '
-                'zdaj ${formatUra(stanje.zdaj)}. $oznaka: $vrednost',
+                'zdaj ${formatUra(stanje.zdaj)}. Zlata ura do '
+                '${formatUra(sonce.konecJutranjeZlateUre)} in od '
+                '${formatUra(sonce.zacetekVecerneZlateUre)}. $oznaka: $vrednost',
             excludeSemantics: true,
             child: SizedBox(
               height: obzorje + _podObzorjem + Razmik.s,
@@ -500,13 +508,23 @@ class _PotSonca extends StatelessWidget {
                     ),
                   ),
 
-                  // Stanje zlate ure v loku.
+                  // Stanje zlate ure v loku: odštevanje, pod njim legenda.
                   Positioned(
                     left: sredisce.dx - polmer * 0.75,
                     width: polmer * 1.5,
                     top: obzorje - polmer * 0.58,
                     child: Column(
                       children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            vrednost,
+                            maxLines: 1,
+                            style: besedilo.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -531,18 +549,25 @@ class _PotSonca extends StatelessWidget {
                             ),
                           ],
                         ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            vrednost,
-                            maxLines: 1,
-                            style: besedilo.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
                       ],
                     ),
+                  ),
+
+                  // Meji zlatih ur kot uri ob obročkih na loku (zunaj loka):
+                  // konec jutranje levo, začetek večerne desno.
+                  _uraNaLoku(
+                    sirina: sirina,
+                    tocka: naLoku(stanje.delezZlateUre),
+                    levo: true,
+                    besedilo: formatUra(sonce.konecJutranjeZlateUre),
+                    slog: zlatoBesedilo,
+                  ),
+                  _uraNaLoku(
+                    sirina: sirina,
+                    tocka: naLoku(1 - stanje.delezZlateUre),
+                    levo: false,
+                    besedilo: formatUra(sonce.zacetekVecerneZlateUre),
+                    slog: zlatoBesedilo,
                   ),
 
                   cas(sredisce.dx - polmer, formatUra(sonce.vzhod), 'vzhod'),
@@ -561,6 +586,23 @@ class _PotSonca extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Ura tik zunaj loka, levo ali desno od [tocka] (obroček na loku).
+Widget _uraNaLoku({
+  required double sirina,
+  required Offset tocka,
+  required bool levo,
+  required String besedilo,
+  required TextStyle? slog,
+}) {
+  const odmik = Razmik.s;
+  return Positioned(
+    left: levo ? null : tocka.dx + odmik,
+    right: levo ? sirina - tocka.dx + odmik : null,
+    top: tocka.dy - 9,
+    child: Text(besedilo, style: slog),
+  );
 }
 
 /// Lok sonca nad obzorjem z jantarnima zlatima urama in soncem.
