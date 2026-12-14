@@ -23,7 +23,7 @@ enum VrstaDovolilnice {
     }
   }
 
-  /// Pravilo veljavnosti (glej specifikacijo, 8.4):
+  /// Pravilo veljavnosti (glej specifikacijo, 8.5):
   /// - dnevna:   izbrani dan od 00:00:00 do 23:59:59
   /// - tedenska: 7 dni, od izbranega dne 00:00:00 do 6. dne pozneje 23:59:59
   /// - letna:    od izbranega dne do 31. 12. istega leta 23:59:59
@@ -44,7 +44,7 @@ enum VrstaDovolilnice {
       .firstWhere((v) => v.name == niz, orElse: () => VrstaDovolilnice.dnevna);
 }
 
-/// Stanje dovolilnice glede na trenutni čas (diagram stanj v 8.3).
+/// Stanje dovolilnice glede na trenutni čas (diagram stanj v 8.4).
 enum StanjeDovolilnice {
   seNeVelja('Še ne velja'),
   veljavna('Veljavna'),
