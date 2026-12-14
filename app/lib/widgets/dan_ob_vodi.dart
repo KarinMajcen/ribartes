@@ -504,7 +504,7 @@ class _Ploscica extends StatelessWidget {
         ],
       ),
     );
-  }
+  } 
 }
 
 /// Poudarjena kartica "Najboljši čas za ribolov": naslednja zlata ura

@@ -1,19 +1,18 @@
-import '../widgets/skupno.dart';
-
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/revir.dart';
 import '../models/ulov.dart';
 import '../models/vrsta_ribe.dart';
 import '../services/revir_service.dart';
 import '../services/ulov_service.dart';
-import '../widgets/ribji_konfeti.dart';
 import '../tema/tema.dart';
+import '../widgets/ribji_konfeti.dart';
+import '../widgets/skupno.dart';
 
 /// Zaslon "Nov ulov" – pokriva US-07 (in US-09: ujemi in spusti).
 class NovUlovScreen extends StatefulWidget {
@@ -240,7 +239,7 @@ class _NovUlovScreenState extends State<NovUlovScreen> {
                     validator: (v) {
                       final x = _stevilo(v ?? '');
                       if (x == null) return 'Vpiši dolžino.';
-                      if (x <= 0 || x > 300) return 'Med 1 in 300 cm.';
+                      if (x < 1 || x > 300) return 'Med 1 in 300 cm.';
                       return null;
                     },
                   ),
@@ -477,5 +476,6 @@ class _RibaNaRavnilu extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RibaNaRavnilu o) => o.delez != delez || o.riba != riba;
+  bool shouldRepaint(_RibaNaRavnilu o) =>
+      o.delez != delez || o.riba != riba || o.crte != crte;
 }

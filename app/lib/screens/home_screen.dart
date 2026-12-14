@@ -10,8 +10,8 @@ import '../services/dovolilnica_service.dart';
 import '../services/ulov_service.dart';
 import '../tema/tema.dart';
 import '../utils/format.dart';
-import '../widgets/skupno.dart';
 import '../widgets/glava_domov.dart';
+import '../widgets/skupno.dart';
 import 'app_shell.dart';
 import 'dovolilnica_qr_screen.dart';
 import 'gostilne_screen.dart';
@@ -23,8 +23,9 @@ import 'preveri_dovolilnico_screen.dart';
 ///
 /// Zgradba (od zgoraj navzdol, po pomembnosti):
 ///   1. fotografija čez ves vrh zaslona (tudi pod naslovom) – pozdrav,
-///      nasvet dneva in vreme; ob drsenju se skrči v običajno vrstico
-///   2. kartica – pot sonca z zlato uro, točke, ulovi, kartice
+///      nasvet dneva in jeziček zlate ure, ki odpre stranski predal
+///      »Dan ob vodi« (pot sonca, vreme, časovnica dneva, luna)
+///   2. »Moj napredek« – točke, ulovi in kartice
 ///   3. "Danes ob vodi" – veljavne dovolilnice v eni kartici; opozorilo o
 ///      poteku je kar v vrstici, ne v ločenem bloku
 ///   4. hitri dostop

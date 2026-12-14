@@ -36,6 +36,8 @@ class RevirDetailScreen extends StatelessWidget {
               ),
               title: Text(
                 revir.ime,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: Paleta.naBarvi,
                   fontWeight: FontWeight.bold,

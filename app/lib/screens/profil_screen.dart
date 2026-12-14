@@ -221,6 +221,7 @@ class _StatistikaInZnacke extends StatelessWidget {
       children: [
         const NaslovOdseka('Statistika'),
         GridView.count(
+          padding: EdgeInsets.zero, // odmik ima že zunanji seznam
           crossAxisCount: 3,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -244,6 +245,7 @@ class _StatistikaInZnacke extends StatelessWidget {
         const SizedBox(height: Razmik.xl),
         NaslovOdseka('Značke ($odklenjenih / ${znacke.length})'),
         GridView.count(
+          padding: EdgeInsets.zero, // odmik ima že zunanji seznam
           crossAxisCount: 4,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),

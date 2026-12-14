@@ -1,5 +1,3 @@
-import '../widgets/skupno.dart';
-
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -11,6 +9,7 @@ import '../services/dovolilnica_service.dart';
 import '../tema/tema.dart';
 import '../utils/format.dart';
 import '../widgets/prazno_stanje.dart';
+import '../widgets/skupno.dart';
 
 /// Zaslon z QR kodo dovolilnice, ki jo ribič pokaže čuvaju – US-06.
 class DovolilnicaQrScreen extends StatelessWidget {
@@ -59,16 +58,36 @@ class _VsebinaState extends State<_Vsebina>
   late final AnimationController _vrtenje = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 3),
-  )..repeat();
+  );
   late final Timer _ura;
   DateTime _zdaj = DateTime.now();
 
   @override
   void initState() {
     super.initState();
+    _uskladiAnimacijo();
     _ura = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _zdaj = DateTime.now());
+      if (!mounted) return;
+      setState(() => _zdaj = DateTime.now());
+      _uskladiAnimacijo(); // dovolilnica med ogledom začne veljati ali poteče
     });
+  }
+
+  @override
+  void didUpdateWidget(_Vsebina star) {
+    super.didUpdateWidget(star);
+    _uskladiAnimacijo();
+  }
+
+  /// Obroč se vrti samo pri veljavni dovolilnici; sicer animacija miruje
+  /// (ne porablja baterije za nekaj, kar se ne prikaže).
+  void _uskladiAnimacijo() {
+    final veljavna = widget.d.stanje == StanjeDovolilnice.veljavna;
+    if (veljavna && !_vrtenje.isAnimating) {
+      _vrtenje.repeat();
+    } else if (!veljavna && _vrtenje.isAnimating) {
+      _vrtenje.stop();
+    }
   }
 
   @override
@@ -228,7 +247,7 @@ class _VsebinaState extends State<_Vsebina>
   }
 }
 
-/// Barvna oznaka stanja: zelena = veljavna, modra = še ne velja, siva = potekla.
+/// Barvna oznaka stanja: zelena = veljavna, jantarna = še ne velja, siva = potekla.
 class OznakaStanja extends StatelessWidget {
   final StanjeDovolilnice stanje;
   const OznakaStanja(this.stanje, {super.key});

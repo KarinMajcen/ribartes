@@ -60,7 +60,10 @@ class Popust {
   static const int tockNaEvro = 100;
 
   /// Vrne popust v celih evrih (0, če popusta ni).
+  /// Točke so lahko negativne (izbris vrnjene ribe po unovčenju točk),
+  /// zato je spodnja meja 0.
   static int izracunaj({required int tocke, required double cena}) {
+    if (tocke <= 0 || cena <= 0) return 0;
     final poTockah = tocke ~/ tockNaEvro;
     final najvec = (cena / 2).floor(); // popust ne preseže polovice cene
     return poTockah < najvec ? poTockah : najvec;
@@ -78,6 +81,7 @@ class Dovolilnica {
   final VrstaDovolilnice vrsta;
   final DateTime veljaOd;
   final DateTime veljaDo;
+
   /// Plačani znesek (po popustu).
   final double cena;
 
