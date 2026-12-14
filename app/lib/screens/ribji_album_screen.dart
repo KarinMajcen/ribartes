@@ -1,5 +1,3 @@
-import '../widgets/skupno.dart';
-
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -7,9 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../models/ulov.dart';
 import '../models/vrsta_ribe.dart';
 import '../services/ulov_service.dart';
-import '../utils/format.dart';
 import '../tema/tema.dart';
+import '../utils/format.dart';
 import '../widgets/prazno_stanje.dart';
+import '../widgets/skupno.dart';
 import 'nov_ulov_screen.dart';
 
 /// Zaslon "Ribji album" – zavihka Album (US-08) in Moji ulovi (US-07).
@@ -107,6 +106,7 @@ class _Album extends StatelessWidget {
         ),
         const SizedBox(height: Razmik.l),
         GridView.count(
+          padding: EdgeInsets.zero, // odmik ima že zunanji seznam
           crossAxisCount: 3,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -411,10 +411,21 @@ class _SeznamUlovov extends StatelessWidget {
             ),
           ),
           onDismissed: (_) async {
-            await UlovService().izbrisi(u);
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
+            final sporocila = ScaffoldMessenger.of(context);
+            try {
+              await UlovService().izbrisi(u);
+              sporocila.showSnackBar(
                 const SnackBar(content: Text('Ulov je izbrisan.')),
+              );
+            } catch (_) {
+              // Ulov ostane v Firestore, zato se ob naslednji spremembi
+              // toka spet prikaže v seznamu.
+              sporocila.showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Ulova ni bilo mogoče izbrisati. Poskusi znova.',
+                  ),
+                ),
               );
             }
           },

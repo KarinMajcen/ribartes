@@ -31,6 +31,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _prijava() async {
+    if (_nalaganje) return; // dvojni Enter na tipkovnici
     // Najprej preveri polja v obrazcu (validatorji spodaj).
     if (!_formKey.currentState!.validate()) return;
 
@@ -43,7 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
       await _auth.prijava(email: _emailCtrl.text, geslo: _gesloCtrl.text);
       // Ob uspehu ni treba ničesar: AuthGate sam preklopi na Domači zaslon.
     } on AuthNapaka catch (e) {
-      setState(() => _napaka = e.sporocilo);
+      if (mounted) setState(() => _napaka = e.sporocilo);
     } finally {
       if (mounted) setState(() => _nalaganje = false);
     }
@@ -86,7 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       );
     } on AuthNapaka catch (e) {
-      setState(() => _napaka = e.sporocilo);
+      if (mounted) setState(() => _napaka = e.sporocilo);
     } finally {
       if (mounted) setState(() => _nalaganje = false);
     }
@@ -135,6 +136,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     controller: _emailCtrl,
                     keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    autocorrect: false,
                     autofillHints: const [AutofillHints.email],
                     decoration: const InputDecoration(
                       labelText: 'E-pošta',
@@ -148,6 +151,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     controller: _gesloCtrl,
                     obscureText: _skrijGeslo,
+                    textInputAction: TextInputAction.done,
                     autofillHints: const [AutofillHints.password],
                     decoration: InputDecoration(
                       labelText: 'Geslo',

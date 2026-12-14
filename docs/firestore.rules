@@ -30,7 +30,7 @@ service cloud.firestore {
     }
     function tockePotem() {
       return getAfter(pot('uporabniki', request.auth.uid)).data.tocke;
-
+    }
 
     // Ura v milisekundah (za računanje z Timestamp.toMillis()).
     function ure(n) {

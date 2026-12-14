@@ -156,6 +156,7 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
                     left: Razmik.m,
                     top: Razmik.m,
                     child: Card(
+                      margin: EdgeInsets.zero, // poravnano z gumboma povečave
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: Razmik.m,

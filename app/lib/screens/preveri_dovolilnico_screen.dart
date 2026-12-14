@@ -41,7 +41,10 @@ class PreveriDovolilnicoScreen extends StatefulWidget {
 class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
   final _kamera = MobileScannerController(
     formats: const [BarcodeFormat.qrCode],
-    detectionSpeed: DetectionSpeed.noDuplicates,
+    // "normal" namesto "noDuplicates": isto dovolilnico mora biti mogoče
+    // preveriti znova (po »Skeniraj naslednjo« ali po napaki povezave).
+    // Ponavljanje prepreči pogoj v _preveri (en rezultat naenkrat).
+    detectionSpeed: DetectionSpeed.normal,
   );
   final _service = DovolilnicaService();
   late final Stream<List<Revir>> _revirjiTok = RevirService().vsiRevirji();
@@ -89,6 +92,9 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
         rezultat = _Rezultat(
           e.code == 'unavailable' ? _Izid.niPovezave : _Izid.neObstaja,
         );
+      } catch (_) {
+        // Nepričakovana napaka ne sme pustiti zaslona v stanju "obdeluje".
+        rezultat = const _Rezultat(_Izid.niPovezave);
       }
     }
 

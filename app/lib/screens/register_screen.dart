@@ -32,6 +32,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _registracija() async {
+    if (_nalaganje) return; // dvojni Enter na tipkovnici
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -49,7 +50,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       // Nazaj na prijavo z vpisano e-pošto; ribič se prijavi sam.
       Navigator.of(context).pop(_emailCtrl.text.trim());
     } on AuthNapaka catch (e) {
-      setState(() => _napaka = e.sporocilo);
+      if (mounted) setState(() => _napaka = e.sporocilo);
     } finally {
       if (mounted) setState(() => _nalaganje = false);
     }
@@ -70,6 +71,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 TextFormField(
                   controller: _imeCtrl,
                   textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.name],
                   decoration: const InputDecoration(
                     labelText: 'Ime in priimek',
@@ -82,6 +84,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 TextFormField(
                   controller: _emailCtrl,
                   keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autocorrect: false,
                   autofillHints: const [AutofillHints.email],
                   decoration: const InputDecoration(
                     labelText: 'E-pošta',
@@ -95,6 +99,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 TextFormField(
                   controller: _gesloCtrl,
                   obscureText: _skrijGeslo,
+                  textInputAction: TextInputAction.done,
                   autofillHints: const [AutofillHints.newPassword],
                   decoration: InputDecoration(
                     labelText: 'Geslo',

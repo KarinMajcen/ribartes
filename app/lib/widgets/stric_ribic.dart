@@ -6,6 +6,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tema/tema.dart';
 
+/// Konec naslednjega znaka pri izpisu "črko za črko". Emoji (npr. 🎣) sta
+/// v Dartovem nizu dve kodni enoti; če bi niz prerezali med njima, bi se
+/// za trenutek prikazal pokvarjen znak.
+int naslednjaMeja(String besedilo, int i) {
+  var naslednja = i + 1;
+  if (naslednja < besedilo.length) {
+    final enota = besedilo.codeUnitAt(naslednja - 1);
+    if (enota >= 0xD800 && enota <= 0xDBFF) naslednja++; // visoki nadomestek
+  }
+  return naslednja > besedilo.length ? besedilo.length : naslednja;
+}
+
 /// Stric ribič – animiran lik, ki ribiča na zavihku Dovolilnice "nadere".
 /// Kaj reče, je odvisno od tega, ali ima ribič veljavno dovolilnico.
 ///
@@ -126,6 +138,9 @@ class _StricRibicState extends State<StricRibic> with TickerProviderStateMixin {
   void _zacni() {
     _samodejno?.cancel();
     _tipkanje?.cancel();
+    // Ko je bil stric skrit, sta zibanje in mežikanje mirovala.
+    if (!_zibanje.isAnimating) _zibanje.repeat(reverse: true);
+    if (_mezik?.isActive != true) _naslednjiMezik();
     setState(() {
       _skrit = false;
       _korak = 0;
@@ -151,7 +166,7 @@ class _StricRibicState extends State<StricRibic> with TickerProviderStateMixin {
     var i = 0;
     _tipkanje = Timer.periodic(const Duration(milliseconds: 38), (t) {
       if (!mounted) return t.cancel();
-      i++;
+      i = naslednjaMeja(stavek.besedilo, i);
       setState(() => _prikazano = stavek.besedilo.substring(0, i));
       if (i >= stavek.besedilo.length) {
         t.cancel();
@@ -222,7 +237,11 @@ class _StricRibicState extends State<StricRibic> with TickerProviderStateMixin {
     _samodejno?.cancel();
     _usta.animateTo(0);
     _vstop.reverse().then((_) {
-      if (mounted) setState(() => _skrit = true);
+      if (!mounted) return;
+      // Skritega strica ne animiramo (varčevanje z baterijo).
+      _zibanje.stop();
+      _mezik?.cancel();
+      setState(() => _skrit = true);
     });
   }
 
@@ -629,7 +648,7 @@ class _StricKomentarState extends State<StricKomentar>
     var i = 0;
     _tipkanje = Timer.periodic(const Duration(milliseconds: 35), (t) {
       if (!mounted) return t.cancel();
-      i++;
+      i = naslednjaMeja(widget.besedilo, i);
       setState(() => _prikazano = widget.besedilo.substring(0, i));
       if (i >= widget.besedilo.length) {
         t.cancel();
