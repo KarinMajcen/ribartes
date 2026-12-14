@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show ValueNotifier;
 
 import 'deljeni_tok.dart';
+import 'obvestila_service.dart';
 
 /// Napaka z že prevedenim sporočilom, ki ga zaslon prikaže uporabniku.
 class AuthNapaka implements Exception {
@@ -85,9 +86,11 @@ class AuthService {
 
   /// US-02: odjava. Najprej zapre deljene poizvedbe, da ne čakajo na
   /// zavrnitev pravil (po odjavi bi bile prepovedane).
-  Future<void> odjava() {
+  Future<void> odjava() async {
     DeljeniTok.pocistiVse();
-    return _auth.signOut();
+    // Opomniki prejšnjega ribiča ne smejo ostati na telefonu (US-14).
+    await ObvestilaService.instance.preklociVse();
+    await _auth.signOut();
   }
 
   /// Pozabljeno geslo: Firebase pošlje e-pošto s povezavo za novo geslo.

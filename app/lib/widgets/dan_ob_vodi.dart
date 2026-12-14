@@ -208,7 +208,7 @@ class _DanObVodiState extends State<DanObVodi> {
                   Expanded(
                     child: _Ploscica(
                       ikona: Icons.wb_twilight,
-                      naslov: 'Dolžina dneva',
+                      naslov: 'Dan traja',
                       vrednost: sonce == null
                           ? '–'
                           : _trajanje(_dolzina(sonce)),

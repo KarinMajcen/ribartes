@@ -7,6 +7,7 @@ import '../models/vrsta_ribe.dart';
 import '../services/ulov_service.dart';
 import '../tema/tema.dart';
 import '../utils/format.dart';
+import '../widgets/deljenje_ulova.dart';
 import '../widgets/prazno_stanje.dart';
 import '../widgets/skupno.dart';
 import 'nov_ulov_screen.dart';
@@ -367,7 +368,7 @@ class _SeznamUlovov extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.only(bottom: Razmik.s),
             child: Text(
-              'Za brisanje ulov povleci v levo.',
+              'Tapni ulov, da ga deliš. Za brisanje ga povleci v levo.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           );
@@ -478,6 +479,8 @@ class _UlovKartica extends StatelessWidget {
           '${u.vrstaIme} · ${u.dolzinaCm.toStringAsFixed(0)} cm$teza',
         ),
         subtitle: Text('${formatDatum(u.datum)}$kraj'),
+        // US-18: predogled kartice ulova in deljenje.
+        onTap: () => pokaziDeljenjeUlova(context, u),
         trailing: u.spuscena
             ? Tooltip(
                 message: 'Vrnjena v reko',

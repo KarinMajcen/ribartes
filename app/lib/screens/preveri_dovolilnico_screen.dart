@@ -26,7 +26,10 @@ enum _Izid {
 class _Rezultat {
   final _Izid izid;
   final Dovolilnica? dovolilnica;
-  const _Rezultat(this.izid, [this.dovolilnica]);
+
+  /// Preverjeno brez povezave, iz lokalne shrambe.
+  final bool izShrambe;
+  const _Rezultat(this.izid, [this.dovolilnica, this.izShrambe = false]);
 }
 
 /// Zaslon "Preveri dovolilnico" za ribiškega čuvaja – pokriva US-11.
@@ -56,6 +59,35 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
   bool _obdeluje = false;
   _Rezultat? _rezultat;
 
+  /// Stanje prenosa dovolilnic izbranega revirja (za delo brez signala).
+  String? _prenos;
+  bool _prenosUspel = false;
+
+  Future<void> _izberiRevir(String? id) async {
+    setState(() {
+      _mojRevirId = id;
+      _prenos = id == null ? null : 'Shranjujem dovolilnice revirja …';
+      _prenosUspel = false;
+    });
+    if (id == null) return;
+    String sporocilo;
+    var uspel = false;
+    try {
+      final n = await _service.prenesiZaRevir(id);
+      sporocilo =
+          'Shranjenih dovolilnic: $n. Preveriš jih lahko tudi brez signala.';
+      uspel = true;
+    } catch (_) {
+      sporocilo = 'Brez povezave – preverim lahko le že shranjene dovolilnice.';
+    }
+    // Medtem je čuvaj morda izbral drug revir.
+    if (!mounted || _mojRevirId != id) return;
+    setState(() {
+      _prenos = sporocilo;
+      _prenosUspel = uspel;
+    });
+  }
+
   @override
   void dispose() {
     _kamera.dispose();
@@ -74,17 +106,24 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
       rezultat = const _Rezultat(_Izid.neznana);
     } else {
       try {
-        final d = await _service.preberiZaPreverjanje(id);
+        final (:dovolilnica, :izShrambe) = await _service.preberiZaPreverjanje(
+          id,
+        );
+        final d = dovolilnica;
         if (d == null) {
           rezultat = const _Rezultat(_Izid.neObstaja);
         } else if (_mojRevirId != null && d.revirId != _mojRevirId) {
-          rezultat = _Rezultat(_Izid.drugRevir, d);
+          rezultat = _Rezultat(_Izid.drugRevir, d, izShrambe);
         } else {
-          rezultat = switch (d.stanje) {
-            StanjeDovolilnice.veljavna => _Rezultat(_Izid.veljavna, d),
-            StanjeDovolilnice.seNeVelja => _Rezultat(_Izid.seNeVelja, d),
-            StanjeDovolilnice.potekla => _Rezultat(_Izid.potekla, d),
-          };
+          rezultat = _Rezultat(
+            switch (d.stanje) {
+              StanjeDovolilnice.veljavna => _Izid.veljavna,
+              StanjeDovolilnice.seNeVelja => _Izid.seNeVelja,
+              StanjeDovolilnice.potekla => _Izid.potekla,
+            },
+            d,
+            izShrambe,
+          );
         }
       } on TimeoutException {
         rezultat = const _Rezultat(_Izid.niPovezave);
@@ -173,11 +212,38 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
                         child: Text(r.ime),
                       ),
                   ],
-                  onChanged: (id) => setState(() => _mojRevirId = id),
+                  onChanged: _izberiRevir,
                 );
               },
             ),
           ),
+          if (_prenos != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Razmik.l,
+                0,
+                Razmik.l,
+                Razmik.s,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    _prenosUspel ? Icons.offline_pin : Icons.cloud_off,
+                    size: 18,
+                    color: _prenosUspel
+                        ? context.ribartes.uspeh
+                        : context.ribartes.nevtralno,
+                  ),
+                  const SizedBox(width: Razmik.s),
+                  Expanded(
+                    child: Text(
+                      _prenos!,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
+            ),
 
           // --- Kamera ---
           Expanded(
@@ -335,6 +401,22 @@ class _PanelRezultata extends StatelessWidget {
                 ),
               ],
             ),
+            if (rezultat.izShrambe) ...[
+              const SizedBox(height: Razmik.s),
+              const Row(
+                children: [
+                  Icon(Icons.cloud_off, color: Paleta.naBarvi, size: 18),
+                  SizedBox(width: Razmik.s),
+                  Expanded(
+                    child: Text(
+                      'Brez povezave – preverjeno iz shrambe naprave. '
+                      'Stanje se je od prenosa morda spremenilo.',
+                      style: TextStyle(color: Paleta.naBarviBled),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             if (d != null) ...[
               const SizedBox(height: Razmik.m),
               _Podatek('Ribič', d.imeRibica),
