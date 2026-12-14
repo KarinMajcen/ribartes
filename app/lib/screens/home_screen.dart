@@ -312,11 +312,8 @@ class _ZgornjaVrsticaState extends State<_ZgornjaVrstica> {
         elevation: 0,
         scrolledUnderElevation: 0,
         systemOverlayStyle: SystemUiOverlayStyle.light,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            bottom: Radius.circular(Zaobljenost.glava),
-          ),
-        ),
+        // Ravna spodnja črta, brez zaobljenih robov.
+        shape: const RoundedRectangleBorder(),
         title: const Text('RIBARTes'),
         titleTextStyle: naslov?.copyWith(color: Paleta.naBarvi),
         actions: [
