@@ -13,7 +13,6 @@ import '../tema/tema.dart';
 import '../widgets/skupno.dart';
 import 'gostilne_screen.dart';
 import 'lestvica_screen.dart';
-import 'statistika_ulovov_screen.dart';
 import 'zgodovina_dovolilnic_screen.dart';
 
 /// Zaslon "Profil": podatki ribiča, statistika, značke, lestvica in odjava.
@@ -165,18 +164,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
                         horizontal: Razmik.l,
                         vertical: Razmik.xs,
                       ),
-                      leading: const IkonaVKrogu(Icons.insights_outlined),
-                      title: const Text('Statistika ulovov'),
-                      subtitle: const Text('Po mesecih in urah, najboljši čas'),
-                      trailing: Icon(Icons.chevron_right, color: barve.primary),
-                      onTap: () => _odpri(const StatistikaUlovovScreen()),
-                    ),
-                    const Divider(height: 1, indent: 72),
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: Razmik.l,
-                        vertical: Razmik.xs,
-                      ),
                       leading: const IkonaVKrogu(Icons.receipt_long_outlined),
                       title: const Text('Zgodovina dovolilnic'),
                       subtitle: const Text('Vsi nakupi in skupna poraba'),
@@ -224,7 +211,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
   }
 }
 
-/// Stikali za opomnike na napravi (US-14).
+/// Stikalo za opomnik na napravi (US-14).
 class _Opomniki extends StatelessWidget {
   const _Opomniki();
 
@@ -234,30 +221,15 @@ class _Opomniki extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          ValueListenableBuilder<bool>(
-            valueListenable: o.potek,
-            builder: (context, v, _) => SwitchListTile(
-              secondary: const Icon(Icons.timer_outlined),
-              title: const Text('Pred potekom dovolilnice'),
-              subtitle: const Text('Uro prej, da te čuvaj ne preseneti'),
-              value: v,
-              onChanged: o.nastaviPotek,
-            ),
-          ),
-          const Divider(height: 1, indent: 72),
-          ValueListenableBuilder<bool>(
-            valueListenable: o.zlataUra,
-            builder: (context, v, _) => SwitchListTile(
-              secondary: const Icon(Icons.wb_twilight),
-              title: const Text('Zlata ura'),
-              subtitle: const Text('15 minut pred jutranjo in večerno'),
-              value: v,
-              onChanged: o.nastaviZlatoUro,
-            ),
-          ),
-        ],
+      child: ValueListenableBuilder<bool>(
+        valueListenable: o.potek,
+        builder: (context, v, _) => SwitchListTile(
+          secondary: const Icon(Icons.timer_outlined),
+          title: const Text('Pred potekom dovolilnice'),
+          subtitle: const Text('Uro prej, da te čuvaj ne preseneti'),
+          value: v,
+          onChanged: o.nastaviPotek,
+        ),
       ),
     );
   }

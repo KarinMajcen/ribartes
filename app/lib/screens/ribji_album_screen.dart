@@ -479,7 +479,7 @@ class _UlovKartica extends StatelessWidget {
           '${u.vrstaIme} · ${u.dolzinaCm.toStringAsFixed(0)} cm$teza',
         ),
         subtitle: Text('${formatDatum(u.datum)}$kraj'),
-        // US-18: predogled kartice ulova in deljenje.
+        // US-17: predogled kartice ulova in deljenje.
         onTap: () => pokaziDeljenjeUlova(context, u),
         trailing: u.spuscena
             ? Tooltip(

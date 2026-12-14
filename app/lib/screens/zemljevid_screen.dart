@@ -35,7 +35,7 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
   Revir? _izbranRevir;
   Gostilna? _izbranaGostilna;
 
-  /// US-17: zadnja znana lega ribiča (po tapu na gumb »Moja lokacija«).
+  /// US-16: zadnja znana lega ribiča (po tapu na gumb »Moja lokacija«).
   LatLng? _jaz;
   bool _iscemLokacijo = false;
 

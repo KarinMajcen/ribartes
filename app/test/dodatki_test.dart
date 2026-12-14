@@ -1,17 +1,13 @@
-// Testi za dodatke: opomniki (US-14), poraba (US-15), statistika (US-16),
-// razdalja do revirja (US-17) in zapis razdalje.
+// Testi za dodatke: opomniki (US-14), poraba dovolilnic (US-15) in
+// časovni pas obvestil.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tz_podatki;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'package:ribartes/models/dovolilnica.dart';
 import 'package:ribartes/models/opomniki.dart';
-import 'package:ribartes/models/revir.dart';
-import 'package:ribartes/models/sonce.dart';
 import 'package:ribartes/models/statistika.dart';
-import 'package:ribartes/models/ulov.dart';
 import 'package:ribartes/services/obvestila_service.dart';
-import 'package:ribartes/utils/format.dart';
 
 Dovolilnica _dov(
   String id, {
@@ -34,21 +30,6 @@ Dovolilnica _dov(
   popust: popust,
 );
 
-Ulov _ulov(
-  DateTime datum, {
-  String vrsta = 'Potočna postrv',
-  double dolzina = 30,
-  bool spuscena = false,
-}) => Ulov(
-  id: '${datum.millisecondsSinceEpoch}$vrsta',
-  uid: 'u1',
-  vrstaId: vrsta,
-  vrstaIme: vrsta,
-  dolzinaCm: dolzina,
-  spuscena: spuscena,
-  datum: datum,
-);
-
 void main() {
   test('časovni pas za obvestila obstaja v bazi', () {
     tz_podatki.initializeTimeZones();
@@ -68,7 +49,6 @@ void main() {
           _dov('stara', od: zdaj, doo: DateTime(2026, 6, 1)),
         ],
         potek: true,
-        zlataUra: false,
         zdaj: zdaj,
       );
       expect(opomniki.map((o) => o.vsebina), [
@@ -90,7 +70,6 @@ void main() {
             ),
         ],
         potek: true,
-        zlataUra: false,
         zdaj: zdaj,
       );
       expect(opomniki, hasLength(NacrtOpomnikov.najvecDovolilnic));
@@ -101,31 +80,10 @@ void main() {
         NacrtOpomnikov.izracunaj(
           dovolilnice: [_dov('a', od: zdaj, doo: zdaj.add(Duration(days: 1)))],
           potek: false,
-          zlataUra: false,
           zdaj: zdaj,
         ),
         isEmpty,
       );
-    });
-
-    test('zlata ura: 15 minut pred jutranjo in večerno, le v prihodnosti', () {
-      final opomniki = NacrtOpomnikov.izracunaj(
-        dovolilnice: const [],
-        potek: false,
-        zlataUra: true,
-        zdaj: zdaj,
-      );
-      // Danes ob 12.00 je jutranja že mimo: večerna + 2 dni po dve.
-      expect(opomniki, hasLength(5));
-      expect(opomniki.every((o) => o.cas.isAfter(zdaj)), isTrue);
-      expect(opomniki.every((o) => o.vsebina == 'zlata'), isTrue);
-      final sonce = SoncniCas.zaDan(DateTime(2026, 6, 10))!;
-      expect(
-        opomniki.first.cas,
-        sonce.zacetekVecerneZlateUre.subtract(const Duration(minutes: 15)),
-      );
-      expect(opomniki.first.naslov, startsWith('Večerna'));
-      expect(opomniki.map((o) => o.id).toSet(), hasLength(5));
     });
   });
 
@@ -156,90 +114,6 @@ void main() {
       expect(p.skupaj, 0);
       expect(p.poLetih, isEmpty);
       expect(p.poRevirjih, isEmpty);
-    });
-  });
-
-  group('StatistikaUlovov (US-16)', () {
-    final zdaj = DateTime(2026, 12, 14, 10);
-
-    test('najboljše dvourno okno, povprečje in delež spuščenih', () {
-      final s = StatistikaUlovov.izracunaj([
-        _ulov(DateTime(2026, 12, 1, 6), dolzina: 20, spuscena: true),
-        _ulov(DateTime(2026, 12, 2, 7), dolzina: 40),
-        _ulov(DateTime(2026, 11, 3, 7), dolzina: 30, vrsta: 'Lipan'),
-        _ulov(DateTime(2026, 10, 3, 18), dolzina: 30, spuscena: true),
-      ], zdaj: zdaj);
-      expect(s.najboljsaUra, 6); // 6.00–8.00: trije ulovi
-      expect(s.poUrah[7], 2);
-      expect(s.povprecnaDolzina, 30);
-      expect(s.delezSpuscenih, 0.5);
-      expect(s.najpogostejseVrste.first, ('Potočna postrv', 3));
-    });
-
-    test('okno čez polnoč (23.00–1.00)', () {
-      final s = StatistikaUlovov.izracunaj([
-        _ulov(DateTime(2026, 12, 1, 23)),
-        _ulov(DateTime(2026, 12, 2, 0)),
-        _ulov(DateTime(2026, 12, 3, 12)),
-      ], zdaj: zdaj);
-      expect(s.najboljsaUra, 23);
-    });
-
-    test('zadnjih 12 mesecev, starejši ulovi ne štejejo v mesece', () {
-      final s = StatistikaUlovov.izracunaj([
-        _ulov(DateTime(2026, 12, 1, 8)),
-        _ulov(DateTime(2026, 1, 5, 8)),
-        _ulov(DateTime(2025, 12, 5, 8)), // pred 12 meseci: izpade
-      ], zdaj: zdaj);
-      expect(s.poMesecih, hasLength(12));
-      expect(s.poMesecih.first.$1, DateTime(2026, 1));
-      expect(s.poMesecih.last, (DateTime(2026, 12), 1));
-      expect(s.poMesecih.fold(0, (v, m) => v + m.$2), 2);
-    });
-
-    test('brez ulovov ni najboljše ure', () {
-      final s = StatistikaUlovov.izracunaj(const [], zdaj: zdaj);
-      expect(s.najboljsaUra, isNull);
-      expect(s.povprecnaDolzina, 0);
-      expect(s.najpogostejseVrste, isEmpty);
-    });
-
-    test('enako pogoste vrste po abecedi, največ tri', () {
-      final d = DateTime(2026, 12, 1, 8);
-      final s = StatistikaUlovov.izracunaj([
-        for (final v in ['Ščuka', 'Lipan', 'Krap', 'Amur']) _ulov(d, vrsta: v),
-      ], zdaj: zdaj);
-      expect(s.najpogostejseVrste.map((e) => e.$1), ['Amur', 'Krap', 'Lipan']);
-    });
-  });
-
-  group('Razdalja (US-17)', () {
-    test('Ljubljana–Maribor je približno 102 km', () {
-      final km = razdaljaMedTockamiKm(46.0569, 14.5058, 46.5547, 15.6459);
-      expect(km, closeTo(102, 2));
-    });
-
-    test('ista točka je 0 km; revir brez koordinat nima razdalje', () {
-      expect(razdaljaMedTockamiKm(46, 14, 46, 14), 0);
-      const brez = Revir(
-        id: 'x',
-        ime: 'X',
-        reka: 'X',
-        ribiskaDruzina: 'RD',
-        opis: '',
-        vrste: [],
-        pravila: [],
-        cenaDnevna: 1,
-        cenaTedenska: 1,
-        cenaLetna: 1,
-      );
-      expect(brez.razdaljaKm(46, 14), isNull);
-    });
-
-    test('zapis razdalje', () {
-      expect(formatRazdalja(0.43), '450 m');
-      expect(formatRazdalja(3.26), '3,3 km');
-      expect(formatRazdalja(12.6), '13 km');
     });
   });
 }

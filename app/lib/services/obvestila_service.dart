@@ -7,7 +7,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../models/dovolilnica.dart';
 import '../models/opomniki.dart';
 
-/// Opomniki na napravi (US-14): pred potekom dovolilnice in pred zlato uro.
+/// Opomniki na napravi (US-14): pred potekom dovolilnice.
 ///
 /// Obvestila načrtuje telefon sam (brez strežnika in brez povezave). Ob
 /// vsaki spremembi dovolilnic ali nastavitev se načrt izračuna na novo
@@ -17,20 +17,18 @@ class ObvestilaService {
   static final instance = ObvestilaService._();
 
   static const _kljucPotek = 'obvestila.potek';
-  static const _kljucZlataUra = 'obvestila.zlataUra';
   static const _kljucVprasano = 'obvestila.vprasano';
 
   final _vticnik = FlutterLocalNotificationsPlugin();
   bool _pripravljen = false;
   List<Dovolilnica> _zadnjeDovolilnice = const [];
 
-  /// Dotik obvestila: `dovolilnica:<id>` ali `zlata`. AppShell posluša in
-  /// odpre ustrezen zaslon.
+  /// Dotik obvestila: `dovolilnica:<id>`. AppShell posluša in odpre
+  /// dovolilnico.
   final odpri = ValueNotifier<String?>(null);
 
-  /// Nastavitve (privzeto: opomnik pred potekom vklopljen, zlata ura ne).
+  /// Nastavitev (privzeto vklopljeno).
   final potek = ValueNotifier<bool>(true);
-  final zlataUra = ValueNotifier<bool>(false);
 
   static const _kanalDovolilnice = AndroidNotificationDetails(
     'dovolilnice',
@@ -38,11 +36,6 @@ class ObvestilaService {
     channelDescription: 'Opomnik eno uro pred potekom dovolilnice.',
     importance: Importance.high,
     priority: Priority.high,
-  );
-  static const _kanalZlataUra = AndroidNotificationDetails(
-    'zlata_ura',
-    'Zlata ura',
-    channelDescription: 'Opomnik 15 minut pred jutranjo in večerno zlato uro.',
   );
 
   /// Časovni pas za načrtovanje (mora obstajati v `timezone/data/latest`).
@@ -59,7 +52,6 @@ class ObvestilaService {
 
       final nastavitve = await SharedPreferences.getInstance();
       potek.value = nastavitve.getBool(_kljucPotek) ?? true;
-      zlataUra.value = nastavitve.getBool(_kljucZlataUra) ?? false;
 
       await _vticnik.initialize(
         settings: const InitializationSettings(
@@ -113,13 +105,10 @@ class ObvestilaService {
     await _nacrtuj();
   }
 
-  Future<void> nastaviPotek(bool v) => _nastavi(_kljucPotek, potek, v);
-  Future<void> nastaviZlatoUro(bool v) => _nastavi(_kljucZlataUra, zlataUra, v);
-
-  Future<void> _nastavi(String kljuc, ValueNotifier<bool> n, bool v) async {
-    n.value = v;
+  Future<void> nastaviPotek(bool v) async {
+    potek.value = v;
     final nastavitve = await SharedPreferences.getInstance();
-    await nastavitve.setBool(kljuc, v);
+    await nastavitve.setBool(_kljucPotek, v);
     if (v) await zaprosiDovoljenje();
     await _nacrtuj();
   }
@@ -141,7 +130,6 @@ class ObvestilaService {
     final nacrt = NacrtOpomnikov.izracunaj(
       dovolilnice: _zadnjeDovolilnice,
       potek: potek.value,
-      zlataUra: zlataUra.value,
       zdaj: DateTime.now(),
     );
     try {
@@ -150,8 +138,8 @@ class ObvestilaService {
         await _vticnik.zonedSchedule(
           id: o.id,
           scheduledDate: tz.TZDateTime.from(o.cas, tz.local),
-          notificationDetails: NotificationDetails(
-            android: o.vsebina == 'zlata' ? _kanalZlataUra : _kanalDovolilnice,
+          notificationDetails: const NotificationDetails(
+            android: _kanalDovolilnice,
           ),
           // Nenatančen čas (± nekaj minut) ne potrebuje posebnega dovoljenja
           // za natančne alarme in varčuje z baterijo.

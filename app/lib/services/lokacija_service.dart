@@ -21,7 +21,7 @@ class LokacijaNapaka implements Exception {
   String toString() => vzrok.sporocilo;
 }
 
-/// Približna lokacija naprave za »Revirji v bližini« (US-17).
+/// Približna lokacija naprave za »Moja lokacija« na zemljevidu (US-16).
 ///
 /// Dovoljenje se zahteva šele, ko ribič sam tapne »Blizu mene«, ne ob zagonu.
 /// Lokacija se ne shranjuje in ne pošilja nikamor – uporabi se samo za
