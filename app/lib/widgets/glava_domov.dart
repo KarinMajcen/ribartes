@@ -23,10 +23,14 @@ class GlavaFotografija extends StatefulWidget {
   /// Dotik ali poteg jezička s potjo sonca na levem robu (odpre predal).
   final VoidCallback? onSonce;
 
+  /// Ali je na fotografiji jeziček zlate ure (čuvaj ga nima).
+  final bool jezicek;
+
   const GlavaFotografija({
     super.key,
     required this.ime,
     this.onSonce,
+    this.jezicek = true,
     this.cas,
   });
 
@@ -64,12 +68,14 @@ class _GlavaFotografijaState extends State<GlavaFotografija>
       pozdrav:
           '${stanje.pozdrav}, ${widget.ime.isEmpty ? 'ribič' : widget.ime}',
       nasvet: _nasvet,
-      jezicek: _JezicekSonca(
-        doZlateUre: stanje.doZlateUre,
-        zlataUra: stanje.zlataUra,
-        noc: stanje.noc,
-        onOdpri: widget.onSonce,
-      ),
+      jezicek: widget.jezicek
+          ? _JezicekSonca(
+              doZlateUre: stanje.doZlateUre,
+              zlataUra: stanje.zlataUra,
+              noc: stanje.noc,
+              onOdpri: widget.onSonce,
+            )
+          : null,
     );
   }
 }
@@ -375,13 +381,13 @@ class _Fotografija extends StatelessWidget {
   final bool noc;
   final String pozdrav;
   final String nasvet;
-  final Widget jezicek;
+  final Widget? jezicek;
 
   const _Fotografija({
     required this.noc,
     required this.pozdrav,
     required this.nasvet,
-    required this.jezicek,
+    this.jezicek,
   });
 
   @override

@@ -8,8 +8,8 @@ import 'home_screen.dart';
 import 'preveri_dovolilnico_screen.dart';
 
 /// Aplikacija za ribiškega čuvaja (US-11). Čuvaj vidi samo preverjanje
-/// dovolilnic: brez spodnje vrstice, nakupa, ulovov in točk. Ostanejo le
-/// osnove – fotografija s pozdravom, predal »Dan ob vodi« in odjava.
+/// dovolilnic: brez spodnje vrstice, nakupa, ulovov, točk in zlate ure.
+/// Ostanejo le osnove – fotografija s pozdravom in odjava.
 class CuvajScreen extends StatefulWidget {
   const CuvajScreen({super.key});
 
@@ -23,7 +23,6 @@ class _CuvajScreenState extends State<CuvajScreen> {
       .mojProfil();
 
   final _drsnik = ScrollController();
-  final _oder = GlobalKey<ScaffoldState>();
 
   @override
   void dispose() {
@@ -65,8 +64,6 @@ class _CuvajScreenState extends State<CuvajScreen> {
         GlavaFotografija.visinaVsebine;
 
     return Scaffold(
-      key: _oder,
-      drawer: const PredalSonca(),
       body: Stack(
         children: [
           StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
@@ -86,7 +83,7 @@ class _CuvajScreenState extends State<CuvajScreen> {
                           width: double.infinity,
                           child: GlavaFotografija(
                             ime: ime.split(' ').first,
-                            onSonce: () => _oder.currentState?.openDrawer(),
+                            jezicek: false,
                           ),
                         ),
                         // Glavno opravilo sega čez spodnji rob fotografije,
