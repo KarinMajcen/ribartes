@@ -2,12 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/slike_revirjev.dart';
 import '../models/revir.dart';
-import '../services/lokacija_service.dart';
 import '../services/revir_service.dart';
 import '../tema/tema.dart';
 import '../utils/format.dart';
-import '../widgets/prazno_stanje.dart';
 import '../widgets/reka_glava.dart';
+import '../widgets/prazno_stanje.dart';
 import '../widgets/skupno.dart';
 import 'revir_detail_screen.dart';
 import 'zemljevid_screen.dart';
@@ -23,39 +22,7 @@ class RevirjiScreen extends StatefulWidget {
 class _RevirjiScreenState extends State<RevirjiScreen> {
   final _service = RevirService();
   late final Stream<List<Revir>> _tok = _service.vsiRevirji();
-  final _lokacija = LokacijaService();
   String _iskanje = '';
-
-  /// US-17: lega ribiča, ko je vklopljeno »Blizu mene« (sicer null).
-  (double, double)? _blizu;
-  bool _iscemLokacijo = false;
-
-  Future<void> _preklopiBlizu(bool vklopi) async {
-    if (!vklopi) {
-      setState(() => _blizu = null);
-      return;
-    }
-    setState(() => _iscemLokacijo = true);
-    try {
-      final tocka = await _lokacija.trenutna();
-      if (mounted) setState(() => _blizu = tocka);
-    } on LokacijaNapaka catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.vzrok.sporocilo),
-          action: e.vzrok == NapakaLokacije.trajnoZavrnjena
-              ? SnackBarAction(
-                  label: 'Nastavitve',
-                  onPressed: _lokacija.odpriNastavitve,
-                )
-              : null,
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _iscemLokacijo = false);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -86,23 +53,6 @@ class _RevirjiScreenState extends State<RevirjiScreen> {
               onChanged: (v) => setState(() => _iskanje = v),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Razmik.l, 0, Razmik.l, Razmik.s),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FilterChip(
-                avatar: _iscemLokacijo
-                    ? const SizedBox.square(dimension: 16, child: Vrtavka())
-                    : Icon(
-                        _blizu == null ? Icons.near_me_outlined : Icons.near_me,
-                      ),
-                label: const Text('Blizu mene'),
-                selected: _blizu != null,
-                showCheckmark: false,
-                onSelected: _iscemLokacijo ? null : _preklopiBlizu,
-              ),
-            ),
-          ),
           Expanded(
             child: StreamBuilder<List<Revir>>(
               stream: _tok,
@@ -115,20 +65,6 @@ class _RevirjiScreenState extends State<RevirjiScreen> {
                 final revirji = snapshot.data!
                     .where((r) => r.ustreza(_iskanje))
                     .toList();
-                final blizu = _blizu;
-                final razdalje = <String, double?>{
-                  if (blizu != null)
-                    for (final r in revirji)
-                      r.id: r.razdaljaKm(blizu.$1, blizu.$2),
-                };
-                if (blizu != null) {
-                  // Najbližji zgoraj; revirji brez koordinat na koncu.
-                  revirji.sort(
-                    (a, b) => (razdalje[a.id] ?? double.infinity).compareTo(
-                      razdalje[b.id] ?? double.infinity,
-                    ),
-                  );
-                }
 
                 if (revirji.isEmpty) {
                   // Scenarij "ni zadetkov" iz US-03.
@@ -145,10 +81,7 @@ class _RevirjiScreenState extends State<RevirjiScreen> {
                   padding: Odmik.zaslonSFab,
                   itemCount: revirji.length,
                   separatorBuilder: (_, _) => const SizedBox(height: Razmik.s),
-                  itemBuilder: (context, i) => _RevirKartica(
-                    revirji[i],
-                    razdaljaKm: razdalje[revirji[i].id],
-                  ),
+                  itemBuilder: (context, i) => _RevirKartica(revirji[i]),
                 );
               },
             ),
@@ -163,10 +96,7 @@ class _RevirjiScreenState extends State<RevirjiScreen> {
 /// Barva je le majhen poudarek, ki loči reke; ostalo je mirno in berljivo.
 class _RevirKartica extends StatelessWidget {
   final Revir revir;
-
-  /// US-17: razdalja od ribiča (le pri »Blizu mene«).
-  final double? razdaljaKm;
-  const _RevirKartica(this.revir, {this.razdaljaKm});
+  const _RevirKartica(this.revir);
 
   String get _vrste {
     final prve = revir.vrste.take(3).join(', ');
@@ -221,15 +151,7 @@ class _RevirKartica extends StatelessWidget {
                   children: [
                     Text(revir.ime, style: besedilo.titleMedium),
                     const SizedBox(height: Razmik.xs),
-                    Text(
-                      razdaljaKm == null
-                          ? revir.ribiskaDruzina
-                          : '${formatRazdalja(razdaljaKm!)} · '
-                                '${revir.ribiskaDruzina}',
-                      style: besedilo.bodySmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    Text(revir.ribiskaDruzina, style: besedilo.bodySmall),
                     Text(
                       _vrste,
                       style: besedilo.bodySmall,
