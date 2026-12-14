@@ -66,5 +66,11 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Kamera je potrebna za fotografijo ulova in skeniranje QR kode dovolilnice.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Izberi obstoječo fotografijo ulova iz galerije.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Lokacija se uporabi samo za prikaz revirjev v tvoji bližini in se ne shranjuje.</string>
 </dict>
 </plist>

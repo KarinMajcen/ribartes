@@ -1,5 +1,11 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../models/dovolilnica.dart';
+import '../services/dovolilnica_service.dart';
+import '../services/obvestila_service.dart';
+import 'dovolilnica_qr_screen.dart';
 import 'home_screen.dart';
 import 'moje_dovolilnice_screen.dart';
 import 'profil_screen.dart';
@@ -39,16 +45,50 @@ class _AppShellState extends State<AppShell> {
   Widget _leni(int zavihek, Widget zaslon) =>
       _obiskani.contains(zavihek) ? zaslon : const SizedBox.shrink();
 
+  final _obvestila = ObvestilaService.instance;
+
+  /// Opomniki (US-14) sledijo dovolilnicam: nova, potekla ali kupljena na
+  /// drugem telefonu – načrt se obnovi sam (deljen tok, brez dodatnega branja).
+  StreamSubscription<List<Dovolilnica>>? _dovolilnice;
+
   @override
   void initState() {
     super.initState();
     AppShell._zahteva.addListener(_obZahtevi);
+    _obvestila.odpri.addListener(_obDotikuObvestila);
+    _dovolilnice = DovolilnicaService().mojeDovolilnice().listen(
+      _obvestila.uskladi,
+      onError: (_) {}, // brez povezave ostane prejšnji načrt
+    );
+    // Aplikacijo je morda odprl dotik obvestila, preden je bila prijava znana.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _obDotikuObvestila());
   }
 
   @override
   void dispose() {
     AppShell._zahteva.removeListener(_obZahtevi);
+    _obvestila.odpri.removeListener(_obDotikuObvestila);
+    _dovolilnice?.cancel();
     super.dispose();
+  }
+
+  /// Dotik opomnika: dovolilnica odpre svojo QR kodo, zlata ura domači zaslon.
+  void _obDotikuObvestila() {
+    final vsebina = _obvestila.odpri.value;
+    if (vsebina == null || !mounted) return;
+    _obvestila.odpri.value = null;
+    if (vsebina.startsWith('dovolilnica:')) {
+      _pojdiNa(Zavihek.dovolilnice);
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => DovolilnicaQrScreen(
+            id: vsebina.substring('dovolilnica:'.length),
+          ),
+        ),
+      );
+    } else {
+      _pojdiNa(Zavihek.domov);
+    }
   }
 
   void _obZahtevi() {

@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'data/testni_podatki.dart';
 import 'firebase_options.dart';
 import 'screens/auth_gate.dart';
+import 'services/obvestila_service.dart';
+import 'services/porocila_napak.dart';
 import 'tema/tema.dart';
 import 'utils/slovenske_lokalizacije.dart';
 
@@ -26,6 +28,10 @@ void main() async {
 
   // Poveže aplikacijo s Firebase projektom (nastavitve iz flutterfire configure).
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // Poročila o sesutjih (samo izdajna različica) in opomniki na napravi.
+  await PorocilaNapak.pripravi();
+  await ObvestilaService.instance.pripravi();
 
   // Samo med razvojem: če baza nima revirjev, vnese testne podatke.
   if (kDebugMode) {

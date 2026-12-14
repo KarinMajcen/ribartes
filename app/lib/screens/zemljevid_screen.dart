@@ -6,10 +6,12 @@ import '../data/slike_revirjev.dart';
 import '../models/gostilna.dart';
 import '../models/revir.dart';
 import '../services/gostilna_service.dart';
+import '../services/lokacija_service.dart';
 import '../services/revir_service.dart';
 import '../tema/tema.dart';
 import '../utils/format.dart';
 import '../widgets/reka_glava.dart';
+import '../widgets/skupno.dart';
 import '../widgets/vreme_kartica.dart';
 import 'revir_detail_screen.dart';
 import 'rezervacija_screen.dart';
@@ -32,6 +34,36 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
 
   Revir? _izbranRevir;
   Gostilna? _izbranaGostilna;
+
+  /// US-17: zadnja znana lega ribiča (po tapu na gumb »Moja lokacija«).
+  LatLng? _jaz;
+  bool _iscemLokacijo = false;
+
+  Future<void> _pokaziMene() async {
+    setState(() => _iscemLokacijo = true);
+    final lokacija = LokacijaService();
+    try {
+      final (lat, lng) = await lokacija.trenutna();
+      if (!mounted) return;
+      setState(() => _jaz = LatLng(lat, lng));
+      _zemljevid.move(_jaz!, 11);
+    } on LokacijaNapaka catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.vzrok.sporocilo),
+          action: e.vzrok == NapakaLokacije.trajnoZavrnjena
+              ? SnackBarAction(
+                  label: 'Nastavitve',
+                  onPressed: lokacija.odpriNastavitve,
+                )
+              : null,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _iscemLokacijo = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -132,6 +164,13 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
                                 opis: 'Gostilna ${g.ime}',
                               ),
                             ),
+                          if (_jaz != null)
+                            Marker(
+                              point: _jaz!,
+                              width: 22,
+                              height: 22,
+                              child: const _MojaLega(),
+                            ),
                         ],
                       ),
                     ],
@@ -214,6 +253,17 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
                             icon: const Icon(Icons.remove),
                             onPressed: () => _povecaj(-1),
                           ),
+                          const SizedBox(width: 32, child: Divider(height: 1)),
+                          IconButton(
+                            tooltip: 'Moja lokacija',
+                            icon: _iscemLokacijo
+                                ? const SizedBox.square(
+                                    dimension: 20,
+                                    child: Vrtavka(),
+                                  )
+                                : const Icon(Icons.my_location),
+                            onPressed: _iscemLokacijo ? null : _pokaziMene,
+                          ),
                         ],
                       ),
                     ),
@@ -239,6 +289,25 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
             },
           );
         },
+      ),
+    );
+  }
+}
+
+/// Modra pika z belim robom: kje je ribič (lega se ne shranjuje).
+class _MojaLega extends StatelessWidget {
+  const _MojaLega();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Tvoja lokacija',
+      child: Container(
+        decoration: BoxDecoration(
+          color: Paleta.rekaModra,
+          shape: BoxShape.circle,
+          border: Border.all(color: Paleta.naBarvi, width: 3),
+        ),
       ),
     );
   }

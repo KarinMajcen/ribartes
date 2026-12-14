@@ -3,8 +3,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:ribartes/models/dovolilnica.dart';
+import 'package:ribartes/models/ulov.dart';
+import 'package:ribartes/screens/statistika_ulovov_screen.dart';
+import 'package:ribartes/screens/zgodovina_dovolilnic_screen.dart';
 import 'package:ribartes/tema/tema.dart';
 import 'package:ribartes/utils/slovenske_lokalizacije.dart';
+import 'package:ribartes/widgets/deljenje_ulova.dart';
 import 'package:ribartes/widgets/glava_domov.dart';
 import 'package:ribartes/widgets/skupno.dart';
 import 'package:ribartes/widgets/uvodni_zaslon.dart';
@@ -150,5 +155,104 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  group('Dodatki se izrišejo v svetli in temni temi', () {
+    final zdaj = DateTime.now();
+    final ulovi = [
+      for (var i = 0; i < 6; i++)
+        Ulov(
+          id: '$i',
+          uid: 'u',
+          vrstaId: 'v',
+          vrstaIme: i.isEven ? 'Lipan' : 'Potočna postrv',
+          revirIme: 'Sava Bohinjka',
+          dolzinaCm: 30.0 + i,
+          spuscena: i.isEven,
+          datum: DateTime(zdaj.year, zdaj.month, 1, 6 + i % 2),
+        ),
+    ];
+    final dovolilnice = [
+      for (var i = 0; i < 3; i++)
+        Dovolilnica(
+          id: 'd$i',
+          uid: 'u',
+          imeRibica: 'Janez',
+          revirId: 'r$i',
+          revirIme: 'Revir $i',
+          reka: 'Sava',
+          vrsta: VrstaDovolilnice.dnevna,
+          veljaOd: DateTime(zdaj.year - i, 5, 1),
+          veljaDo: DateTime(zdaj.year - i, 5, 2),
+          cena: 10.0 + i,
+          popust: i == 0 ? 2 : 0,
+        ),
+    ];
+
+    for (final svetlost in Brightness.values) {
+      Widget app(Widget domov) => MaterialApp(
+        theme: ribartesTema(svetlost),
+        localizationsDelegates: const [SlovenskeLokalizacije.delegat],
+        home: domov,
+      );
+
+      testWidgets('Statistika ulovov – ${svetlost.name}', (tester) async {
+        await tester.pumpWidget(
+          app(StatistikaUlovovScreen(tok: Stream.value(ulovi))),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Tvoj najboljši čas'), findsOneWidget);
+        expect(find.text('6.00 – 8.00'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('Zgodovina dovolilnic – ${svetlost.name}', (tester) async {
+        await tester.pumpWidget(
+          app(ZgodovinaDovolilnicScreen(tok: Stream.value(dovolilnice))),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Skupaj porabljeno'), findsOneWidget);
+        expect(find.text('Po letih'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('Kartica ulova za deljenje – ${svetlost.name}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          app(
+            Scaffold(
+              body: Center(
+                child: SizedBox(width: 360, child: KarticaUlova(ulovi.first)),
+              ),
+            ),
+          ),
+        );
+        expect(find.text('Lipan'), findsOneWidget);
+        expect(find.text('Vrnjena v reko'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('Prazni stanji', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ribartesTema(Brightness.light),
+          localizationsDelegates: const [SlovenskeLokalizacije.delegat],
+          home: StatistikaUlovovScreen(tok: Stream.value(const [])),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Še ni ulovov za statistiko'), findsOneWidget);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ribartesTema(Brightness.light),
+          localizationsDelegates: const [SlovenskeLokalizacije.delegat],
+          home: ZgodovinaDovolilnicScreen(tok: Stream.value(const [])),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Še nimaš kupljenih dovolilnic'), findsOneWidget);
+    });
   });
 }

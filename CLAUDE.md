@@ -11,13 +11,15 @@ tedenska lestvica, rezervacija priprave ulova v gostilni.
 - `docs/SPECIFIKACIJA.md` – funkcionalna specifikacija po predlogi predmeta (Markdown + Mermaid)
 - `docs/firestore.rules` – varnostna pravila Firestore (objavijo se ročno v konzoli)
 - `docs/img/` – posnetki zaslonov za specifikacijo
+- `test_pravil/` – samodejni testi varnostnih pravil na emulatorju Firestore (Node)
 
 Koda v `app/lib/`:
 - `screens/` – zasloni (UI)
 - `services/` – repozitoriji; edini kličejo Firebase / zunanje API-je
 - `models/` – podatkovni razredi in poslovna pravila (veljavnost, popust, stanja)
 - `widgets/` – skupni gradniki (`skupno.dart`, glava domačega zaslona, stric ribič, prazno stanje, vreme …)
-- `tema/tema.dart` – sistem oblikovanja "Bistra voda" (barve, pisave, razmiki)
+- `tema/tema.dart` – sistem oblikovanja "Bistra voda" (barve, pisave, razmiki);
+  pisavi Bricolage Grotesque in Figtree sta v `app/assets/pisave/` (brez google_fonts)
 - `data/` – testni podatki, koordinate in seznam fotografij revirjev (slike v `app/assets/revirji/`, z Wikimedia Commons; avtor in licenca se prikažeta v podrobnostih revirja)
 
 ## Zagon
@@ -29,6 +31,17 @@ flutter run
 ```
 Emulator: `flutter emulators --launch Pixel_8`.
 Pred zaključkom vsake spremembe zaženi `flutter analyze` v mapi `app` in popravi napake.
+
+Testi:
+- `cd app && flutter test` – modeli, opomniki, statistika, gradniki
+- `cd test_pravil && npm install && npm test` – pravila Firestore na emulatorju
+  (potrebuje Firebase CLI in Javo; bere `docs/firestore.rules`)
+
+Gradnja za objavo (manjši paketi, en APK na arhitekturo):
+```
+flutter build apk --release --split-per-abi   # arm64 ≈ 30 MB
+flutter build appbundle --release             # za Google Play
+```
 
 ## Pravila (obvezno upoštevaj)
 
@@ -57,6 +70,13 @@ Revirji, vrste rib in gostilne so v pravilih samo za branje.
 Fotografije ulovov so samo na napravi (ni Firebase Storage).
 
 Zunanji API-ji: Open-Meteo (vreme, brez ključa), OpenStreetMap (zemljevid, flutter_map).
+Firebase Crashlytics zbira sesutja samo v izdajni različici (`services/porocila_napak.dart`).
+
+Storitve naprave (vse v `services/`): `ObvestilaService` (lokalni opomniki,
+pas `Europe/Belgrade`, ker skrčena baza `timezone` nima povezave Europe/Ljubljana),
+`LokacijaService` (približna lokacija, se ne shrani), `DeljenjeService` (share_plus).
+Čuvaj ob izbiri revirja prenese njegove dovolilnice v shrambo Firestore,
+da lahko preverja tudi brez signala (`DovolilnicaService.prenesiZaRevir`).
 
 ## Testna računa
 

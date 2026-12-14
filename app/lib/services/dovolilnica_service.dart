@@ -17,6 +17,11 @@ class NakupNapaka implements Exception {
   String toString() => sporocilo;
 }
 
+/// Izid branja za čuvaja: [dovolilnica] je null, če ne obstaja;
+/// [izShrambe] pove, da strežnik ni bil dosegljiv in je podatek iz
+/// lokalne shrambe (prenesen ob izbiri revirja).
+typedef PreverjenaDovolilnica = ({Dovolilnica? dovolilnica, bool izShrambe});
+
 /// Repozitorij za dovolilnice.
 class DovolilnicaService {
   final _db = FirebaseFirestore.instance;
@@ -121,14 +126,49 @@ class DovolilnicaService {
     );
   }
 
-  /// US-11: čuvaj prebere dovolilnico. Bere vedno s strežnika (ne iz
-  /// predpomnilnika), da vidi trenutno stanje. Brez povezave vrže napako.
-  Future<Dovolilnica?> preberiZaPreverjanje(String id) async {
-    final doc = await _zbirka
-        .doc(id)
+  /// US-11: čuvaj prebere dovolilnico. Najprej s strežnika (trenutno
+  /// stanje); če ta ni dosegljiv, iz lokalne shrambe, kamor je
+  /// [prenesiZaRevir] vnaprej shranil dovolilnice revirja. Če je ni niti
+  /// tam, vrže napako (ni povezave).
+  Future<PreverjenaDovolilnica> preberiZaPreverjanje(String id) async {
+    try {
+      final doc = await _zbirka
+          .doc(id)
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 8));
+      return (
+        dovolilnica: doc.exists ? Dovolilnica.izFirestore(doc) : null,
+        izShrambe: false,
+      );
+    } on Object catch (napaka, sled) {
+      final brezPovezave =
+          napaka is TimeoutException ||
+          (napaka is FirebaseException && napaka.code == 'unavailable');
+      if (!brezPovezave) rethrow;
+      final DocumentSnapshot<Map<String, dynamic>> doc;
+      try {
+        doc = await _zbirka.doc(id).get(const GetOptions(source: Source.cache));
+      } on FirebaseException {
+        Error.throwWithStackTrace(
+          napaka,
+          sled,
+        ); // ni v shrambi: ostane "ni povezave"
+      }
+      // Neobstoja brez strežnika ne moremo potrditi.
+      if (!doc.exists) Error.throwWithStackTrace(napaka, sled);
+      return (dovolilnica: Dovolilnica.izFirestore(doc), izShrambe: true);
+    }
+  }
+
+  /// US-11 brez signala: prenese vse dovolilnice revirja v lokalno shrambo
+  /// Firestore, da jih čuvaj lahko preveri tudi ob vodi brez povezave.
+  /// Pravila dovolijo čuvaju poizvedbo po revirju. Vrne število dovolilnic.
+  Future<int> prenesiZaRevir(String revirId) async {
+    final snap = await _zbirka
+        .where('revirId', isEqualTo: revirId)
         .get(const GetOptions(source: Source.server))
-        .timeout(const Duration(seconds: 10));
-    return doc.exists ? Dovolilnica.izFirestore(doc) : null;
+        .timeout(const Duration(seconds: 15));
+    return snap.size;
   }
 
   /// Ena dovolilnica po ID-ju (za zaslon s QR kodo).

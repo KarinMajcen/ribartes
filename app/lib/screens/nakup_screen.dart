@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/dovolilnica.dart';
 import '../models/revir.dart';
 import '../services/dovolilnica_service.dart';
+import '../services/obvestila_service.dart';
 import '../tema/tema.dart';
 import '../utils/format.dart';
 import '../widgets/skupno.dart';
@@ -107,6 +110,9 @@ class _NakupScreenState extends State<NakupScreen> {
       navigator.push(
         MaterialPageRoute(builder: (_) => DovolilnicaQrScreen(id: id)),
       );
+      // US-14: po prvem nakupu (pravi trenutek) vprašamo za obvestila, da
+      // opomnik pred potekom sploh lahko deluje.
+      unawaited(ObvestilaService.instance.poNakupu());
     } on NakupNapaka catch (e) {
       if (mounted) setState(() => _napaka = e.sporocilo);
     } finally {

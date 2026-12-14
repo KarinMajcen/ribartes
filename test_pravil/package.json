@@ -1,0 +1,13 @@
+{
+  "name": "ribartes-test-pravil",
+  "private": true,
+  "type": "module",
+  "description": "Testi varnostnih pravil Firestore (docs/firestore.rules) na lokalnem emulatorju.",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-ribartes \"node --test\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.5.0"
+  }
+}
