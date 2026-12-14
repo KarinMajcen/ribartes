@@ -33,7 +33,7 @@ Emulator: `flutter emulators --launch Pixel_8`.
 Pred zaključkom vsake spremembe zaženi `flutter analyze` v mapi `app` in popravi napake.
 
 Testi:
-- `cd app && flutter test` – modeli, opomniki, statistika, gradniki
+- `cd app && flutter test` – modeli, opomniki, poraba dovolilnic, gradniki
 - `cd test_pravil && npm install && npm test` – pravila Firestore na emulatorju
   (potrebuje Firebase CLI in Javo; bere `docs/firestore.rules`)
 

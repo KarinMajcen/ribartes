@@ -1,5 +1,4 @@
 import 'dovolilnica.dart';
-import 'ulov.dart';
 
 /// Poraba za dovolilnice (US-15): skupni znesek, prihranek s točkami ter
 /// razčlenitev po letih in revirjih. Izračuna se na napravi iz seznama
@@ -45,90 +44,6 @@ class PorabaDovolilnic {
       prihranek: prihranek,
       poLetih: {for (final l in kljuciLet) l: leta[l]!},
       poRevirjih: poRevirjih,
-    );
-  }
-}
-
-/// Statistika ulovov (US-16): ulovi po mesecih in urah dneva, najboljši
-/// čas za ribolov iz lastnih ulovov, povprečna dolžina in najpogostejše vrste.
-class StatistikaUlovov {
-  /// Zadnjih 12 mesecev (najstarejši prvi): (prvi dan meseca, število ulovov).
-  final List<(DateTime mesec, int stevilo)> poMesecih;
-
-  /// Število ulovov po urah dneva (indeks 0–23).
-  final List<int> poUrah;
-
-  /// Začetna ura dvournega okna z največ ulovi (npr. 6 = 6.00–8.00);
-  /// null, če ulovov ni.
-  final int? najboljsaUra;
-
-  final double povprecnaDolzina;
-
-  /// Delež rib, vrnjenih v reko (0–1).
-  final double delezSpuscenih;
-
-  /// Največ tri najpogostejše vrste: (ime, število).
-  final List<(String vrsta, int stevilo)> najpogostejseVrste;
-
-  const StatistikaUlovov._({
-    required this.poMesecih,
-    required this.poUrah,
-    required this.najboljsaUra,
-    required this.povprecnaDolzina,
-    required this.delezSpuscenih,
-    required this.najpogostejseVrste,
-  });
-
-  factory StatistikaUlovov.izracunaj(List<Ulov> ulovi, {DateTime? zdaj}) {
-    final z = zdaj ?? DateTime.now();
-
-    // Zadnjih 12 mesecev, vključno s tekočim.
-    final meseci = [
-      for (var i = 11; i >= 0; i--) DateTime(z.year, z.month - i),
-    ];
-    final steviloPoMesecu = {for (final m in meseci) m: 0};
-    final poUrah = List.filled(24, 0);
-    final vrste = <String, int>{};
-    var dolzine = 0.0;
-    var spuscenih = 0;
-
-    for (final u in ulovi) {
-      final m = DateTime(u.datum.year, u.datum.month);
-      if (steviloPoMesecu.containsKey(m)) {
-        steviloPoMesecu[m] = steviloPoMesecu[m]! + 1;
-      }
-      poUrah[u.datum.hour]++;
-      vrste.update(u.vrstaIme, (n) => n + 1, ifAbsent: () => 1);
-      dolzine += u.dolzinaCm;
-      if (u.spuscena) spuscenih++;
-    }
-
-    // Dvourno okno (tudi čez polnoč, npr. 23–01) z največ ulovi.
-    int? najboljsa;
-    var najvec = 0;
-    for (var h = 0; h < 24; h++) {
-      final vOknu = poUrah[h] + poUrah[(h + 1) % 24];
-      if (vOknu > najvec) {
-        najvec = vOknu;
-        najboljsa = h;
-      }
-    }
-
-    final razvrscene = vrste.entries.toList()
-      ..sort((a, b) {
-        final po = b.value.compareTo(a.value);
-        return po != 0 ? po : a.key.compareTo(b.key);
-      });
-
-    return StatistikaUlovov._(
-      poMesecih: [for (final m in meseci) (m, steviloPoMesecu[m]!)],
-      poUrah: poUrah,
-      najboljsaUra: najboljsa,
-      povprecnaDolzina: ulovi.isEmpty ? 0 : dolzine / ulovi.length,
-      delezSpuscenih: ulovi.isEmpty ? 0 : spuscenih / ulovi.length,
-      najpogostejseVrste: [
-        for (final e in razvrscene.take(3)) (e.key, e.value),
-      ],
     );
   }
 }

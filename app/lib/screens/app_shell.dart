@@ -72,23 +72,19 @@ class _AppShellState extends State<AppShell> {
     super.dispose();
   }
 
-  /// Dotik opomnika: dovolilnica odpre svojo QR kodo, zlata ura domači zaslon.
+  /// Dotik opomnika odpre dovolilnico s QR kodo.
   void _obDotikuObvestila() {
     final vsebina = _obvestila.odpri.value;
     if (vsebina == null || !mounted) return;
     _obvestila.odpri.value = null;
-    if (vsebina.startsWith('dovolilnica:')) {
-      _pojdiNa(Zavihek.dovolilnice);
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => DovolilnicaQrScreen(
-            id: vsebina.substring('dovolilnica:'.length),
-          ),
-        ),
-      );
-    } else {
-      _pojdiNa(Zavihek.domov);
-    }
+    if (!vsebina.startsWith('dovolilnica:')) return;
+    _pojdiNa(Zavihek.dovolilnice);
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            DovolilnicaQrScreen(id: vsebina.substring('dovolilnica:'.length)),
+      ),
+    );
   }
 
   void _obZahtevi() {

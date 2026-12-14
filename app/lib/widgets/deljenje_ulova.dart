@@ -9,7 +9,7 @@ import '../services/deljenje_service.dart';
 import '../tema/tema.dart';
 import '../utils/format.dart';
 
-/// Predogled kartice ulova z gumbom »Deli« (US-18). Ribič vidi natanko
+/// Predogled kartice ulova z gumbom »Deli« (US-17). Ribič vidi natanko
 /// sliko, ki jo bo delil.
 Future<void> pokaziDeljenjeUlova(BuildContext context, Ulov ulov) {
   return showModalBottomSheet<void>(

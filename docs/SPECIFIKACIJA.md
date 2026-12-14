@@ -34,9 +34,9 @@ Rekreativni ribič mora danes ribolovno dovolilnico kupiti pri ribiški družini
 - vpis ulova (vrsta, revir, dolžina, teža, fotografija), tudi brez povezave, in ribji album, v katerem se kartica vrste odklene ob prvem ulovu,
 - zbiranje točk za ribe, vrnjene v reko, in njihovo unovčenje kot popust pri dovolilnici,
 - preverjanje veljavnosti dovolilnice s skeniranjem QR kode (vloga čuvaj), tudi brez signala za dovolilnice revirja, ki jih je čuvaj prej shranil,
-- opomnike na napravi pred potekom dovolilnice in pred zlato uro,
-- zgodovino nakupov dovolilnic s skupno porabo in statistiko lastnih ulovov (najboljši čas za ribolov),
-- razvrstitev revirjev po oddaljenosti od ribiča in prikaz lastne lege na zemljevidu,
+- opomnik na napravi pred potekom dovolilnice,
+- zgodovino nakupov dovolilnic s skupno porabo,
+- prikaz lastne lege na zemljevidu revirjev,
 - deljenje kartice ulova kot slike v drugih aplikacijah.
 
 **Izven obsega** (v tej različici aplikacija tega ne dela):
@@ -392,7 +392,7 @@ Scenario: ura v preteklosti
 
 ### US-14: Opomniki
 
-**Kot** ribič **želim** dobiti obvestilo, preden mi poteče dovolilnica in preden se začne zlata ura, **da** me čuvaj ne preseneti in da ne zamudim najboljšega prijema.
+**Kot** ribič **želim** dobiti obvestilo, preden mi poteče dovolilnica, **da** me čuvaj ne preseneti z neveljavno dovolilnico.
 
 **Prioriteta:** Could
 
@@ -404,18 +404,13 @@ Scenario: opomnik pred potekom
   Then telefon prikaže obvestilo »Dovolilnica poteče čez 1 uro«
   And dotik obvestila odpre to dovolilnico s QR kodo
 
-Scenario: opomnik pred zlato uro
-  Given ribič je v profilu vklopil »Zlata ura«
-  When je 15 minut do začetka večerne zlate ure
-  Then telefon prikaže obvestilo »Večerna zlata ura čez 15 minut«
-
 Scenario: odjava
   Given ribič ima načrtovane opomnike
   When se odjavi
   Then vsi opomniki na napravi se prekličejo
 ```
 
-Dovoljenje za obvestila aplikacija zahteva šele po prvem nakupu dovolilnice ali ob vklopu stikala, ne ob zagonu. Opomniki so načrtovani na napravi (brez strežnika), zato se ob vsaki spremembi dovolilnic načrt obnovi.
+Dovoljenje za obvestila aplikacija zahteva šele po prvem nakupu dovolilnice ali ob vklopu stikala v profilu, ne ob zagonu. Opomniki so načrtovani na napravi (brez strežnika), zato se ob vsaki spremembi dovolilnic načrt obnovi.
 
 ### US-15: Zgodovina dovolilnic
 
@@ -436,53 +431,26 @@ Scenario: brez nakupov
   Then izpiše se »Še nimaš kupljenih dovolilnic«
 ```
 
-### US-16: Statistika ulovov
+### US-16: Moja lokacija na zemljevidu
 
-**Kot** ribič **želim** videti, ob katerih urah in v katerih mesecih največ ujamem, **da** vem, kdaj se mi najbolj splača iti k vodi.
-
-**Prioriteta:** Could
-
-```gherkin
-Scenario: najboljši čas
-  Given ribič je vpisal 5 ulovov med 6.00 in 8.00 in 2 ulova ob 19.00
-  When v profilu odpre »Statistika ulovov«
-  Then prikaže se »Tvoj najboljši čas 6.00 – 8.00«
-  And prikaže se graf ulovov po mesecih za zadnjih 12 mesecev in po urah dneva
-
-Scenario: brez ulovov
-  Given ribič še nima vpisanega ulova
-  When odpre »Statistika ulovov«
-  Then izpiše se »Še ni ulovov za statistiko«
-```
-
-Najboljši čas je dvourno okno z največ ulovi (lahko tudi čez polnoč, npr. 23.00 – 1.00).
-
-### US-17: Revirji v bližini
-
-**Kot** ribič **želim** videti najbližje revirje, **da** hitro najdem, kje lahko ribarim tam, kjer sem.
+**Kot** ribič **želim** na zemljevidu videti, kje sem, **da** hitro najdem revirje okrog sebe.
 
 **Prioriteta:** Could
 
 ```gherkin
-Scenario: razvrstitev po razdalji
-  Given ribič je v Ljubljani
-  When na zaslonu »Revirji« vklopi »Blizu mene« in dovoli dostop do lokacije
-  Then revirji so razvrščeni od najbližjega do najbolj oddaljenega
-  And na vsaki kartici piše zračna razdalja, npr. »23 km«
+Scenario: moja lega na zemljevidu
+  Given ribič je na zaslonu »Zemljevid«
+  When tapne »Moja lokacija« in dovoli dostop do lokacije
+  Then zemljevid se premakne na ribičevo lego in jo označi z modro piko
 
 Scenario: lokacija zavrnjena
   Given ribič je dostop do lokacije trajno zavrnil
-  When vklopi »Blizu mene«
-  Then izpiše se sporočilo z gumbom »Nastavitve«
-  And seznam ostane razvrščen po imenu
-
-Scenario: moja lega na zemljevidu
-  Given ribič je na zaslonu »Zemljevid«
   When tapne »Moja lokacija«
-  Then zemljevid se premakne na ribičevo lego in jo označi z modro piko
+  Then izpiše se sporočilo z gumbom »Nastavitve«
+  And zemljevid ostane, kjer je bil
 ```
 
-### US-18: Deljenje ulova
+### US-17: Deljenje ulova
 
 **Kot** ribič **želim** svoj ulov deliti kot lepo sliko, **da** se lahko pohvalim prijateljem.
 
@@ -542,11 +510,11 @@ Meritve zmogljivosti so izvedene na emulatorju Pixel 8 (Android, razvojna razli�
 | Fotografija ulova | Dokaz o ulovu, prikaz v seznamu. | Ob tapu »Fotografiraj« ali »Iz galerije«. | Samo na napravi, v zasebni mapi aplikacije. |
 | Dovoljenje CAMERA | Fotografiranje ulova (US-07), skeniranje QR kode (US-11). | Šele ob tapu »Fotografiraj« oziroma ob odprtju skenerja, ne ob zagonu. | – |
 | Dostop do galerije | Izbira obstoječe fotografije. | Ob tapu »Iz galerije« (sistemski izbirnik fotografij, brez posebnega dovoljenja). | – |
-| Približna lokacija (ACCESS_COARSE_LOCATION) | Razvrstitev revirjev po razdalji in lega na zemljevidu (US-17). | Šele ob vklopu »Blizu mene« oziroma tapu »Moja lokacija«. | Nikjer: uporabi se le na napravi in se ne shrani ali pošlje. |
-| Obvestila (POST_NOTIFICATIONS) | Opomniki pred potekom dovolilnice in zlato uro (US-14). | Po prvem nakupu dovolilnice ali ob vklopu opomnika v profilu. | Nastavitvi opomnikov sta samo na napravi. |
+| Približna lokacija (ACCESS_COARSE_LOCATION) | Lega ribiča na zemljevidu (US-16). | Šele ob tapu »Moja lokacija« na zemljevidu. | Nikjer: uporabi se le na napravi in se ne shrani ali pošlje. |
+| Obvestila (POST_NOTIFICATIONS) | Opomnik pred potekom dovolilnice (US-14). | Po prvem nakupu dovolilnice ali ob vklopu opomnika v profilu. | Nastavitev opomnika je samo na napravi. |
 | Poročila o sesutjih | Odpravljanje napak (NFR-14). | Samodejno v izdajni različici. | Firebase Crashlytics (sklad klicev, model naprave, različica sistema; brez imena, e-pošte in lokacije). |
 
-Lokacija je samo približna in se ne shrani. Če ribič dovoljenje za kamero zavrne, lahko ulov shrani brez fotografije (US-07); če zavrne lokacijo ali obvestila, aplikacija deluje naprej brez razvrstitve po razdalji oziroma brez opomnikov.
+Lokacija je samo približna in se ne shrani. Če ribič dovoljenje za kamero zavrne, lahko ulov shrani brez fotografije (US-07); če zavrne lokacijo ali obvestila, aplikacija deluje naprej brez prikaza lege na zemljevidu oziroma brez opomnikov.
 
 ---
 
@@ -571,7 +539,6 @@ flowchart LR
     U -->|Shrani| A
     A -->|tap na ulov| DL[Predogled deljenja]
     D -->|Profil| PR[Profil]
-    PR -->|Statistika ulovov| ST[Statistika ulovov]
     PR -->|Zgodovina dovolilnic| ZG[Zgodovina dovolilnic]
     ZG -->|tap na nakup| QR
 ```
@@ -691,7 +658,7 @@ flowchart LR
     R --> F[(Lokalne datoteke<br/>path_provider)]
 ```
 
-Uporabljene knjižnice: `firebase_core`, `firebase_auth`, `cloud_firestore`, `firebase_crashlytics`, `qr_flutter` (izris QR kode), `mobile_scanner` (skener, US-11), `image_picker` (kamera, galerija), `path_provider` (lokalna mapa), `intl` (oblikovanje cen), `flutter_local_notifications` in `timezone` (opomniki, US-14), `shared_preferences` (nastavitve opomnikov), `geolocator` (lokacija, US-17), `share_plus` (deljenje, US-18), `flutter_map` (zemljevid).
+Uporabljene knjižnice: `firebase_core`, `firebase_auth`, `cloud_firestore`, `firebase_crashlytics`, `qr_flutter` (izris QR kode), `mobile_scanner` (skener, US-11), `image_picker` (kamera, galerija), `path_provider` (lokalna mapa), `intl` (oblikovanje cen), `flutter_local_notifications` in `timezone` (opomniki, US-14), `shared_preferences` (nastavitve opomnikov), `geolocator` (lokacija, US-16), `share_plus` (deljenje, US-17), `flutter_map` (zemljevid).
 
 ---
 
@@ -896,10 +863,10 @@ FirebaseAuth.instance.createUserWithEmailAndPassword(
 | Sistemski izbirnik fotografij (`image_picker`) | brez (Android Photo Picker) | Izbira fotografije iz galerije (US-07). |
 | Datotečni sistem (`path_provider`) | brez (zasebna mapa aplikacije) | Shranjevanje fotografij ulova. |
 | Kamera (`mobile_scanner`) | CAMERA | Skeniranje QR kode dovolilnice (US-11). |
-| Lokacija (`geolocator`) | ACCESS_COARSE_LOCATION | Revirji v bližini in lega na zemljevidu (US-17). |
-| Lokalna obvestila (`flutter_local_notifications`) | POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED | Opomniki (US-14); po ponovnem zagonu telefona se obnovijo. |
-| Sistemski meni za deljenje (`share_plus`) | brez | Deljenje kartice ulova kot slike (US-18). |
-| Nastavitve na napravi (`shared_preferences`) | brez | Vklop opomnikov (US-14). |
+| Lokacija (`geolocator`) | ACCESS_COARSE_LOCATION | Lega ribiča na zemljevidu (US-16). |
+| Lokalna obvestila (`flutter_local_notifications`) | POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED | Opomnik pred potekom dovolilnice (US-14); po ponovnem zagonu telefona se obnovi. |
+| Sistemski meni za deljenje (`share_plus`) | brez | Deljenje kartice ulova kot slike (US-17). |
+| Nastavitve na napravi (`shared_preferences`) | brez | Vklop opomnika (US-14). |
 
 ### Firebase Crashlytics
 
@@ -1046,9 +1013,8 @@ stateDiagram-v2
 | US-13 Rezervacija v gostilni | Could | Gostilne | ročni test po scenarijih, testi pravil | narejeno |
 | US-14 Opomniki | Could | Profil (Opomniki) | testi enot (`dodatki_test.dart`), ročni test | narejeno |
 | US-15 Zgodovina dovolilnic | Could | Zgodovina dovolilnic | testi enot in gradnikov | narejeno |
-| US-16 Statistika ulovov | Could | Statistika ulovov | testi enot in gradnikov | narejeno |
-| US-17 Revirji v bližini | Could | Revirji, Zemljevid | testi enot (razdalja), ročni test | narejeno |
-| US-18 Deljenje ulova | Could | Ribji album (Moji ulovi) | test gradnika, ročni test | narejeno |
+| US-16 Moja lokacija na zemljevidu | Could | Zemljevid | ročni test | narejeno |
+| US-17 Deljenje ulova | Could | Ribji album (Moji ulovi) | test gradnika, ročni test | narejeno |
 
 ---
 
@@ -1058,4 +1024,4 @@ stateDiagram-v2
 |---|---|---|
 | 0.1 | 24. 11. 2026 | Prva različica: uvod, uporabniške zgodbe, sledljivost |
 | 0.2 | 25. 11. 2026 | Nefunkcionalne zahteve, osebni podatki in dovoljenja, vmesnik, arhitektura, podatkovni model, zunanji vmesniki, dinamika in algoritmi; posodobljena sledljivost (US-01–US-09) |
-| 0.3 | 14. 12. 2026 | Nove zgodbe US-14–US-18 (opomniki, zgodovina dovolilnic, statistika ulovov, revirji v bližini, deljenje ulova); US-11 preverjanje brez signala; NFR-14 (Crashlytics), NFR-15 (velikost paketa); NFR-07 s samodejnimi testi pravil; lokacija, obvestila in poročila o sesutjih v 3.1; sledljivost US-10–US-18 |
+| 0.3 | 14. 12. 2026 | Nove zgodbe US-14–US-17 (opomnik pred potekom dovolilnice, zgodovina dovolilnic, moja lokacija na zemljevidu, deljenje ulova); US-11 preverjanje brez signala; NFR-14 (Crashlytics), NFR-15 (velikost paketa); NFR-07 s samodejnimi testi pravil; lokacija, obvestila in poročila o sesutjih v 3.1; sledljivost US-10–US-17 |

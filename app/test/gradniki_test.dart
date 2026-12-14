@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:ribartes/models/dovolilnica.dart';
 import 'package:ribartes/models/ulov.dart';
-import 'package:ribartes/screens/statistika_ulovov_screen.dart';
 import 'package:ribartes/screens/zgodovina_dovolilnic_screen.dart';
 import 'package:ribartes/tema/tema.dart';
 import 'package:ribartes/utils/slovenske_lokalizacije.dart';
@@ -196,16 +195,6 @@ void main() {
         home: domov,
       );
 
-      testWidgets('Statistika ulovov – ${svetlost.name}', (tester) async {
-        await tester.pumpWidget(
-          app(StatistikaUlovovScreen(tok: Stream.value(ulovi))),
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('Tvoj najboljši čas'), findsOneWidget);
-        expect(find.text('6.00 – 8.00'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      });
-
       testWidgets('Zgodovina dovolilnic – ${svetlost.name}', (tester) async {
         await tester.pumpWidget(
           app(ZgodovinaDovolilnicScreen(tok: Stream.value(dovolilnice))),
@@ -234,16 +223,7 @@ void main() {
       });
     }
 
-    testWidgets('Prazni stanji', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: ribartesTema(Brightness.light),
-          localizationsDelegates: const [SlovenskeLokalizacije.delegat],
-          home: StatistikaUlovovScreen(tok: Stream.value(const [])),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Še ni ulovov za statistiko'), findsOneWidget);
+    testWidgets('Prazno stanje zgodovine', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: ribartesTema(Brightness.light),

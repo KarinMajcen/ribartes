@@ -11,10 +11,3 @@ String formatDatum(DateTime d) => '${d.day}. ${d.month}. ${d.year}';
 /// DateTime(…, 13, 0) → "13:00"
 String formatUra(DateTime d) =>
     '${d.hour}:${d.minute.toString().padLeft(2, '0')}';
-
-/// 0.4 → "400 m", 12.34 → "12 km", 3.26 → "3,3 km"
-String formatRazdalja(double km) {
-  if (km < 1) return '${(km * 1000 / 50).round() * 50} m';
-  if (km < 10) return '${km.toStringAsFixed(1).replaceAll('.', ',')} km';
-  return '${km.round()} km';
-}
