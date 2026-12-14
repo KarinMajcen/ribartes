@@ -6,17 +6,19 @@ import '../models/luna.dart';
 import '../models/sonce.dart';
 import '../tema/tema.dart';
 import '../utils/format.dart';
+import 'skupno.dart';
 import 'vreme_kartica.dart';
 
 /// Hitri pogled dneva – vsebina stranskega predala na domačem zaslonu
 /// (od zgoraj navzdol):
-///   1. datum in ura,
-///   2. pot sonca ([lok], lok z zlatima urama in odštevanjem),
-///   3. vreme in ribolovna napoved (Ljubljana),
-///   4. časovnica dneva – vzhod, zlati uri, poldne, zahod; pri vsakem,
+///   1. naslov, datum in ura,
+///   2. najboljši čas za ribolov – naslednja (ali trenutna) zlata ura,
+///   3. pot sonca ([lok], lok z zlatima urama in odštevanjem),
+///   4. vreme in ribolovna napoved (Ljubljana),
+///   5. časovnica dneva – vzhod, zlati uri, poldne, zahod; pri vsakem,
 ///      ali je že minil, traja ali čez koliko bo,
-///   5. dolžina dneva in lunina mena,
-///   6. sonce jutri.
+///   6. dolžina dneva in lunina mena,
+///   7. sonce jutri.
 /// Po zahodu kaže jutrišnji dan (enako kot pot sonca na kartici).
 class DanObVodi extends StatefulWidget {
   /// Pot sonca za trenutni čas (osveži se vsako minuto).
@@ -72,126 +74,180 @@ class _DanObVodiState extends State<DanObVodi> {
     final luna = LuninaMena.za(zdaj);
 
     final datum = MaterialLocalizations.of(context).formatFullDate(zdaj);
+    final glavna = Theme.of(context).colorScheme.primary;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        Razmik.xl,
-        Razmik.xl,
-        Razmik.xl,
+      padding: EdgeInsets.fromLTRB(
+        Razmik.l,
+        MediaQuery.paddingOf(context).top + Razmik.l,
+        Razmik.l,
         Razmik.xxl,
       ),
       children: [
-        // --- Datum in ura ---
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Column(
+            // --- Naslov, datum in ura ---
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Razmik.xs),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Dan ob vodi',
-                    style: besedilo.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Dan ob vodi',
+                          style: besedilo.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          datum,
+                          style: besedilo.bodyMedium?.copyWith(
+                            color: rb.nevtralno,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  Text(
-                    datum,
-                    style: besedilo.bodyMedium?.copyWith(color: rb.nevtralno),
+                  Semantics(
+                    label: 'Ura ${formatUra(zdaj)}',
+                    excludeSemantics: true,
+                    child: Text(
+                      formatUra(zdaj),
+                      style: besedilo.headlineMedium?.copyWith(
+                        color: glavna,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
-            Semantics(
-              label: 'Ura ${formatUra(zdaj)}',
-              excludeSemantics: true,
-              child: Text(
-                formatUra(zdaj),
-                style: besedilo.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: Theme.of(context).colorScheme.primary,
+
+            // --- Najboljši čas za ribolov (najprej odgovor na "kdaj") ---
+            if (sonce != null) ...[
+              const SizedBox(height: Razmik.l),
+              _NajboljsiCas(sonce: sonce, zdaj: zdaj),
+            ],
+
+            // --- Pot sonca ---
+            if (widget.lok != null) ...[
+              const SizedBox(height: Razmik.m),
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Razmik.s,
+                    Razmik.xs,
+                    Razmik.s,
+                    Razmik.s,
+                  ),
+                  child: widget.lok!(zdaj),
                 ),
               ),
-            ),
+            ],
+
+            // --- Vreme in ribolovna napoved ---
+            if (widget.vreme) ...[
+              const SizedBox(height: Razmik.m),
+              const Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: EdgeInsets.all(Razmik.l),
+                  child: VremeKartica(
+                    lat: _sirinaLj,
+                    lng: _dolzinaLj,
+                    kompaktna: true,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
 
-        // --- Pot sonca ---
-        if (widget.lok != null) ...[
-          const SizedBox(height: Razmik.l),
-          widget.lok!(zdaj),
-        ],
-
-        // --- Vreme in ribolovna napoved ---
-        if (widget.vreme) ...[
-          const SizedBox(height: Razmik.l),
-          const VremeKartica(lat: _sirinaLj, lng: _dolzinaLj, kompaktna: true),
-        ],
-
-        // --- Časovnica ---
-        const SizedBox(height: Razmik.xl),
-        Text(
-          poZahodu ? 'Jutri' : 'Danes',
-          style: besedilo.labelLarge?.copyWith(color: rb.nevtralno),
-        ),
-        const SizedBox(height: Razmik.s),
-        if (sonce == null)
-          const Text('Za ta dan časov sonca ni mogoče izračunati.')
-        else
-          ..._dogodki(sonce).indexed.map(
-            (e) => _VrsticaCasovnice(
-              dogodek: e.$2,
-              zdaj: zdaj,
-              prva: e.$1 == 0,
-              zadnja: e.$1 == 4,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // --- Časovnica ---
+            const SizedBox(height: Razmik.xl),
+            NaslovOdseka(poZahodu ? 'Jutri ob vodi' : 'Danes ob vodi'),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Razmik.m,
+                  Razmik.s,
+                  Razmik.l,
+                  Razmik.s,
+                ),
+                child: sonce == null
+                    ? const Text('Za ta dan časov sonca ni mogoče izračunati.')
+                    : Column(
+                        children: [
+                          for (final (i, d) in _dogodki(sonce).indexed)
+                            _VrsticaCasovnice(
+                              dogodek: d,
+                              zdaj: zdaj,
+                              prva: i == 0,
+                              zadnja: i == 4,
+                            ),
+                        ],
+                      ),
+              ),
             ),
-          ),
 
-        // --- Dolžina dneva in luna ---
-        const SizedBox(height: Razmik.l),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _Ploscica(
-                  ikona: Icons.wb_twilight,
-                  naslov: 'Dolžina dneva',
-                  vrednost: sonce == null ? '–' : _trajanje(_dolzina(sonce)),
-                  opis: _primerjava(sonce, vceraj),
-                ),
+            // --- Dolžina dneva in luna ---
+            const SizedBox(height: Razmik.m),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _Ploscica(
+                      ikona: Icons.wb_twilight,
+                      naslov: 'Dolžina dneva',
+                      vrednost: sonce == null
+                          ? '–'
+                          : _trajanje(_dolzina(sonce)),
+                      opis: _primerjava(sonce, vceraj),
+                    ),
+                  ),
+                  const SizedBox(width: Razmik.m),
+                  Expanded(
+                    child: _Ploscica(
+                      ikona: Icons.nightlight_round,
+                      naslov: 'Luna',
+                      vrednost: _veliko(luna.ime),
+                      opis: '${(luna.osvetljenost * 100).round()} % osvetljena',
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: Razmik.m),
-              Expanded(
-                child: _Ploscica(
-                  ikona: Icons.nightlight_round,
-                  naslov: 'Luna',
-                  vrednost: _veliko(luna.ime),
-                  opis: '${(luna.osvetljenost * 100).round()} % osvetljena',
-                ),
+            ),
+
+            // --- Naslednji dan ---
+            if (naslednji != null) ...[
+              const SizedBox(height: Razmik.l),
+              Row(
+                children: [
+                  Icon(Icons.event_outlined, size: 18, color: rb.nevtralno),
+                  const SizedBox(width: Razmik.s),
+                  Expanded(
+                    child: Text(
+                      '${poZahodu ? 'Pojutrišnjem' : 'Jutri'}: '
+                      'vzhod ${formatUra(naslednji.vzhod)}, '
+                      'zahod ${formatUra(naslednji.zahod)}',
+                      style: besedilo.bodyMedium?.copyWith(color: rb.nevtralno),
+                    ),
+                  ),
+                ],
               ),
             ],
-          ),
+          ],
         ),
-
-        // --- Naslednji dan ---
-        if (naslednji != null) ...[
-          const SizedBox(height: Razmik.l),
-          Row(
-            children: [
-              Icon(Icons.event_outlined, size: 18, color: rb.nevtralno),
-              const SizedBox(width: Razmik.s),
-              Expanded(
-                child: Text(
-                  '${poZahodu ? 'Pojutrišnjem' : 'Jutri'}: '
-                  'vzhod ${formatUra(naslednji.vzhod)}, '
-                  'zahod ${formatUra(naslednji.zahod)}',
-                  style: besedilo.bodyMedium?.copyWith(color: rb.nevtralno),
-                ),
-              ),
-            ],
-          ),
-        ],
       ],
     );
   }
@@ -222,13 +278,13 @@ class _DanObVodiState extends State<DanObVodi> {
 
   static Duration _dolzina(SoncniCas s) => s.zahod.difference(s.vzhod);
 
-  /// "+1 min glede na včeraj", "−2 min glede na včeraj" ali "enako kot včeraj".
+  /// "+1 min od včeraj", "−2 min od včeraj" ali "enako kot včeraj".
   static String? _primerjava(SoncniCas? danes, SoncniCas? vceraj) {
     if (danes == null || vceraj == null) return null;
     final razlika = ((_dolzina(danes) - _dolzina(vceraj)).inSeconds / 60)
         .round();
     if (razlika == 0) return 'enako kot včeraj';
-    return '${razlika > 0 ? '+' : '−'}${razlika.abs()} min glede na včeraj';
+    return '${razlika > 0 ? '+' : '−'}${razlika.abs()} min od včeraj';
   }
 
   static String _veliko(String s) => s[0].toUpperCase() + s.substring(1);
@@ -408,9 +464,10 @@ class _Ploscica extends StatelessWidget {
     final besedilo = Theme.of(context).textTheme;
     final rb = context.ribartes;
     return Container(
-      padding: const EdgeInsets.all(Razmik.m),
+      padding: const EdgeInsets.all(Razmik.l),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Zaobljenost.majhna),
+        color: Theme.of(context).cardTheme.color ?? Paleta.kamen,
+        borderRadius: BorderRadius.circular(Zaobljenost.kartica),
         border: Border.all(color: rb.rob),
       ),
       child: Column(
@@ -445,6 +502,95 @@ class _Ploscica extends StatelessWidget {
               style: besedilo.bodySmall?.copyWith(color: rb.nevtralno),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Poudarjena kartica "Najboljši čas za ribolov": naslednja zlata ura
+/// prikazanega dne (ali trenutna, če že traja). Jantarna, ker je zlata ura.
+class _NajboljsiCas extends StatelessWidget {
+  final SoncniCas sonce;
+  final DateTime zdaj;
+
+  const _NajboljsiCas({required this.sonce, required this.zdaj});
+
+  @override
+  Widget build(BuildContext context) {
+    final besedilo = Theme.of(context).textTheme;
+    final rb = context.ribartes;
+
+    // Prva zlata ura, ki še ni minila.
+    final ure = [
+      ('jutranja zlata ura', sonce.vzhod, sonce.konecJutranjeZlateUre),
+      ('večerna zlata ura', sonce.zacetekVecerneZlateUre, sonce.zahod),
+    ];
+    final izbrana = ure.where((u) => zdaj.isBefore(u.$3)).firstOrNull;
+    if (izbrana == null) return const SizedBox.shrink();
+    final (ime, od, ob) = izbrana;
+    final traja = !zdaj.isBefore(od);
+    final jutri = od.day != zdaj.day;
+
+    final naslov = traja ? 'Zlata ura je zdaj!' : 'Najboljši čas za ribolov';
+    final opis = traja
+        ? 'še ${_trajanje(ob.difference(zdaj))} – hitro k vodi'
+        : '${jutri ? 'jutri, ' : ''}$ime · čez ${_trajanje(od.difference(zdaj))}';
+
+    return Semantics(
+      label: '$naslov: ${formatUra(od)} do ${formatUra(ob)}, $opis',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.all(Razmik.l),
+        decoration: BoxDecoration(
+          color: rb.nagradaOzadje,
+          borderRadius: BorderRadius.circular(Zaobljenost.kartica),
+          border: Border.all(color: rb.nagrada.withValues(alpha: 0.5)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: rb.nagrada,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.phishing,
+                color: Paleta.naBarvi,
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: Razmik.m),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    naslov,
+                    style: besedilo.labelMedium?.copyWith(
+                      color: rb.nagradaBesedilo,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    '${formatUra(od)} – ${formatUra(ob)}',
+                    style: besedilo.titleLarge?.copyWith(
+                      color: rb.nagradaBesedilo,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    opis,
+                    style: besedilo.bodySmall?.copyWith(
+                      color: rb.nagradaBesedilo,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

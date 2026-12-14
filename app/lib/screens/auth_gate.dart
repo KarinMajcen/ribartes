@@ -6,8 +6,9 @@ import '../widgets/uvodni_zaslon.dart';
 import 'app_shell.dart';
 import 'login_screen.dart';
 
-/// "Vratar": ob zagonu pokaže uvodni zaslon, nato posluša stanje prijave
-/// in prikaže pravi zaslon. Ker Firebase prijavo zapomni, je ribič ob
+/// "Vratar": ob zagonu za kratek čas pokaže uvodni zaslon (ime in slogan),
+/// nato posluša stanje prijave in prikaže pravi zaslon – neprijavljenega
+/// uporabnika prijavo, prijavljenega aplikacijo. Ker Firebase prijavo zapomni, je ribič ob
 /// ponovnem zagonu takoj v aplikaciji (US-02, scenarij "ostane prijavljen").
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
@@ -19,10 +20,13 @@ class AuthGate extends StatefulWidget {
 class _AuthGateState extends State<AuthGate> {
   bool _uvodKoncan = false;
 
+  /// Uvod brez animacije: le toliko časa, da se ime in slogan prebereta.
+  static const _trajanjeUvoda = Duration(milliseconds: 1200);
+
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 2300), () {
+    Future.delayed(_trajanjeUvoda, () {
       if (mounted) setState(() => _uvodKoncan = true);
     });
   }

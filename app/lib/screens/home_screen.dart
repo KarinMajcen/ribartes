@@ -163,7 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                         // --- Danes ob vodi ---
                         NaslovOdseka(
-                          'Danes ob vodi',
+                          'Dovolilnice',
                           akcija: 'Vse dovolilnice',
                           onAkcija: () => _zavihek(Zavihek.dovolilnice),
                         ),
