@@ -8,45 +8,27 @@ import '../tema/tema.dart';
 import '../utils/format.dart';
 import 'vreme_kartica.dart';
 
-/// Odpre hitri pogled dneva – spodnji list, ki se odpre s potegom ali
-/// dotikom poti sonca na domačem zaslonu.
-///
-/// [cas] in [vreme] sta samo za teste in predogled.
-Future<void> pokaziDanObVodi(
-  BuildContext context, {
-  DateTime? cas,
-  bool vreme = true,
-}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    useSafeArea: true,
-    builder: (_) => DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.68,
-      minChildSize: 0.4,
-      maxChildSize: 0.95,
-      builder: (context, drsnik) =>
-          DanObVodi(drsnik: drsnik, cas: cas, vreme: vreme),
-    ),
-  );
-}
-
-/// Vsebina hitrega pogleda (od zgoraj navzdol):
+/// Hitri pogled dneva – vsebina stranskega predala na domačem zaslonu
+/// (od zgoraj navzdol):
 ///   1. datum in ura,
-///   2. vreme in ribolovna napoved (Ljubljana),
-///   3. časovnica dneva – vzhod, zlati uri, poldne, zahod; pri vsakem,
+///   2. pot sonca ([lok], lok z zlatima urama in odštevanjem),
+///   3. vreme in ribolovna napoved (Ljubljana),
+///   4. časovnica dneva – vzhod, zlati uri, poldne, zahod; pri vsakem,
 ///      ali je že minil, traja ali čez koliko bo,
-///   4. dolžina dneva in lunina mena,
-///   5. sonce jutri.
+///   5. dolžina dneva in lunina mena,
+///   6. sonce jutri.
 /// Po zahodu kaže jutrišnji dan (enako kot pot sonca na kartici).
 class DanObVodi extends StatefulWidget {
-  final ScrollController? drsnik;
+  /// Pot sonca za trenutni čas (osveži se vsako minuto).
+  final Widget Function(DateTime zdaj)? lok;
+
+  /// Samo za teste in predogled: prikaz ob izbranem času namesto zdajšnjega.
   final DateTime? cas;
+
+  /// Samo za teste: brez klica vremenskega API-ja.
   final bool vreme;
 
-  const DanObVodi({super.key, this.drsnik, this.cas, this.vreme = true});
+  const DanObVodi({super.key, this.lok, this.cas, this.vreme = true});
 
   @override
   State<DanObVodi> createState() => _DanObVodiState();
@@ -92,10 +74,9 @@ class _DanObVodiState extends State<DanObVodi> {
     final datum = MaterialLocalizations.of(context).formatFullDate(zdaj);
 
     return ListView(
-      controller: widget.drsnik,
       padding: const EdgeInsets.fromLTRB(
         Razmik.xl,
-        0,
+        Razmik.xl,
         Razmik.xl,
         Razmik.xxl,
       ),
@@ -135,14 +116,16 @@ class _DanObVodiState extends State<DanObVodi> {
           ],
         ),
 
+        // --- Pot sonca ---
+        if (widget.lok != null) ...[
+          const SizedBox(height: Razmik.l),
+          widget.lok!(zdaj),
+        ],
+
         // --- Vreme in ribolovna napoved ---
         if (widget.vreme) ...[
           const SizedBox(height: Razmik.l),
-          const VremeKartica(
-            lat: _sirinaLj,
-            lng: _dolzinaLj,
-            kompaktna: true,
-          ),
+          const VremeKartica(lat: _sirinaLj, lng: _dolzinaLj, kompaktna: true),
         ],
 
         // --- Časovnica ---
@@ -242,8 +225,8 @@ class _DanObVodiState extends State<DanObVodi> {
   /// "+1 min glede na včeraj", "−2 min glede na včeraj" ali "enako kot včeraj".
   static String? _primerjava(SoncniCas? danes, SoncniCas? vceraj) {
     if (danes == null || vceraj == null) return null;
-    final razlika =
-        ((_dolzina(danes) - _dolzina(vceraj)).inSeconds / 60).round();
+    final razlika = ((_dolzina(danes) - _dolzina(vceraj)).inSeconds / 60)
+        .round();
     if (razlika == 0) return 'enako kot včeraj';
     return '${razlika > 0 ? '+' : '−'}${razlika.abs()} min glede na včeraj';
   }
@@ -441,9 +424,13 @@ class _Ploscica extends StatelessWidget {
                 color: Theme.of(context).colorScheme.primary,
               ),
               const SizedBox(width: Razmik.xs + 2),
-              Text(
-                naslov,
-                style: besedilo.labelMedium?.copyWith(color: rb.nevtralno),
+              Flexible(
+                child: Text(
+                  naslov,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: besedilo.labelMedium?.copyWith(color: rb.nevtralno),
+                ),
               ),
             ],
           ),

@@ -57,6 +57,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final _drsnik = ScrollController();
 
+  /// Za odpiranje stranskega predala s potjo sonca z jezička na fotografiji.
+  final _oder = GlobalKey<ScaffoldState>();
+
   @override
   void dispose() {
     _drsnik.dispose();
@@ -66,6 +69,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      key: _oder,
+      // Pot sonca in dan ob vodi: izvleče se z levega roba.
+      drawer: const PredalSonca(),
       floatingActionButton: FloatingActionButton.extended(
         icon: const Icon(Icons.add),
         label: const Text('Nov ulov'),
@@ -84,7 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
               final jeCuvaj = podatki?['vloga'] == 'cuvaj';
 
               // Fotografija čez ves vrh zaslona (tudi pod naslovom); kartica s
-              // potjo sonca sega čez njen spodnji rob.
+              // točkami sega čez njen spodnji rob.
               final visinaFotografije =
                   MediaQuery.paddingOf(context).top +
                   kToolbarHeight +
@@ -99,9 +105,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         SizedBox(
                           height: visinaFotografije,
                           width: double.infinity,
-                          child: GlavaFotografija(ime: prvoIme),
+                          child: GlavaFotografija(
+                            ime: prvoIme,
+                            onSonce: () => _oder.currentState?.openDrawer(),
+                          ),
                         ),
-                        // --- Pot sonca z zlato uro, točke, ulovi, kartice ---
+                        // --- Točke, ulovi, kartice ---
                         // Kartica čez vso širino zaslona.
                         Padding(
                           padding: EdgeInsets.only(
@@ -188,6 +197,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         // --- Hitri dostop ---
                         const NaslovOdseka('Hitri dostop'),
                         GridView.count(
+                          // Brez samodejnega zgornjega odmika statusne
+                          // vrstice (sicer pod naslovom nastane luknja).
+                          padding: EdgeInsets.zero,
                           crossAxisCount: 2,
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
@@ -268,6 +280,8 @@ class _ZgornjaVrstica extends StatelessWidget {
           final t = ((odmik - zacetek) / prehod).clamp(0.0, 1.0);
           return AppBar(
             primary: true,
+            // Brez samodejnega gumba za predal (odpre ga jeziček).
+            automaticallyImplyLeading: false,
             backgroundColor: Paleta.tolmun.withValues(alpha: t),
             foregroundColor: Paleta.naBarvi,
             surfaceTintColor: Colors.transparent,

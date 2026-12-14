@@ -27,8 +27,11 @@ class NaslovOdseka extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final slog = Theme.of(context).textTheme;
+    // Enak razmik pod naslovom z akcijo ali brez nje: gumb akcije je
+    // zgoščen, da vrstice ne poviša (sicer je pod naslovom z gumbom
+    // opazno več prostora kot pod naslovom brez njega).
     return Padding(
-      padding: const EdgeInsets.only(bottom: Razmik.s),
+      padding: const EdgeInsets.only(bottom: Razmik.m),
       child: Row(
         children: [
           Expanded(
@@ -47,7 +50,16 @@ class NaslovOdseka extends StatelessWidget {
             ),
           ),
           if (akcija != null)
-            TextButton(onPressed: onAkcija, child: Text(akcija!)),
+            TextButton(
+              onPressed: onAkcija,
+              style: TextButton.styleFrom(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
+                minimumSize: const Size(48, 32),
+                padding: const EdgeInsets.symmetric(horizontal: Razmik.s),
+              ),
+              child: Text(akcija!),
+            ),
         ],
       ),
     );
