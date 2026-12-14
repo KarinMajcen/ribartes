@@ -61,5 +61,6 @@ class LokacijaService {
   }
 
   /// Odpre sistemske nastavitve aplikacije (po trajni zavrnitvi).
+  /// Odpre nastavitve aplikacije (vsa dovoljenja – lokacija in kamera).
   Future<void> odpriNastavitve() => Geolocator.openAppSettings();
 }

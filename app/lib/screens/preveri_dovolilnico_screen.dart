@@ -7,9 +7,10 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../models/dovolilnica.dart';
 import '../models/revir.dart';
 import '../services/dovolilnica_service.dart';
+import '../services/lokacija_service.dart';
 import '../services/revir_service.dart';
-import '../utils/format.dart';
 import '../tema/tema.dart';
+import '../utils/format.dart';
 import '../widgets/stric_ribic.dart';
 
 /// Izid preverjanja – vsak ima svojo barvo in besedilo.
@@ -21,6 +22,7 @@ enum _Izid {
   neObstaja,
   neznana,
   niPovezave,
+  napaka,
 }
 
 class _Rezultat {
@@ -78,7 +80,7 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
           'Shranjenih dovolilnic: $n. Preveriš jih lahko tudi brez signala.';
       uspel = true;
     } catch (_) {
-      sporocilo = 'Brez povezave – preverim lahko le že shranjene dovolilnice.';
+      sporocilo = 'Brez povezave – preveriš lahko le že shranjene dovolilnice.';
     }
     // Medtem je čuvaj morda izbral drug revir.
     if (!mounted || _mojRevirId != id) return;
@@ -128,8 +130,12 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
       } on TimeoutException {
         rezultat = const _Rezultat(_Izid.niPovezave);
       } on FirebaseException catch (e) {
+        // Neobstoj sporoči strežnik z doc.exists == false, ne z napako.
+        // Druge napake (npr. zavrnjen dostop) niso dokaz ponaredka.
         rezultat = _Rezultat(
-          e.code == 'unavailable' ? _Izid.niPovezave : _Izid.neObstaja,
+          e.code == 'unavailable' || e.code == 'deadline-exceeded'
+              ? _Izid.niPovezave
+              : _Izid.napaka,
         );
       } catch (_) {
         // Nepričakovana napaka ne sme pustiti zaslona v stanju "obdeluje".
@@ -154,6 +160,7 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
       context: context,
       builder: (_) => const _RocniVnosDialog(),
     );
+    if (!mounted) return;
     if (vnos != null && vnos.trim().isNotEmpty) {
       setState(() => _rezultat = null);
       await _preveri(vnos);
@@ -166,10 +173,24 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
       appBar: AppBar(
         title: const Text('Preveri dovolilnico'),
         actions: [
-          IconButton(
-            tooltip: 'Svetilka',
-            icon: const Icon(Icons.flashlight_on),
-            onPressed: () => _kamera.toggleTorch(),
+          // Svetilka: ikona pokaže, ali sveti; brez delujoče kamere
+          // (ali na napravi brez bliskavice) je gumb onemogočen.
+          ValueListenableBuilder<MobileScannerState>(
+            valueListenable: _kamera,
+            builder: (context, stanje, _) {
+              final sveti = stanje.torchState == TorchState.on;
+              final naVoljo =
+                  stanje.isRunning &&
+                  stanje.error == null &&
+                  stanje.torchState != TorchState.unavailable;
+              return IconButton(
+                tooltip: sveti ? 'Ugasni svetilko' : 'Prižgi svetilko',
+                isSelected: sveti,
+                icon: const Icon(Icons.flashlight_off_outlined),
+                selectedIcon: const Icon(Icons.flashlight_on),
+                onPressed: naVoljo ? _kamera.toggleTorch : null,
+              );
+            },
           ),
           IconButton(
             tooltip: 'Vpiši številko ročno',
@@ -258,17 +279,35 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
                         : capture.barcodes.first.rawValue;
                     if (vsebina != null) _preveri(vsebina);
                   },
-                ),
-                // Okvir, kamor naj čuvaj usmeri kodo.
-                IgnorePointer(
-                  child: Container(
-                    width: 240,
-                    height: 240,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Paleta.naBarvi, width: 3),
-                      borderRadius: BorderRadius.circular(Zaobljenost.kartica),
-                    ),
+                  // Kamera zavrnjena ali nedosegljiva: čuvaj lahko številko
+                  // vpiše ročno.
+                  errorBuilder: (context, napaka) => _NapakaKamere(
+                    zavrnjena:
+                        napaka.errorCode ==
+                        MobileScannerErrorCode.permissionDenied,
+                    onRocniVnos: _rocniVnos,
                   ),
+                ),
+                // Okvir, kamor naj čuvaj usmeri kodo (le, ko kamera dela).
+                ValueListenableBuilder<MobileScannerState>(
+                  valueListenable: _kamera,
+                  builder: (context, stanje, _) => stanje.error != null
+                      ? const SizedBox.shrink()
+                      : IgnorePointer(
+                          child: Container(
+                            width: 240,
+                            height: 240,
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: Paleta.naBarvi,
+                                width: 3,
+                              ),
+                              borderRadius: BorderRadius.circular(
+                                Zaobljenost.kartica,
+                              ),
+                            ),
+                          ),
+                        ),
                 ),
                 if (_obdeluje) const CircularProgressIndicator(),
               ],
@@ -279,11 +318,17 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
           SafeArea(
             top: false,
             child: _rezultat == null
-                ? const Padding(
-                    padding: EdgeInsets.all(Razmik.xl),
-                    child: Text(
-                      'Usmeri kamero v QR kodo na ribičevem telefonu.',
-                      textAlign: TextAlign.center,
+                ? Padding(
+                    padding: const EdgeInsets.all(Razmik.xl),
+                    child: ValueListenableBuilder<MobileScannerState>(
+                      valueListenable: _kamera,
+                      builder: (context, stanje, _) => Text(
+                        stanje.error == null
+                            ? 'Usmeri kamero v QR kodo na ribičevem telefonu.'
+                            : 'Številko najdeš pod QR kodo na ribičevem '
+                                  'telefonu.',
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   )
                 : _PanelRezultata(
@@ -338,6 +383,11 @@ class _PanelRezultata extends StatelessWidget {
         Icons.wifi_off,
         'Ni povezave – dovolilnice ni mogoče preveriti',
       ),
+      _Izid.napaka => (
+        rb.nevtralno,
+        Icons.error_outline,
+        'Preverjanje ni uspelo – poskusi znova',
+      ),
     };
 
     final obdobje = d == null
@@ -374,6 +424,10 @@ class _PanelRezultata extends StatelessWidget {
       ),
       _Izid.niPovezave => (
         'Brez signala. Kot leta 1974.',
+        RazpolozenjeStrica.radoveden,
+      ),
+      _Izid.napaka => (
+        'Nekaj se je zataknilo. Še enkrat, prosim.',
         RazpolozenjeStrica.radoveden,
       ),
     };
@@ -506,6 +560,65 @@ class _Podatek extends StatelessWidget {
   }
 }
 
+/// Namesto slike kamere, ko ta ni na voljo (npr. zavrnjeno dovoljenje).
+class _NapakaKamere extends StatelessWidget {
+  final bool zavrnjena;
+  final VoidCallback onRocniVnos;
+  const _NapakaKamere({required this.zavrnjena, required this.onRocniVnos});
+
+  @override
+  Widget build(BuildContext context) {
+    final besedilo = Theme.of(context).textTheme;
+    return ColoredBox(
+      color: Paleta.tolmun,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(Razmik.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.no_photography_outlined,
+                color: Paleta.naBarvi,
+                size: 48,
+              ),
+              const SizedBox(height: Razmik.m),
+              Text(
+                zavrnjena
+                    ? 'Ni dostopa do kamere'
+                    : 'Kamera trenutno ni na voljo',
+                style: besedilo.titleMedium?.copyWith(color: Paleta.naBarvi),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: Razmik.xs),
+              Text(
+                zavrnjena
+                    ? 'Dovoli kamero v nastavitvah ali vpiši številko '
+                          'dovolilnice ročno.'
+                    : 'Številko dovolilnice lahko vpišeš ročno.',
+                style: besedilo.bodyMedium?.copyWith(color: Paleta.naBarviBled),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: Razmik.l),
+              FilledButton.icon(
+                icon: const Icon(Icons.keyboard),
+                label: const Text('Vpiši številko'),
+                onPressed: onRocniVnos,
+              ),
+              if (zavrnjena)
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: Paleta.naBarvi),
+                  onPressed: LokacijaService().odpriNastavitve,
+                  child: const Text('Odpri nastavitve'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Dialog za ročni vnos številke dovolilnice.
 class _RocniVnosDialog extends StatefulWidget {
   const _RocniVnosDialog();
@@ -533,6 +646,7 @@ class _RocniVnosDialogState extends State<_RocniVnosDialog> {
         decoration: const InputDecoration(
           hintText: 'npr. 3fK9aQ…',
           helperText: 'Številka je pod QR kodo na ribičevem telefonu.',
+          helperMaxLines: 2,
         ),
         onSubmitted: (v) => Navigator.pop(context, v),
       ),

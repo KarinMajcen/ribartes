@@ -229,6 +229,15 @@ describe('dovolilnice (US-05, US-06, US-10, US-11)', () => {
     await assertFails(getDoc(doc(drugRibic(), 'dovolilnice/obstojeca')));
   });
 
+  it('čuvaj prebere tudi neobstoječo dovolilnico (izid »ne obstaja«, ne napaka)', async () => {
+    const snap = await assertSucceeds(getDoc(doc(cuvaj(), 'dovolilnice/ponarejena')));
+    if (snap.exists()) throw new Error('dokument ne bi smel obstajati');
+  });
+
+  it('ribič, ki ni čuvaj, ne more preverjati tujih številk', async () => {
+    await assertFails(getDoc(doc(drugRibic(), 'dovolilnice/ponarejena')));
+  });
+
   it('čuvaj sme prenesti dovolilnice revirja za preverjanje brez povezave', async () => {
     const q = query(collection(cuvaj(), 'dovolilnice'), where('revirId', '==', 'soca'));
     await assertSucceeds(getDocs(q));
