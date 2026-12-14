@@ -378,65 +378,104 @@ class _PanelRezultata extends StatelessWidget {
       ),
     };
 
+    // Bled odtenek barve izida namesto polne barve: izid je takoj
+    // prepoznaven, plošča pa ostane mirna in berljiva.
+    final temna = Theme.of(context).brightness == Brightness.dark;
+    final povrsina = Theme.of(context).colorScheme.surface;
+    final podlaga = Color.alphaBlend(
+      barva.withValues(alpha: temna ? 0.16 : 0.10),
+      povrsina,
+    );
+
     return Container(
       width: double.infinity,
-      color: barva,
+      decoration: BoxDecoration(
+        color: podlaga,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(Zaobljenost.glava),
+        ),
+        border: Border(top: BorderSide(color: barva.withValues(alpha: 0.35))),
+      ),
       padding: const EdgeInsets.all(Razmik.l),
-      child: DefaultTextStyle(
-        style: besedilo.bodyLarge!.copyWith(color: Paleta.naBarvi),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            StricKomentar(besedilo: komentar, razpolozenje: razpolozenje),
-            const SizedBox(height: Razmik.xs),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          StricKomentar(besedilo: komentar, razpolozenje: razpolozenje),
+          const SizedBox(height: Razmik.s),
+          Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: barva.withValues(alpha: temna ? 0.24 : 0.16),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(ikona, color: barva, size: 30),
+              ),
+              const SizedBox(width: Razmik.m),
+              Expanded(
+                child: Text(
+                  naslov,
+                  style: besedilo.titleLarge?.copyWith(color: barva),
+                ),
+              ),
+            ],
+          ),
+          if (rezultat.izShrambe) ...[
+            const SizedBox(height: Razmik.s),
             Row(
               children: [
-                Icon(ikona, color: Paleta.naBarvi, size: 40),
-                const SizedBox(width: Razmik.m),
+                Icon(Icons.cloud_off, color: rb.nevtralno, size: 18),
+                const SizedBox(width: Razmik.s),
                 Expanded(
                   child: Text(
-                    naslov,
-                    style: besedilo.titleLarge?.copyWith(color: Paleta.naBarvi),
+                    'Brez povezave – preverjeno iz shrambe naprave. '
+                    'Stanje se je od prenosa morda spremenilo.',
+                    style: besedilo.bodySmall,
                   ),
                 ),
               ],
             ),
-            if (rezultat.izShrambe) ...[
-              const SizedBox(height: Razmik.s),
-              const Row(
-                children: [
-                  Icon(Icons.cloud_off, color: Paleta.naBarvi, size: 18),
-                  SizedBox(width: Razmik.s),
-                  Expanded(
-                    child: Text(
-                      'Brez povezave – preverjeno iz shrambe naprave. '
-                      'Stanje se je od prenosa morda spremenilo.',
-                      style: TextStyle(color: Paleta.naBarviBled),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-            if (d != null) ...[
-              const SizedBox(height: Razmik.m),
-              _Podatek('Ribič', d.imeRibica),
-              _Podatek('Revir', d.revirIme),
-              _Podatek('Dovolilnica', '${d.vrsta.naziv} · $obdobje'),
-            ],
-            const SizedBox(height: Razmik.l),
-            SizedBox(
+          ],
+          if (d != null) ...[
+            const SizedBox(height: Razmik.m),
+            Container(
               width: double.infinity,
-              child: FilledButton.tonalIcon(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                icon: const Icon(Icons.qr_code_scanner),
-                label: const Text('Skeniraj naslednjo'),
-                onPressed: onNaslednja,
+              padding: const EdgeInsets.fromLTRB(
+                Razmik.l,
+                Razmik.s,
+                Razmik.l,
+                Razmik.m,
+              ),
+              // Bela kartica s tankim robom, kot drugod v aplikaciji.
+              decoration: BoxDecoration(
+                color: Theme.of(context).cardTheme.color ?? povrsina,
+                borderRadius: BorderRadius.circular(Zaobljenost.gumb),
+                border: Border.all(color: rb.rob),
+              ),
+              child: Column(
+                children: [
+                  _Podatek('Ribič', d.imeRibica),
+                  _Podatek('Revir', d.revirIme),
+                  _Podatek('Dovolilnica', '${d.vrsta.naziv} · $obdobje'),
+                ],
               ),
             ),
           ],
-        ),
+          const SizedBox(height: Razmik.l),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+              ),
+              icon: const Icon(Icons.qr_code_scanner),
+              label: const Text('Skeniraj naslednjo'),
+              onPressed: onNaslednja,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -457,7 +496,7 @@ class _Podatek extends StatelessWidget {
             width: 100,
             child: Text(
               oznaka,
-              style: const TextStyle(color: Paleta.naBarviBled),
+              style: TextStyle(color: context.ribartes.nevtralno),
             ),
           ),
           Expanded(child: Text(vrednost)),
