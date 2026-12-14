@@ -24,6 +24,8 @@ class NakupScreen extends StatefulWidget {
 class _NakupScreenState extends State<NakupScreen> {
   final _service = DovolilnicaService();
   late final Stream<int> _tockeTok = _service.mojeTocke();
+  late final Stream<List<Dovolilnica>> _dovolilniceTok = _service
+      .mojeDovolilnice();
 
   VrstaDovolilnice _vrsta = VrstaDovolilnice.dnevna;
   late DateTime _datum = _danes;
@@ -89,7 +91,7 @@ class _NakupScreenState extends State<NakupScreen> {
         revir: widget.revir,
         vrsta: _vrsta,
         datum: _datum,
-        unovciTocke: popust > 0,
+        popust: popust,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -176,8 +178,9 @@ class _NakupScreenState extends State<NakupScreen> {
                 ButtonSegment(value: v, label: Text(v.naziv)),
             ],
             selected: {_vrsta},
-            onSelectionChanged: (izbrane) =>
-                setState(() => _vrsta = izbrane.first),
+            onSelectionChanged: _nalaganje
+                ? null
+                : (izbrane) => setState(() => _vrsta = izbrane.first),
           ),
           const SizedBox(height: Razmik.xl),
 
@@ -195,6 +198,39 @@ class _NakupScreenState extends State<NakupScreen> {
             const SizedBox(height: Razmik.s),
             const SporociloNapake('Datum ne sme biti v preteklosti.'),
           ],
+          // Opozorilo (ne prepoved): za ta revir in čas dovolilnica že obstaja.
+          StreamBuilder<List<Dovolilnica>>(
+            stream: _dovolilniceTok,
+            builder: (context, snap) {
+              final ze = (snap.data ?? const <Dovolilnica>[]).any(
+                (d) =>
+                    d.revirId == widget.revir.id &&
+                    !d.veljaOd.isAfter(veljaDo) &&
+                    !d.veljaDo.isBefore(veljaOd),
+              );
+              if (!ze) return const SizedBox.shrink();
+              final opozorilo = context.ribartes.opozorilo;
+              return Padding(
+                padding: const EdgeInsets.only(top: Razmik.s),
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline, size: 20, color: opozorilo),
+                    const SizedBox(width: Razmik.s),
+                    Expanded(
+                      child: Text(
+                        'Za ta revir že imaš dovolilnico, ki velja '
+                        'v tem obdobju.',
+                        style: besedilo.bodySmall?.copyWith(
+                          color: opozorilo,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
           const SizedBox(height: Razmik.l),
 
           // --- US-10: popust s točkami ---

@@ -43,11 +43,15 @@ class DovolilnicaService {
   /// - transakcija brez povezave NE uspe, zato ribič ne dobi neplačane dovolilnice;
   /// - točke se preberejo in odštejejo v isti transakciji, zato jih ni mogoče
   ///   porabiti dvakrat (npr. dva hkratna nakupa na dveh telefonih).
+  ///
+  /// [popust] je popust, ki ga je ribič videl in potrdil. Če se točke
+  /// medtem spremenijo (npr. nakup na drugem telefonu), nakup ne uspe,
+  /// namesto da bi ribič plačal drug znesek, kot ga je potrdil.
   Future<String> kupi({
     required Revir revir,
     required VrstaDovolilnice vrsta,
     required DateTime datum,
-    bool unovciTocke = false,
+    int popust = 0,
   }) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw NakupNapaka('Za nakup se prijavi.');
@@ -66,17 +70,14 @@ class DovolilnicaService {
     try {
       await _db
           .runTransaction((tx) async {
-            var popust = 0;
-
-            if (unovciTocke) {
+            if (popust > 0) {
               // Točke preberemo znotraj transakcije – vedno najnovejše stanje.
               final uporabnik = await tx.get(uporabnikRef);
               final tocke = (uporabnik.data()?['tocke'] as num?)?.toInt() ?? 0;
-              popust = Popust.izracunaj(tocke: tocke, cena: polnaCena);
-              if (popust == 0) {
+              if (Popust.izracunaj(tocke: tocke, cena: polnaCena) != popust) {
                 throw NakupNapaka(
-                  'Za popust potrebuješ vsaj '
-                  '${Popust.tockNaEvro} točk.',
+                  'Stanje točk se je medtem spremenilo. '
+                  'Preveri znesek in poskusi znova.',
                 );
               }
               tx.update(uporabnikRef, {

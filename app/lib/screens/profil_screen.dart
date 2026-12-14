@@ -10,6 +10,7 @@ import '../services/dovolilnica_service.dart';
 import '../services/obvestila_service.dart';
 import '../services/ulov_service.dart';
 import '../tema/tema.dart';
+import '../utils/format.dart';
 import '../widgets/skupno.dart';
 import 'gostilne_screen.dart';
 import 'lestvica_screen.dart';
@@ -72,7 +73,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
           final p = profilSnap.data?.data();
           final ime = (p?['ime'] as String?) ?? '';
           final tocke = (p?['tocke'] as num?)?.toInt() ?? 0;
-          final jeCuvaj = p?['vloga'] == 'cuvaj';
           final zacetnice = ime
               .split(' ')
               .where((s) => s.isNotEmpty)
@@ -107,13 +107,10 @@ class _ProfilScreenState extends State<ProfilScreen> {
                         ),
                         Text(email, style: besedilo.bodySmall),
                         const SizedBox(height: Razmik.xs),
-                        Chip(
+                        const Chip(
                           visualDensity: VisualDensity.compact,
-                          avatar: Icon(
-                            jeCuvaj ? Icons.badge : Icons.phishing,
-                            size: 16,
-                          ),
-                          label: Text(jeCuvaj ? 'Ribiški čuvaj' : 'Ribič'),
+                          avatar: Icon(Icons.phishing, size: 16),
+                          label: Text('Ribič'),
                         ),
                       ],
                     ),
@@ -272,11 +269,29 @@ class _StatistikaInZnacke extends StatelessWidget {
           crossAxisSpacing: Razmik.s,
           childAspectRatio: 1.1,
           children: [
-            _Stevilka('${ulovi.length}', 'ulovov'),
-            _Stevilka('$spuscenih', 'vrnjenih v reko'),
-            _Stevilka('$tocke', 'točk'),
+            _Stevilka(
+              '${ulovi.length}',
+              sklanjaj(ulovi.length, 'ulov', 'ulova', 'ulovi', 'ulovov'),
+            ),
+            _Stevilka(
+              '$spuscenih',
+              '${sklanjaj(spuscenih, 'vrnjen', 'vrnjena', 'vrnjeni', 'vrnjenih')} v reko',
+            ),
+            _Stevilka(
+              '$tocke',
+              sklanjaj(tocke, 'točka', 'točki', 'točke', 'točk'),
+            ),
             _Stevilka('$vrst / $vsehVrst', 'kartic'),
-            _Stevilka('$steviloDovolilnic', 'dovolilnic'),
+            _Stevilka(
+              '$steviloDovolilnic',
+              sklanjaj(
+                steviloDovolilnic,
+                'dovolilnica',
+                'dovolilnici',
+                'dovolilnice',
+                'dovolilnic',
+              ),
+            ),
             _Stevilka(
               najvecji == null
                   ? '–'

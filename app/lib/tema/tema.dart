@@ -343,6 +343,8 @@ ThemeData ribartesTema(Brightness svetlost) {
     chipTheme: ChipThemeData(
       backgroundColor: barve.primary.withValues(alpha: 0.08),
       selectedColor: barve.primary,
+      // Kljukica izbranega čipa mora biti vidna na temni podlagi.
+      checkmarkColor: barve.onPrimary,
       labelStyle: besedila.labelMedium,
       secondaryLabelStyle: besedila.labelMedium?.copyWith(
         color: barve.onPrimary,
