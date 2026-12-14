@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
 import '../models/dovolilnica.dart';
@@ -21,8 +22,9 @@ import 'preveri_dovolilnico_screen.dart';
 /// Domači zaslon.
 ///
 /// Zgradba (od zgoraj navzdol, po pomembnosti):
-///   1. glava z valovi – pozdrav in nasvet dneva (edini velik barvni element)
-///   2. pas s statistiko – točke, ulovi, kartice
+///   1. fotografija čez ves vrh zaslona (tudi pod naslovom) – pozdrav,
+///      nasvet dneva in vreme; ob drsenju se skrči v običajno vrstico
+///   2. kartica – pot sonca z zlato uro, točke, ulovi, kartice
 ///   3. "Danes ob vodi" – veljavne dovolilnice v eni kartici; opozorilo o
 ///      poteku je kar v vrstici, ne v ločenem bloku
 ///   4. hitri dostop
@@ -53,129 +55,237 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _zavihek(int z) => widget.onPojdiNa?.call(z);
 
+  final _drsnik = ScrollController();
+
+  @override
+  void dispose() {
+    _drsnik.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('RIBARTes'),
-        actions: [
-          IconButton(
-            tooltip: 'Profil',
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => _zavihek(Zavihek.profil),
-          ),
-        ],
-      ),
       floatingActionButton: FloatingActionButton.extended(
         icon: const Icon(Icons.add),
         label: const Text('Nov ulov'),
         onPressed: () => _odpri(const NovUlovScreen()),
       ),
-      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: _profilTok,
-        builder: (context, snapshot) {
-          final podatki = snapshot.data?.data();
-          final ime = (podatki?['ime'] as String?) ?? '';
-          final prvoIme = ime.split(' ').first;
-          final tocke = (podatki?['tocke'] as num?)?.toInt() ?? 0;
-          // Vlogo "cuvaj" nastavi upravljavec v bazi; ribič si je ne more sam.
-          final jeCuvaj = podatki?['vloga'] == 'cuvaj';
+      body: Stack(
+        children: [
+          StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+            stream: _profilTok,
+            builder: (context, snapshot) {
+              final podatki = snapshot.data?.data();
+              final ime = (podatki?['ime'] as String?) ?? '';
+              final prvoIme = ime.split(' ').first;
+              final tocke = (podatki?['tocke'] as num?)?.toInt() ?? 0;
+              // Vlogo "cuvaj" nastavi upravljavec v bazi; ribič si je ne more sam.
+              final jeCuvaj = podatki?['vloga'] == 'cuvaj';
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(
-              Razmik.l,
-              Razmik.xs,
-              Razmik.l,
-              100,
-            ),
-            children: [
-              // --- Glava: fotografija z lokom sonca, točke, ulovi, kartice, zlata ura ---
-              StreamBuilder<List<Ulov>>(
-                stream: _uloviTok,
-                builder: (context, uloviSnap) => StreamBuilder<List<VrstaRibe>>(
-                  stream: _vrsteTok,
-                  builder: (context, vrsteSnap) {
-                    final ulovi = uloviSnap.data ?? const <Ulov>[];
-                    return GlavaDomov(
-                      ime: prvoIme,
-                      tocke: tocke,
-                      ulovov: ulovi.length,
-                      kartic: ulovi.map((u) => u.vrstaId).toSet().length,
-                      vsehKartic: vrsteSnap.data?.length ?? 0,
-                      onAlbum: () => _zavihek(Zavihek.album),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: Razmik.l),
+              // Fotografija čez ves vrh zaslona (tudi pod naslovom); kartica s
+              // potjo sonca sega čez njen spodnji rob.
+              final visinaFotografije =
+                  MediaQuery.paddingOf(context).top +
+                  kToolbarHeight +
+                  GlavaFotografija.visinaVsebine;
 
-              if (jeCuvaj) ...[
-                _CuvajVrstica(
-                  onTap: () => _odpri(const PreveriDovolilnicoScreen()),
-                ),
-                const SizedBox(height: Razmik.l),
-              ],
-              const SizedBox(height: Razmik.s),
-
-              // --- Danes ob vodi ---
-              NaslovOdseka(
-                'Danes ob vodi',
-                akcija: 'Vse dovolilnice',
-                onAkcija: () => _zavihek(Zavihek.dovolilnice),
-              ),
-              StreamBuilder<List<Dovolilnica>>(
-                stream: _dovolilniceTok,
-                builder: (context, snap) {
-                  if (!snap.hasData) return const SizedBox(height: 72);
-                  final veljavne =
-                      snap.data!
-                          .where((d) => d.stanje == StanjeDovolilnice.veljavna)
-                          .toList()
-                        ..sort((a, b) => a.veljaDo.compareTo(b.veljaDo));
-                  return _DovolilniceDanes(
-                    veljavne: veljavne,
-                    onOdpri: (d) => _odpri(DovolilnicaQrScreen(id: d.id)),
-                    onKupi: () => _zavihek(Zavihek.revirji),
-                  );
-                },
-              ),
-              const SizedBox(height: Razmik.xl),
-
-              // --- Hitri dostop ---
-              const NaslovOdseka('Hitri dostop'),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: Razmik.m,
-                crossAxisSpacing: Razmik.m,
-                childAspectRatio: 1.55,
-                children: [
-                  _Ploscica(
-                    Icons.water_outlined,
-                    'Revirji',
-                    'Kupi dovolilnico',
-                    () => _zavihek(Zavihek.revirji),
+              return CustomScrollView(
+                controller: _drsnik,
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Stack(
+                      children: [
+                        SizedBox(
+                          height: visinaFotografije,
+                          width: double.infinity,
+                          child: GlavaFotografija(ime: prvoIme),
+                        ),
+                        // --- Pot sonca z zlato uro, točke, ulovi, kartice ---
+                        // Kartica čez vso širino zaslona.
+                        Padding(
+                          padding: EdgeInsets.only(
+                            top:
+                                visinaFotografije -
+                                GlavaFotografija.prekrivanje,
+                          ),
+                          child: StreamBuilder<List<Ulov>>(
+                            stream: _uloviTok,
+                            builder: (context, uloviSnap) =>
+                                StreamBuilder<List<VrstaRibe>>(
+                                  stream: _vrsteTok,
+                                  builder: (context, vrsteSnap) {
+                                    final ulovi =
+                                        uloviSnap.data ?? const <Ulov>[];
+                                    return GlavaDomov(
+                                      tocke: tocke,
+                                      ulovov: ulovi.length,
+                                      kartic: ulovi
+                                          .map((u) => u.vrstaId)
+                                          .toSet()
+                                          .length,
+                                      vsehKartic: vrsteSnap.data?.length ?? 0,
+                                      onAlbum: () => _zavihek(Zavihek.album),
+                                    );
+                                  },
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  _Ploscica(
-                    Icons.photo_album_outlined,
-                    'Ribji album',
-                    'Kartice in ulovi',
-                    () => _zavihek(Zavihek.album),
-                  ),
-                  _Ploscica(
-                    Icons.leaderboard_outlined,
-                    'Lestvica',
-                    'Največji ulovi tedna',
-                    () => _odpri(const LestvicaScreen()),
-                  ),
-                  _Ploscica(
-                    Icons.restaurant_outlined,
-                    'Gostilne',
-                    'Ti ujameš, mi spečemo',
-                    () => _odpri(const GostilneScreen()),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      Razmik.l,
+                      Razmik.l,
+                      Razmik.l,
+                      100,
+                    ),
+                    sliver: SliverList.list(
+                      children: [
+                        if (jeCuvaj) ...[
+                          _CuvajVrstica(
+                            onTap: () =>
+                                _odpri(const PreveriDovolilnicoScreen()),
+                          ),
+                          const SizedBox(height: Razmik.l),
+                        ],
+                        const SizedBox(height: Razmik.s),
+
+                        // --- Danes ob vodi ---
+                        NaslovOdseka(
+                          'Danes ob vodi',
+                          akcija: 'Vse dovolilnice',
+                          onAkcija: () => _zavihek(Zavihek.dovolilnice),
+                        ),
+                        StreamBuilder<List<Dovolilnica>>(
+                          stream: _dovolilniceTok,
+                          builder: (context, snap) {
+                            if (!snap.hasData) {
+                              return const SizedBox(height: 72);
+                            }
+                            final veljavne =
+                                snap.data!
+                                    .where(
+                                      (d) =>
+                                          d.stanje ==
+                                          StanjeDovolilnice.veljavna,
+                                    )
+                                    .toList()
+                                  ..sort(
+                                    (a, b) => a.veljaDo.compareTo(b.veljaDo),
+                                  );
+                            return _DovolilniceDanes(
+                              veljavne: veljavne,
+                              onOdpri: (d) =>
+                                  _odpri(DovolilnicaQrScreen(id: d.id)),
+                              onKupi: () => _zavihek(Zavihek.revirji),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: Razmik.xl),
+
+                        // --- Hitri dostop ---
+                        const NaslovOdseka('Hitri dostop'),
+                        GridView.count(
+                          crossAxisCount: 2,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          mainAxisSpacing: Razmik.m,
+                          crossAxisSpacing: Razmik.m,
+                          childAspectRatio: 1.55,
+                          children: [
+                            _Ploscica(
+                              Icons.water_outlined,
+                              'Revirji',
+                              'Kupi dovolilnico',
+                              () => _zavihek(Zavihek.revirji),
+                            ),
+                            _Ploscica(
+                              Icons.photo_album_outlined,
+                              'Ribji album',
+                              'Kartice in ulovi',
+                              () => _zavihek(Zavihek.album),
+                            ),
+                            _Ploscica(
+                              Icons.leaderboard_outlined,
+                              'Lestvica',
+                              'Največji ulovi tedna',
+                              () => _odpri(const LestvicaScreen()),
+                            ),
+                            _Ploscica(
+                              Icons.restaurant_outlined,
+                              'Gostilne',
+                              'Ti ujameš, mi spečemo',
+                              () => _odpri(const GostilneScreen()),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ],
+              );
+            },
+          ),
+          // Vrstica z naslovom in profilom plava nad fotografijo.
+          _ZgornjaVrstica(
+            drsnik: _drsnik,
+            onProfil: () => _zavihek(Zavihek.profil),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ───────────────────────────────────────────────────────── sestavni deli
+
+/// Vrstica "RIBARTes" s profilom nad fotografijo. Na vrhu je prosojna (vidi se
+/// fotografija), ko pozdrav zdrsne podnjo, pa se obarva temnozeleno.
+class _ZgornjaVrstica extends StatelessWidget {
+  final ScrollController drsnik;
+  final VoidCallback onProfil;
+  const _ZgornjaVrstica({required this.drsnik, required this.onProfil});
+
+  @override
+  Widget build(BuildContext context) {
+    final naslov = Theme.of(context).appBarTheme.titleTextStyle;
+    final visina = MediaQuery.paddingOf(context).top + kToolbarHeight;
+
+    return Positioned(
+      left: 0,
+      right: 0,
+      top: 0,
+      height: visina,
+      child: AnimatedBuilder(
+        animation: drsnik,
+        builder: (context, _) {
+          final odmik = drsnik.hasClients ? drsnik.offset : 0.0;
+          // Barva se pojavi v zadnjih 40 px, preden fotografija izgine.
+          const prehod = 40.0;
+          final zacetek = GlavaFotografija.visinaVsebine - prehod;
+          final t = ((odmik - zacetek) / prehod).clamp(0.0, 1.0);
+          return AppBar(
+            primary: true,
+            backgroundColor: Paleta.tolmun.withValues(alpha: t),
+            foregroundColor: Paleta.naBarvi,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            systemOverlayStyle: SystemUiOverlayStyle.light,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(Zaobljenost.glava),
+              ),
+            ),
+            title: const Text('RIBARTes'),
+            titleTextStyle: naslov?.copyWith(color: Paleta.naBarvi),
+            actions: [
+              IconButton(
+                tooltip: 'Profil',
+                icon: const Icon(Icons.account_circle_outlined),
+                onPressed: onProfil,
               ),
             ],
           );
@@ -184,8 +294,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
-
-// ───────────────────────────────────────────────────────── sestavni deli
 
 /// Veljavne dovolilnice kot vrstice v eni kartici. Zelena je le majhna
 /// ikona, opozorilo o poteku je jantarno besedilo v sami vrstici.

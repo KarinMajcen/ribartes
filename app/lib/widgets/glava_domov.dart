@@ -11,18 +11,69 @@ import '../tema/tema.dart';
 import '../utils/format.dart';
 import 'vreme_kartica.dart' show ikonaVremena;
 
-/// Glava domačega zaslona: fotografija ribiča na reki in pod njo povzetek.
+/// Fotografija ribiča na reki na vrhu domačega zaslona: sega čez ves vrh,
+/// tudi pod statusno vrstico in vrstico z naslovom; spodnji rob prekrije
+/// kartica s potjo sonca. Na njej so pozdrav, nasvet dneva in vreme;
+/// ponoči je potemnjena v nočno nebo, desno je luna.
+class GlavaFotografija extends StatefulWidget {
+  final String ime;
+
+  /// Samo za teste in predogled: prikaz ob izbranem času namesto zdajšnjega.
+  final DateTime? cas;
+
+  /// Samo za teste: vreme namesto klica API-ja.
+  final Vreme? vreme;
+
+  const GlavaFotografija({super.key, required this.ime, this.cas, this.vreme});
+
+  /// Višina pod statusno vrstico in vrstico z naslovom (vključno s pasom,
+  /// ki ga prekrije kartica).
+  static const visinaVsebine = 176.0 + prekrivanje;
+
+  /// Koliko spodnjega dela fotografije prekrije kartica pod njo.
+  static const prekrivanje = 28.0;
+
+  @override
+  State<GlavaFotografija> createState() => _GlavaFotografijaState();
+}
+
+class _GlavaFotografijaState extends State<GlavaFotografija>
+    with _MinutniCas<GlavaFotografija> {
+  @override
+  DateTime? get izbranCas => widget.cas;
+
+  late final Future<Vreme?> _vreme = widget.vreme != null
+      ? Future.value(widget.vreme)
+      : VremeService().trenutno(_sirinaLj, _dolzinaLj);
+
+  String get _nasvet {
+    final danVLetu = zdaj.difference(DateTime(zdaj.year)).inDays;
+    return _nasveti[danVLetu % _nasveti.length];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stanje = _StanjeDneva.zdaj(zdaj);
+    return _Fotografija(
+      noc: stanje.noc,
+      pozdrav:
+          '${stanje.pozdrav}, ${widget.ime.isEmpty ? 'ribič' : widget.ime}',
+      nasvet: _nasvet,
+      vreme: _vreme,
+    );
+  }
+}
+
+/// Kartica pod fotografijo domačega zaslona.
 ///
 /// Zgradba (od zgoraj navzdol):
-///   1. fotografija – pozdrav, nasvet dneva in vreme (ponoči potemnjena),
-///   2. pot sonca – lok od vzhoda do zahoda z zlatima urama, soncem na
-///      trenutni legi in časom do zlate ure; pod njim vzhod, zdaj in zahod,
-///   3. točke z ribo na vrvici, ki plava proti trnku (napredek do popusta),
-///   4. število ulovov in zbranih kartic.
+///   1. pot sonca – lok od vzhoda do zahoda z zlatima urama, soncem na
+///      trenutni legi in časom do zlate ure; pod njim vzhod in zahod,
+///   2. točke z ribo na vrvici, ki plava proti trnku (napredek do popusta),
+///   3. število ulovov in zbranih kartic.
 ///
-/// Barve: jantarna "muha" samo za zlato uro (pika); vse drugo v glavni barvi.
+/// Barve: jantarna "muha" samo za zlato uro in sonce; vse drugo v glavni barvi.
 class GlavaDomov extends StatefulWidget {
-  final String ime;
   final int tocke;
   final int ulovov;
   final int kartic;
@@ -32,19 +83,14 @@ class GlavaDomov extends StatefulWidget {
   /// Samo za teste in predogled: prikaz ob izbranem času namesto zdajšnjega.
   final DateTime? cas;
 
-  /// Samo za teste: vreme namesto klica API-ja.
-  final Vreme? vreme;
-
   const GlavaDomov({
     super.key,
-    required this.ime,
     required this.tocke,
     required this.ulovov,
     required this.kartic,
     required this.vsehKartic,
     this.onAlbum,
     this.cas,
-    this.vreme,
   });
 
   @override
@@ -67,59 +113,51 @@ const _fotografija = 'assets/domov/ribic.jpg';
 /// Vreme v glavi je za Ljubljano – isto mesto kot čas vzhoda in zahoda.
 const _sirinaLj = 46.05, _dolzinaLj = 14.51;
 
-class _GlavaDomovState extends State<GlavaDomov> {
-  late final Timer _minuta;
-  late DateTime _zdaj = widget.cas ?? DateTime.now();
-  late final Future<Vreme?> _vreme = widget.vreme != null
-      ? Future.value(widget.vreme)
-      : VremeService().trenutno(_sirinaLj, _dolzinaLj);
+/// Trenutni čas, ki se osveži vsako minuto (pozdrav, dan/noč, lega sonca,
+/// odštevanje do zlate ure).
+mixin _MinutniCas<T extends StatefulWidget> on State<T> {
+  Timer? _minuta;
+  late DateTime zdaj = izbranCas ?? DateTime.now();
+
+  /// Za teste: stalen čas namesto zdajšnjega.
+  DateTime? get izbranCas;
 
   @override
   void initState() {
     super.initState();
-    // Pozdrav, dan/noč in odštevanje do zlate ure se osvežijo vsako minuto.
     _minuta = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (mounted) setState(() => _zdaj = widget.cas ?? DateTime.now());
+      if (mounted) setState(() => zdaj = izbranCas ?? DateTime.now());
     });
   }
 
   @override
   void dispose() {
-    _minuta.cancel();
+    _minuta?.cancel();
     super.dispose();
   }
+}
 
-  String get _nasvet {
-    final danVLetu = _zdaj.difference(DateTime(_zdaj.year)).inDays;
-    return _nasveti[danVLetu % _nasveti.length];
-  }
+class _GlavaDomovState extends State<GlavaDomov> with _MinutniCas<GlavaDomov> {
+  @override
+  DateTime? get izbranCas => widget.cas;
 
   @override
   Widget build(BuildContext context) {
-    final stanje = _StanjeDneva(
-      _zdaj,
-      SoncniCas.zaDan(_zdaj),
-      SoncniCas.zaDan(DateTime(_zdaj.year, _zdaj.month, _zdaj.day + 1)),
-    );
+    final stanje = _StanjeDneva.zdaj(zdaj);
     final tema = Theme.of(context);
     final s = stanje.prikazani;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(Zaobljenost.glava),
+      // Zaobljena sta le zgornja kota (nad fotografijo), spodnji rob je raven.
+      borderRadius: const BorderRadius.vertical(
+        top: Radius.circular(Zaobljenost.glava),
+      ),
       child: ColoredBox(
         color: tema.cardTheme.color ?? tema.colorScheme.surface,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Fotografija(
-              noc: stanje.noc,
-              pozdrav:
-                  '${stanje.pozdrav}, '
-                  '${widget.ime.isEmpty ? 'ribič' : widget.ime}',
-              nasvet: _nasvet,
-              vreme: _vreme,
-            ),
             if (s != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -162,6 +200,13 @@ class _StanjeDneva {
   final SoncniCas? jutri;
 
   _StanjeDneva(this.zdaj, this.danes, this.jutri);
+
+  /// Stanje za trenutek [t] (sonce za Ljubljano danes in jutri).
+  factory _StanjeDneva.zdaj(DateTime t) => _StanjeDneva(
+    t,
+    SoncniCas.zaDan(t),
+    SoncniCas.zaDan(DateTime(t.year, t.month, t.day + 1)),
+  );
 
   bool get noc {
     final d = danes;
@@ -253,109 +298,110 @@ class _Fotografija extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final besedilo = Theme.of(context).textTheme;
+    // Vsebina se začne pod statusno vrstico in vrstico z naslovom.
+    final podVrstico = MediaQuery.paddingOf(context).top + kToolbarHeight;
 
-    return LayoutBuilder(
-      builder: (context, omejitve) => SizedBox(
-        height: (omejitve.maxWidth * 0.52).clamp(190.0, 260.0),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // Ribič je desno od sredine; spodnji del slike (voda) ostane viden.
-            ExcludeSemantics(
-              child: Image.asset(
-                _fotografija,
-                fit: BoxFit.cover,
-                alignment: const Alignment(0, 0.4),
+    return ClipRect(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Ribič je desno od sredine; spodnji del slike (voda) ostane viden.
+          ExcludeSemantics(
+            child: Image.asset(
+              _fotografija,
+              fit: BoxFit.cover,
+              alignment: const Alignment(0, 0.4),
+            ),
+          ),
+          // Zatemnitev: podnevi zgoraj za berljiv naslov in pozdrav,
+          // ponoči nočno nebo.
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: noc
+                    ? [
+                        Paleta.nocNeboZgoraj.withValues(alpha: 0.88),
+                        Paleta.nocNeboSpodaj.withValues(alpha: 0.62),
+                      ]
+                    : [
+                        Paleta.tolmun.withValues(alpha: 0.75),
+                        Paleta.tolmun.withValues(alpha: 0.4),
+                        Paleta.tolmun.withValues(alpha: 0),
+                        Paleta.tolmun.withValues(alpha: 0.3),
+                      ],
+                stops: noc ? null : const [0, 0.35, 0.65, 1],
               ),
             ),
-            // Zatemnitev: podnevi zgoraj za berljiv pozdrav, ponoči nočno nebo.
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: noc
-                      ? [
-                          Paleta.nocNeboZgoraj.withValues(alpha: 0.88),
-                          Paleta.nocNeboSpodaj.withValues(alpha: 0.62),
-                        ]
-                      : [
-                          Paleta.tolmun.withValues(alpha: 0.6),
-                          Paleta.tolmun.withValues(alpha: 0),
-                          Paleta.tolmun.withValues(alpha: 0.25),
-                        ],
-                  stops: noc ? null : const [0, 0.55, 1],
-                ),
-              ),
-            ),
+          ),
 
-            // Pozdrav in nasvet zgoraj; ponoči desno luna.
-            Positioned(
-              left: Razmik.xl,
-              right: noc ? 76 : Razmik.xl,
-              top: Razmik.xl,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      pozdrav,
-                      maxLines: 1,
-                      style: besedilo.headlineMedium?.copyWith(
-                        color: Paleta.naBarvi,
-                        fontWeight: FontWeight.w800,
-                        shadows: _senca,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: Razmik.xs),
-                  Text(
-                    nasvet,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: besedilo.bodyMedium?.copyWith(
+          // Pozdrav in nasvet zgoraj; ponoči desno luna.
+          Positioned(
+            left: Razmik.xl,
+            right: noc ? 76 : Razmik.xl,
+            top: podVrstico + Razmik.xs,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    pozdrav,
+                    maxLines: 1,
+                    style: besedilo.headlineMedium?.copyWith(
                       color: Paleta.naBarvi,
+                      fontWeight: FontWeight.w800,
                       shadows: _senca,
                     ),
                   ),
-                ],
-              ),
-            ),
-            if (noc)
-              Positioned(
-                right: Razmik.l,
-                top: Razmik.l,
-                child: Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: Paleta.naBarvi.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.nightlight_round,
-                    color: Paleta.luna,
-                    size: 26,
-                    semanticLabel: 'Noč',
+                ),
+                const SizedBox(height: Razmik.xs),
+                Text(
+                  nasvet,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: besedilo.bodyMedium?.copyWith(
+                    color: Paleta.naBarvi,
+                    shadows: _senca,
                   ),
                 ),
-              ),
-
-            // Vreme spodaj levo.
+              ],
+            ),
+          ),
+          if (noc)
             Positioned(
-              left: Razmik.xl,
-              bottom: Razmik.l,
-              child: FutureBuilder<Vreme?>(
-                future: vreme,
-                builder: (context, snap) => snap.data == null
-                    ? const SizedBox.shrink()
-                    : _VremePilula(snap.data!, noc: noc),
+              right: Razmik.l,
+              top: podVrstico,
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Paleta.naBarvi.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.nightlight_round,
+                  color: Paleta.luna,
+                  size: 26,
+                  semanticLabel: 'Noč',
+                ),
               ),
             ),
-          ],
-        ),
+
+          // Vreme spodaj levo, nad delom, ki ga prekrije kartica.
+          Positioned(
+            left: Razmik.xl,
+            bottom: GlavaFotografija.prekrivanje + Razmik.m,
+            child: FutureBuilder<Vreme?>(
+              future: vreme,
+              builder: (context, snap) => snap.data == null
+                  ? const SizedBox.shrink()
+                  : _VremePilula(snap.data!, noc: noc),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -419,7 +465,7 @@ class _VremePilula extends StatelessWidget {
 /// zahodom), njuna dolžina je izračunana iz dejanske dolžine dneva. Podnevi je
 /// na loku sonce na trenutni legi, ponoči je lok pikčast. Ob obročkih na loku
 /// sta uri konca jutranje in začetka večerne zlate ure, v loku odštevanje,
-/// pod obzorjem pa vzhod, trenutni čas in zahod – vsak pod svojo točko.
+/// pod obzorjem pa vzhod in zahod – vsak pod svojim koncem loka.
 class _PotSonca extends StatelessWidget {
   final _StanjeDneva stanje;
   final SoncniCas sonce; // prikazani časi (po zahodu jutrišnji)
@@ -436,12 +482,9 @@ class _PotSonca extends StatelessWidget {
     final rb = context.ribartes;
     final (oznaka, vrednost) = stanje.doZlateUre;
 
-    return Container(
+    // Brez lastnega ozadja – lok je neposredno na beli kartici.
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Razmik.s),
-      decoration: BoxDecoration(
-        color: glavna.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(Zaobljenost.kartica),
-      ),
       child: LayoutBuilder(
         builder: (context, omejitve) {
           final sirina = omejitve.maxWidth;
@@ -460,8 +503,8 @@ class _PotSonca extends StatelessWidget {
             fontWeight: FontWeight.w700,
           );
 
-          // Čas pod točko na obzorju (vzhod, zdaj, zahod).
-          Widget cas(double x, String ura, String opis, {bool krepko = true}) {
+          // Čas pod koncem loka na obzorju (vzhod, zahod).
+          Widget cas(double x, String ura, String opis) {
             return Positioned(
               left: x - 40,
               width: 80,
@@ -471,8 +514,7 @@ class _PotSonca extends StatelessWidget {
                   Text(
                     ura,
                     style: besedilo.titleMedium?.copyWith(
-                      fontWeight: krepko ? FontWeight.w800 : FontWeight.w600,
-                      color: krepko ? null : glavna,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   Text(
@@ -487,7 +529,7 @@ class _PotSonca extends StatelessWidget {
           return Semantics(
             label:
                 'Vzhod ${formatUra(sonce.vzhod)}, zahod ${formatUra(sonce.zahod)}, '
-                'zdaj ${formatUra(stanje.zdaj)}. Zlata ura do '
+                'Zlata ura do '
                 '${formatUra(sonce.konecJutranjeZlateUre)} in od '
                 '${formatUra(sonce.zacetekVecerneZlateUre)}. $oznaka: $vrednost',
             excludeSemantics: true,
@@ -520,8 +562,9 @@ class _PotSonca extends StatelessWidget {
                           child: Text(
                             vrednost,
                             maxLines: 1,
-                            style: besedilo.titleLarge?.copyWith(
+                            style: besedilo.headlineSmall?.copyWith(
                               fontWeight: FontWeight.w800,
+                              color: glavna,
                             ),
                           ),
                         ),
@@ -571,12 +614,6 @@ class _PotSonca extends StatelessWidget {
                   ),
 
                   cas(sredisce.dx - polmer, formatUra(sonce.vzhod), 'vzhod'),
-                  cas(
-                    sredisce.dx,
-                    formatUra(stanje.zdaj),
-                    'zdaj',
-                    krepko: false,
-                  ),
                   cas(sredisce.dx + polmer, formatUra(sonce.zahod), 'zahod'),
                 ],
               ),
@@ -679,14 +716,14 @@ class _LokSonca extends CustomPainter {
     }
     for (final d in [z, 1 - z]) {
       final t = _tocka(d);
-      c.drawCircle(t, 3.5, Paint()..color = Paleta.naBarvi);
+      c.drawCircle(t, 5.5, Paint()..color = Paleta.naBarvi);
       c.drawCircle(
         t,
-        3.5,
+        5.5,
         Paint()
           ..color = zlato
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5,
+          ..strokeWidth = 2,
       );
     }
 
