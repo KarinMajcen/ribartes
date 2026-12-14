@@ -42,11 +42,10 @@ class Paleta {
   static const srebro = Color(0xFFB8C4C0); // 2. mesto na odru
   static const bron = Color(0xFFC98A5A); // 3. mesto na odru
 
-  // Glava domačega zaslona – nočna zatemnitev fotografije, luna in sonce.
+  // Glava domačega zaslona – nočna zatemnitev fotografije in luna.
   static const nocNeboZgoraj = Color(0xFF0B1D3A);
   static const nocNeboSpodaj = Color(0xFF1F2F5C);
   static const luna = Color(0xFFFFF8E1);
-  static const sonce = Color(0xFFFFF59D);
 }
 
 /// Razmiki (večkratniki 4) – uporabljaj te namesto poljubnih številk.
