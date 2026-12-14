@@ -111,3 +111,6 @@ flutter_launcher_icons:
   remove_alpha_ios: true
   adaptive_icon_background: "#0E7C6B"
   adaptive_icon_foreground: "assets/icon/ikona_ospredje.png"
+  # Enobarvna različica za tematske ikone (Android 13+): brez nje zaganjalnik
+  # ikono pomanjša in postavi na obarvan krog.
+  adaptive_icon_monochrome: "assets/icon/ikona_enobarvna.png"
