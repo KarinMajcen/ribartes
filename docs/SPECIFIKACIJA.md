@@ -177,6 +177,7 @@ Scenario: uspešen nakup dnevne dovolilnice
   And tapne »Plačaj« in potrdi simulirano plačilo
   Then dovolilnica se shrani z veljavnostjo od 28. 11. 2026 00:00 do 28. 11. 2026 23:59
   And odpre se zaslon z QR kodo nove dovolilnice
+  And gumb »Nazaj« vrne na zavihek »Dovolilnice« s seznamom dovolilnic
 
 Scenario: datum v preteklosti
   Given ribič je na zaslonu »Nakup dovolilnice«

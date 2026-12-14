@@ -6,6 +6,7 @@ import '../services/dovolilnica_service.dart';
 import '../tema/tema.dart';
 import '../utils/format.dart';
 import '../widgets/skupno.dart';
+import 'app_shell.dart';
 import 'dovolilnica_qr_screen.dart';
 
 /// Zaslon "Nakup dovolilnice" – pokriva US-05 in US-10 (popust s točkami).
@@ -97,8 +98,13 @@ class _NakupScreenState extends State<NakupScreen> {
           ),
         ),
       );
-      // Zamenja zaslon nakupa z zaslonom QR kode (gumb Nazaj ne vrne na nakup).
-      Navigator.of(context).pushReplacement(
+      // Po nakupu na zavihek "Dovolilnice" in čezenj nova dovolilnica s QR
+      // kodo. Zaslona nakupa in revirja se zapreta, zato gumb Nazaj vrne na
+      // seznam dovolilnic (ne na nakup).
+      final navigator = Navigator.of(context);
+      AppShell.pojdiNa(Zavihek.dovolilnice);
+      navigator.popUntil((pot) => pot.isFirst);
+      navigator.push(
         MaterialPageRoute(builder: (_) => DovolilnicaQrScreen(id: id)),
       );
     } on NakupNapaka catch (e) {
