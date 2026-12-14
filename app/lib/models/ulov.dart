@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// Točkovanje programa ujemi in spusti (US-09, specifikacija 8.4).
+/// Točkovanje programa ujemi in spusti (US-09, specifikacija 8.6).
 class Tocke {
   static const int zaSpuscenoRibo = 10;
 }
