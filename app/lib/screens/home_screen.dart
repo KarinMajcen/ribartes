@@ -17,7 +17,6 @@ import 'dovolilnica_qr_screen.dart';
 import 'gostilne_screen.dart';
 import 'lestvica_screen.dart';
 import 'nov_ulov_screen.dart';
-import 'preveri_dovolilnico_screen.dart';
 
 /// Domači zaslon.
 ///
@@ -87,8 +86,6 @@ class _HomeScreenState extends State<HomeScreen> {
               final ime = (podatki?['ime'] as String?) ?? '';
               final prvoIme = ime.split(' ').first;
               final tocke = (podatki?['tocke'] as num?)?.toInt() ?? 0;
-              // Vlogo "cuvaj" nastavi upravljavec v bazi; ribič si je ne more sam.
-              final jeCuvaj = podatki?['vloga'] == 'cuvaj';
 
               // Fotografija čez ves vrh zaslona (tudi pod naslovom); kartica s
               // točkami sega čez njen spodnji rob.
@@ -153,13 +150,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     sliver: SliverList.list(
                       children: [
-                        if (jeCuvaj) ...[
-                          _CuvajVrstica(
-                            onTap: () =>
-                                _odpri(const PreveriDovolilnicoScreen()),
-                          ),
-                          const SizedBox(height: Razmik.l),
-                        ],
                         const SizedBox(height: Razmik.s),
 
                         // --- Danes ob vodi ---
@@ -242,7 +232,7 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
           // Vrstica z naslovom in profilom plava nad fotografijo.
-          _ZgornjaVrstica(
+          ZgornjaVrsticaDomov(
             drsnik: _drsnik,
             onProfil: () => _zavihek(Zavihek.profil),
           ),
@@ -256,16 +246,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
 /// Vrstica "RIBARTes" s profilom nad fotografijo. Na vrhu je prosojna (vidi se
 /// fotografija), ko pozdrav zdrsne podnjo, pa se obarva temnozeleno.
-class _ZgornjaVrstica extends StatefulWidget {
+/// Uporablja jo tudi zaslon čuvaja (brez gumba za profil).
+class ZgornjaVrsticaDomov extends StatefulWidget {
   final ScrollController drsnik;
-  final VoidCallback onProfil;
-  const _ZgornjaVrstica({required this.drsnik, required this.onProfil});
+  final VoidCallback? onProfil;
+  const ZgornjaVrsticaDomov({super.key, required this.drsnik, this.onProfil});
 
   @override
-  State<_ZgornjaVrstica> createState() => _ZgornjaVrsticaState();
+  State<ZgornjaVrsticaDomov> createState() => _ZgornjaVrsticaDomovState();
 }
 
-class _ZgornjaVrsticaState extends State<_ZgornjaVrstica> {
+class _ZgornjaVrsticaDomovState extends State<ZgornjaVrsticaDomov> {
   /// Prekrivnost ozadja 0–1. Vrstico zgradimo znova samo, ko se spremeni,
   /// ne ob vsakem premiku drsnika (večino časa je 0 ali 1).
   double _t = 0;
@@ -317,11 +308,12 @@ class _ZgornjaVrsticaState extends State<_ZgornjaVrstica> {
         title: const Text('RIBARTes'),
         titleTextStyle: naslov?.copyWith(color: Paleta.naBarvi),
         actions: [
-          IconButton(
-            tooltip: 'Profil',
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: widget.onProfil,
-          ),
+          if (widget.onProfil != null)
+            IconButton(
+              tooltip: 'Profil',
+              icon: const Icon(Icons.account_circle_outlined),
+              onPressed: widget.onProfil,
+            ),
         ],
       ),
     );
@@ -456,30 +448,6 @@ class _VrsticaDovolilnice extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _CuvajVrstica extends StatelessWidget {
-  final VoidCallback onTap;
-  const _CuvajVrstica({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final barve = Theme.of(context).colorScheme;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: Razmik.l,
-          vertical: Razmik.xs,
-        ),
-        leading: IkonaVKrogu(Icons.qr_code_scanner, barva: barve.primary),
-        title: const Text('Preveri dovolilnico'),
-        subtitle: const Text('Vloga: ribiški čuvaj'),
-        trailing: Icon(Icons.chevron_right, color: barve.primary),
-        onTap: onTap,
       ),
     );
   }

@@ -81,7 +81,8 @@ da lahko preverja tudi brez signala (`DovolilnicaService.prenesiZaRevir`).
 ## Testna računa
 
 - ribič: janez@primer.si / ribolov123
-- čuvaj: cuvaj@primer.si / cuvaj123 (vloga "cuvaj" nastavljena v Firestore)
+- čuvaj: cuvaj@primer.si / cuvaj123 (vloga "cuvaj" nastavljena v Firestore);
+  po prijavi vidi samo `CuvajScreen` (izbira v `auth_gate.dart` po vlogi)
 
 ## Roki
 
