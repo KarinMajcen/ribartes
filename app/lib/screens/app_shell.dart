@@ -12,6 +12,13 @@ import 'ribji_album_screen.dart';
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
 
+  /// Zahteva za preklop zavihka od drugod (npr. z zaslona, ki je odprt nad
+  /// ogrodjem – po nakupu dovolilnice preklopimo na "Dovolilnice").
+  static final _zahteva = ValueNotifier<int?>(null);
+
+  /// Preklopi na zavihek [zavihek] (glej [Zavihek]).
+  static void pojdiNa(int zavihek) => _zahteva.value = zavihek;
+
   @override
   State<AppShell> createState() => _AppShellState();
 }
@@ -20,6 +27,26 @@ class _AppShellState extends State<AppShell> {
   int _zavihek = 0;
 
   void _pojdiNa(int zavihek) => setState(() => _zavihek = zavihek);
+
+  @override
+  void initState() {
+    super.initState();
+    AppShell._zahteva.addListener(_obZahtevi);
+  }
+
+  @override
+  void dispose() {
+    AppShell._zahteva.removeListener(_obZahtevi);
+    super.dispose();
+  }
+
+  void _obZahtevi() {
+    final z = AppShell._zahteva.value;
+    if (z == null) return;
+    _pojdiNa(z);
+    // Ponastavimo, da isto zahtevo lahko pošljemo znova.
+    AppShell._zahteva.value = null;
+  }
 
   @override
   Widget build(BuildContext context) {
