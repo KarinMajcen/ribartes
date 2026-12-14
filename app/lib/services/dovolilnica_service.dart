@@ -5,6 +5,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/dovolilnica.dart';
 import '../models/revir.dart';
+import 'auth_service.dart';
+import 'deljeni_tok.dart';
 
 /// Napaka pri nakupu z že prevedenim sporočilom.
 class NakupNapaka implements Exception {
@@ -25,12 +27,10 @@ class DovolilnicaService {
       'Nakup ni uspel, ni povezave. Denar ni bil bremenjen.';
 
   /// Trenutno stanje točk prijavljenega ribiča (v živo).
-  Stream<int> mojeTocke() {
-    final uid = FirebaseAuth.instance.currentUser!.uid;
-    return _db.collection('uporabniki').doc(uid).snapshots().map(
-          (doc) => (doc.data()?['tocke'] as num?)?.toInt() ?? 0,
-        );
-  }
+  /// Bere isti deljen tok profila kot [AuthService.mojProfil].
+  Stream<int> mojeTocke() => AuthService().mojProfil().map(
+    (doc) => (doc.data()?['tocke'] as num?)?.toInt() ?? 0,
+  );
 
   /// US-05 (+ US-10): ustvari dovolilnico in vrne njen ID.
   ///
@@ -59,39 +59,43 @@ class DovolilnicaService {
     final uporabnikRef = _db.collection('uporabniki').doc(user.uid);
 
     try {
-      await _db.runTransaction((tx) async {
-        var popust = 0;
+      await _db
+          .runTransaction((tx) async {
+            var popust = 0;
 
-        if (unovciTocke) {
-          // Točke preberemo znotraj transakcije – vedno najnovejše stanje.
-          final uporabnik = await tx.get(uporabnikRef);
-          final tocke = (uporabnik.data()?['tocke'] as num?)?.toInt() ?? 0;
-          popust = Popust.izracunaj(tocke: tocke, cena: polnaCena);
-          if (popust == 0) {
-            throw NakupNapaka('Za popust potrebuješ vsaj '
-                '${Popust.tockNaEvro} točk.');
-          }
-          tx.update(uporabnikRef, {
-            'tocke': FieldValue.increment(-popust * Popust.tockNaEvro),
-          });
-        }
+            if (unovciTocke) {
+              // Točke preberemo znotraj transakcije – vedno najnovejše stanje.
+              final uporabnik = await tx.get(uporabnikRef);
+              final tocke = (uporabnik.data()?['tocke'] as num?)?.toInt() ?? 0;
+              popust = Popust.izracunaj(tocke: tocke, cena: polnaCena);
+              if (popust == 0) {
+                throw NakupNapaka(
+                  'Za popust potrebuješ vsaj '
+                  '${Popust.tockNaEvro} točk.',
+                );
+              }
+              tx.update(uporabnikRef, {
+                'tocke': FieldValue.increment(-popust * Popust.tockNaEvro),
+              });
+            }
 
-        tx.set(ref, {
-          'uid': user.uid,
-          'imeRibica': user.displayName ?? user.email ?? '',
-          'revirId': revir.id,
-          'revirIme': revir.ime,
-          'reka': revir.reka,
-          'vrsta': vrsta.name,
-          'veljaOd': Timestamp.fromDate(veljaOd),
-          'veljaDo': Timestamp.fromDate(veljaDo),
-          'polnaCena': polnaCena,
-          'popust': popust,
-          'porabljeneTocke': popust * Popust.tockNaEvro,
-          'cena': polnaCena - popust,
-          'ustvarjena': FieldValue.serverTimestamp(),
-        });
-      }).timeout(const Duration(seconds: 15));
+            tx.set(ref, {
+              'uid': user.uid,
+              'imeRibica': user.displayName ?? user.email ?? '',
+              'revirId': revir.id,
+              'revirIme': revir.ime,
+              'reka': revir.reka,
+              'vrsta': vrsta.name,
+              'veljaOd': Timestamp.fromDate(veljaOd),
+              'veljaDo': Timestamp.fromDate(veljaDo),
+              'polnaCena': polnaCena,
+              'popust': popust,
+              'porabljeneTocke': popust * Popust.tockNaEvro,
+              'cena': polnaCena - popust,
+              'ustvarjena': FieldValue.serverTimestamp(),
+            });
+          })
+          .timeout(const Duration(seconds: 15));
       return ref.id;
     } on NakupNapaka {
       rethrow;
@@ -105,11 +109,16 @@ class DovolilnicaService {
 
   /// US-06: vse dovolilnice prijavljenega ribiča.
   /// Razvrščanje je na napravi, da Firestore ne potrebuje sestavljenega indeksa.
+  /// Deljen tok: domači zaslon, zavihek Dovolilnice in profil.
   Stream<List<Dovolilnica>> mojeDovolilnice() {
     final uid = FirebaseAuth.instance.currentUser!.uid;
-    return _zbirka.where('uid', isEqualTo: uid).snapshots().map(
-          (snap) => snap.docs.map(Dovolilnica.izFirestore).toList(),
-        );
+    return DeljeniTok.za(
+      'dovolilnice:$uid',
+      () => _zbirka
+          .where('uid', isEqualTo: uid)
+          .snapshots()
+          .map((snap) => snap.docs.map(Dovolilnica.izFirestore).toList()),
+    );
   }
 
   /// US-11: čuvaj prebere dovolilnico. Bere vedno s strežnika (ne iz
@@ -124,8 +133,9 @@ class DovolilnicaService {
 
   /// Ena dovolilnica po ID-ju (za zaslon s QR kodo).
   Stream<Dovolilnica?> dovolilnica(String id) {
-    return _zbirka.doc(id).snapshots().map(
-          (doc) => doc.exists ? Dovolilnica.izFirestore(doc) : null,
-        );
+    return _zbirka
+        .doc(id)
+        .snapshots()
+        .map((doc) => doc.exists ? Dovolilnica.izFirestore(doc) : null);
   }
 }

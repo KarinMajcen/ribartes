@@ -12,16 +12,26 @@ import '../widgets/prazno_stanje.dart';
 import '../widgets/skupno.dart';
 
 /// Zaslon z QR kodo dovolilnice, ki jo ribič pokaže čuvaju – US-06.
-class DovolilnicaQrScreen extends StatelessWidget {
+class DovolilnicaQrScreen extends StatefulWidget {
   final String id;
   const DovolilnicaQrScreen({super.key, required this.id});
+
+  @override
+  State<DovolilnicaQrScreen> createState() => _DovolilnicaQrScreenState();
+}
+
+class _DovolilnicaQrScreenState extends State<DovolilnicaQrScreen> {
+  // Tok ustvarimo enkrat, ne ob vsakem izrisu (npr. ob menjavi teme).
+  late final Stream<Dovolilnica?> _tok = DovolilnicaService().dovolilnica(
+    widget.id,
+  );
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Dovolilnica')),
       body: StreamBuilder<Dovolilnica?>(
-        stream: DovolilnicaService().dovolilnica(id),
+        stream: _tok,
         builder: (context, snapshot) {
           if (snapshot.hasError) return const NapakaNalaganja('Dovolilnice');
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -59,23 +69,27 @@ class _VsebinaState extends State<_Vsebina>
     vsync: this,
     duration: const Duration(seconds: 3),
   );
-  late final Timer _ura;
-  DateTime _zdaj = DateTime.now();
+  late final Timer _preverjanje;
+  late StanjeDovolilnice _stanje = widget.d.stanje;
 
   @override
   void initState() {
     super.initState();
     _uskladiAnimacijo();
-    _ura = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      setState(() => _zdaj = DateTime.now());
-      _uskladiAnimacijo(); // dovolilnica med ogledom začne veljati ali poteče
+    // Zaslon se na novo zgradi le, ko dovolilnica med ogledom začne veljati
+    // ali poteče. Uro, ki teče vsako sekundo, izriše ločen gradnik _ZivaUra,
+    // da se QR koda ne kodira in riše znova vsako sekundo.
+    _preverjanje = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || widget.d.stanje == _stanje) return;
+      setState(() => _stanje = widget.d.stanje);
+      _uskladiAnimacijo();
     });
   }
 
   @override
   void didUpdateWidget(_Vsebina star) {
     super.didUpdateWidget(star);
+    _stanje = widget.d.stanje;
     _uskladiAnimacijo();
   }
 
@@ -92,37 +106,39 @@ class _VsebinaState extends State<_Vsebina>
 
   @override
   void dispose() {
-    _ura.cancel();
+    _preverjanje.cancel();
     _vrtenje.dispose();
     super.dispose();
   }
 
   static const _debelinaObroca = 5.0;
 
-  String _dvomestno(int n) => n.toString().padLeft(2, '0');
-
   @override
   Widget build(BuildContext context) {
     final d = widget.d;
     final besedilo = Theme.of(context).textTheme;
-    final veljavna = d.stanje == StanjeDovolilnice.veljavna;
+    final veljavna = _stanje == StanjeDovolilnice.veljavna;
 
-    final qr = Container(
-      padding: const EdgeInsets.all(Razmik.l),
-      decoration: BoxDecoration(
-        color: Paleta.kamen, // QR koda potrebuje svetlo ozadje za skeniranje
-        borderRadius: BorderRadius.circular(Zaobljenost.kartica),
-      ),
-      child: QrImageView(
-        data: d.qrVsebina,
-        version: QrVersions.auto,
-        size: 240,
-        semanticsLabel: 'QR koda dovolilnice',
+    // RepaintBoundary: vrteči se obroč okoli QR kode se riše 60-krat na
+    // sekundo, QR koda v njem pa le enkrat.
+    final qr = RepaintBoundary(
+      child: Container(
+        padding: const EdgeInsets.all(Razmik.l),
+        decoration: BoxDecoration(
+          color: Paleta.kamen, // QR koda potrebuje svetlo ozadje za skeniranje
+          borderRadius: BorderRadius.circular(Zaobljenost.kartica),
+        ),
+        child: QrImageView(
+          data: d.qrVsebina,
+          version: QrVersions.auto,
+          size: 240,
+          semanticsLabel: 'QR koda dovolilnice',
+        ),
       ),
     );
 
     return ListView(
-      padding: Odmik.zaslon.copyWith(top: Razmik.l),
+      padding: Odmik.zaslonDoRoba(context).copyWith(top: Razmik.l),
       children: [
         Center(
           child: veljavna
@@ -134,9 +150,9 @@ class _VsebinaState extends State<_Vsebina>
                       curve: const _NazajNaprej(),
                     ),
                   ),
-                  child: OznakaStanja(d.stanje),
+                  child: OznakaStanja(_stanje),
                 )
-              : OznakaStanja(d.stanje),
+              : OznakaStanja(_stanje),
         ),
         const SizedBox(height: Razmik.l),
         Center(
@@ -173,15 +189,7 @@ class _VsebinaState extends State<_Vsebina>
         if (veljavna)
           Column(
             children: [
-              Text(
-                '${_dvomestno(_zdaj.hour)}:${_dvomestno(_zdaj.minute)}:'
-                '${_dvomestno(_zdaj.second)}',
-                textAlign: TextAlign.center,
-                style: besedilo.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
+              const _ZivaUra(),
               Text(
                 'Živa dovolilnica · posnetek zaslona ne velja',
                 textAlign: TextAlign.center,
@@ -243,6 +251,48 @@ class _VsebinaState extends State<_Vsebina>
           style: besedilo.bodySmall,
         ),
       ],
+    );
+  }
+}
+
+/// Ura v živo (hh:mm:ss) – edini del zaslona, ki se osveži vsako sekundo.
+class _ZivaUra extends StatefulWidget {
+  const _ZivaUra();
+
+  @override
+  State<_ZivaUra> createState() => _ZivaUraState();
+}
+
+class _ZivaUraState extends State<_ZivaUra> {
+  late final Timer _ura;
+  DateTime _zdaj = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _ura = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _zdaj = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    _ura.cancel();
+    super.dispose();
+  }
+
+  static String _dvomestno(int n) => n.toString().padLeft(2, '0');
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      '${_dvomestno(_zdaj.hour)}:${_dvomestno(_zdaj.minute)}:'
+      '${_dvomestno(_zdaj.second)}',
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+        fontWeight: FontWeight.bold,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
     );
   }
 }

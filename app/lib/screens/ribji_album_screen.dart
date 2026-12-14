@@ -442,7 +442,10 @@ class _UlovKartica extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final imaFoto = u.fotoPot != null && File(u.fotoPot!).existsSync();
+    // Brez sinhronega preverjanja datoteke ob vsakem izrisu: če fotografije
+    // ni več, errorBuilder pokaže ikono.
+    final pot = u.fotoPot;
+    const ikona = IkonaVKrogu(Icons.phishing, velikost: 56);
     final teza = u.tezaKg == null
         ? ''
         : ' · ${u.tezaKg!.toStringAsFixed(1)} kg';
@@ -454,17 +457,23 @@ class _UlovKartica extends StatelessWidget {
           horizontal: Razmik.l,
           vertical: Razmik.xs,
         ),
-        leading: imaFoto
-            ? ClipRRect(
+        leading: pot == null
+            ? ikona
+            : ClipRRect(
                 borderRadius: BorderRadius.circular(Zaobljenost.gumb),
                 child: Image.file(
-                  File(u.fotoPot!),
+                  File(pot),
                   width: 56,
                   height: 56,
                   fit: BoxFit.cover,
+                  // Sličico dekodiramo v velikosti prikaza, ne v polni
+                  // ločljivosti fotografije (do 1600 px) – manj pomnilnika
+                  // in gladko drsenje po dolgem seznamu.
+                  cacheWidth: (56 * MediaQuery.devicePixelRatioOf(context))
+                      .round(),
+                  errorBuilder: (_, _, _) => ikona,
                 ),
-              )
-            : const IkonaVKrogu(Icons.phishing, velikost: 56),
+              ),
         title: Text(
           '${u.vrstaIme} · ${u.dolzinaCm.toStringAsFixed(0)} cm$teza',
         ),
@@ -502,6 +511,11 @@ class _LeskState extends State<_Lesk> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    // Lastna plast: odblesk se riše vsako sličico, kartica pod njim ne.
+    return RepaintBoundary(child: _odblesk());
+  }
+
+  Widget _odblesk() {
     return AnimatedBuilder(
       animation: _cas,
       builder: (context, _) {

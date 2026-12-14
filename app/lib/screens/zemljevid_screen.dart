@@ -60,6 +60,9 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Android 15 riše do spodnjega roba: napis in kartica morata biti nad
+    // pasom sistemske navigacije.
+    final spodaj = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
       appBar: AppBar(title: const Text('Zemljevid')),
       body: StreamBuilder<List<Revir>>(
@@ -137,7 +140,7 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
                   // Navedba vira – zahtevana pri uporabi OpenStreetMap.
                   Positioned(
                     right: 4,
-                    bottom: 4,
+                    bottom: 4 + spodaj,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
@@ -221,14 +224,14 @@ class _ZemljevidScreenState extends State<ZemljevidScreen> {
                     Positioned(
                       left: Razmik.m,
                       right: Razmik.m,
-                      bottom: Razmik.xl,
+                      bottom: Razmik.xl + spodaj,
                       child: _KarticaRevirja(_izbranRevir!),
                     ),
                   if (_izbranaGostilna != null)
                     Positioned(
                       left: Razmik.m,
                       right: Razmik.m,
-                      bottom: Razmik.xl,
+                      bottom: Razmik.xl + spodaj,
                       child: _KarticaGostilne(_izbranaGostilna!),
                     ),
                 ],

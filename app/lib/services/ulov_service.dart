@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import '../models/revir.dart';
 import '../models/ulov.dart';
 import '../models/vrsta_ribe.dart';
+import 'deljeni_tok.dart';
 
 /// Kaj se je zgodilo ob shranjevanju ulova – zaslon na podlagi tega
 /// prikaže sporočila iz scenarijev US-07, US-08 in US-09.
@@ -29,24 +30,33 @@ class RezultatShranjevanja {
 /// Repozitorij za ulove in vrste rib.
 class UlovService {
   final _db = FirebaseFirestore.instance;
-  CollectionReference<Map<String, dynamic>> get _ulovi => _db.collection('ulovi');
+  CollectionReference<Map<String, dynamic>> get _ulovi =>
+      _db.collection('ulovi');
 
   String get _uid => FirebaseAuth.instance.currentUser!.uid;
 
-  /// Vse vrste rib (kartice albuma), po abecedi.
-  Stream<List<VrstaRibe>> vrsteRib() {
-    return _db.collection('vrste_rib').orderBy('ime').snapshots().map(
-          (s) => s.docs.map(VrstaRibe.izFirestore).toList(),
-        );
-  }
+  /// Vse vrste rib (kartice albuma), po abecedi. Deljen tok: domači
+  /// zaslon, album, profil in »Nov ulov« uporabljajo isto naročnino.
+  Stream<List<VrstaRibe>> vrsteRib() => DeljeniTok.za(
+    'vrste_rib',
+    () => _db
+        .collection('vrste_rib')
+        .orderBy('ime')
+        .snapshots()
+        .map((s) => s.docs.map(VrstaRibe.izFirestore).toList()),
+  );
 
-  /// Ulovi prijavljenega ribiča, najnovejši najprej.
+  /// Ulovi prijavljenega ribiča, najnovejši najprej (deljen tok).
   Stream<List<Ulov>> mojiUlovi() {
-    return _ulovi.where('uid', isEqualTo: _uid).snapshots().map((s) {
-      final seznam = s.docs.map(Ulov.izFirestore).toList();
-      seznam.sort((a, b) => b.datum.compareTo(a.datum));
-      return seznam;
-    });
+    final uid = _uid;
+    return DeljeniTok.za(
+      'ulovi:$uid',
+      () => _ulovi.where('uid', isEqualTo: uid).snapshots().map((s) {
+        final seznam = s.docs.map(Ulov.izFirestore).toList();
+        seznam.sort((a, b) => b.datum.compareTo(a.datum));
+        return seznam;
+      }),
+    );
   }
 
   /// US-12: začetek tega tedna (ponedeljek ob 00:00, lokalni čas).
@@ -60,8 +70,10 @@ class UlovService {
   /// razvrščanje po dolžini sta na napravi, zato ni potreben sestavljen indeks.
   Stream<List<Ulov>> uloviTegaTedna() {
     return _ulovi
-        .where('datum',
-            isGreaterThanOrEqualTo: Timestamp.fromDate(zacetekTedna()))
+        .where(
+          'datum',
+          isGreaterThanOrEqualTo: Timestamp.fromDate(zacetekTedna()),
+        )
         .snapshots()
         .map((s) => s.docs.map(Ulov.izFirestore).toList());
   }
@@ -72,11 +84,9 @@ class UlovService {
     final batch = _db.batch();
     batch.delete(_ulovi.doc(ulov.id));
     if (ulov.spuscena) {
-      batch.set(
-        _db.collection('uporabniki').doc(ulov.uid),
-        {'tocke': FieldValue.increment(-Tocke.zaSpuscenoRibo)},
-        SetOptions(merge: true),
-      );
+      batch.set(_db.collection('uporabniki').doc(ulov.uid), {
+        'tocke': FieldValue.increment(-Tocke.zaSpuscenoRibo),
+      }, SetOptions(merge: true));
     }
     // Brez povezave se izbris izvede lokalno in pošlje kasneje.
     try {
@@ -149,14 +159,10 @@ class UlovService {
     if (spuscena) {
       // "zadnjiUlov" pove varnostnim pravilom, kateri ulov je prinesel točke –
       // brez tega pravila povečanja točk ne dovolijo (docs/firestore.rules).
-      batch.set(
-        _db.collection('uporabniki').doc(uid),
-        {
-          'tocke': FieldValue.increment(Tocke.zaSpuscenoRibo),
-          'zadnjiUlov': ulovRef.id,
-        },
-        SetOptions(merge: true),
-      );
+      batch.set(_db.collection('uporabniki').doc(uid), {
+        'tocke': FieldValue.increment(Tocke.zaSpuscenoRibo),
+        'zadnjiUlov': ulovRef.id,
+      }, SetOptions(merge: true));
     }
 
     // Za razliko od nakupa je ulov dovoljeno shraniti brez povezave:

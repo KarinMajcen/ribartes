@@ -37,6 +37,11 @@ class GlavaFotografija extends StatefulWidget {
   /// Koliko spodnjega dela fotografije prekrije kartica pod njo.
   static const prekrivanje = 28.0;
 
+  /// Fotografijo dekodira vnaprej (med uvodnim zaslonom), da se domači
+  /// zaslon prikaže takoj cel, brez praznega vrha in poznejšega "preblisk".
+  static Future<void> predpomni(BuildContext context) =>
+      precacheImage(const AssetImage(_fotografija), context);
+
   @override
   State<GlavaFotografija> createState() => _GlavaFotografijaState();
 }

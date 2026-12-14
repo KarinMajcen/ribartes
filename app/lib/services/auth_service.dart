@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show ValueNotifier;
 
+import 'deljeni_tok.dart';
+
 /// Napaka z že prevedenim sporočilom, ki ga zaslon prikaže uporabniku.
 class AuthNapaka implements Exception {
   final String sporocilo;
@@ -23,8 +25,14 @@ class AuthService {
   User? get trenutniUporabnik => _auth.currentUser;
 
   /// Tok profila prijavljenega uporabnika (ime, točke, vloga) iz zbirke "uporabniki".
-  Stream<DocumentSnapshot<Map<String, dynamic>>> mojProfil() =>
-      _db.collection('uporabniki').doc(_auth.currentUser!.uid).snapshots();
+  /// Deljen tok – iz istega dokumenta bereta tudi domači zaslon in nakup.
+  Stream<DocumentSnapshot<Map<String, dynamic>>> mojProfil() {
+    final uid = _auth.currentUser!.uid;
+    return DeljeniTok.za(
+      'uporabnik:$uid',
+      () => _db.collection('uporabniki').doc(uid).snapshots(),
+    );
+  }
 
   /// Med registracijo je ribič za trenutek prijavljen (Firebase ob ustvarjanju
   /// računa prijavi samodejno). AuthGate takrat ne preklopi v aplikacijo.
@@ -75,8 +83,12 @@ class AuthService {
     }
   }
 
-  /// US-02: odjava.
-  Future<void> odjava() => _auth.signOut();
+  /// US-02: odjava. Najprej zapre deljene poizvedbe, da ne čakajo na
+  /// zavrnitev pravil (po odjavi bi bile prepovedane).
+  Future<void> odjava() {
+    DeljeniTok.pocistiVse();
+    return _auth.signOut();
+  }
 
   /// Pozabljeno geslo: Firebase pošlje e-pošto s povezavo za novo geslo.
   Future<void> ponastaviGeslo(String email) async {

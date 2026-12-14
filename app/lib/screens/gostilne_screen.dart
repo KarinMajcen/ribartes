@@ -61,7 +61,7 @@ class _GostilneScreenState extends State<GostilneScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Ti ujameš, mi spečemo')),
       body: ListView(
-        padding: Odmik.zaslon,
+        padding: Odmik.zaslonDoRoba(context),
         children: [
           // --- Moje rezervacije (samo prihodnje) ---
           StreamBuilder<List<Rezervacija>>(

@@ -111,7 +111,7 @@ class _LestvicaScreenState extends State<LestvicaScreen> {
 
                     final prikaz = lestvica.take(_najvec).toList();
                     return ListView(
-                      padding: Odmik.zaslon,
+                      padding: Odmik.zaslonDoRoba(context),
                       children: [
                         // Prva tri mesta na zmagovalnem odru, ostali pod njim.
                         _Oder(

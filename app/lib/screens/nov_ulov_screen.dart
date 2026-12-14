@@ -282,6 +282,11 @@ class _NovUlovScreenState extends State<NovUlovScreen> {
                       height: 220,
                       width: double.infinity,
                       fit: BoxFit.cover,
+                      // Predogled v širini zaslona namesto polne ločljivosti.
+                      cacheWidth:
+                          (MediaQuery.sizeOf(context).width *
+                                  MediaQuery.devicePixelRatioOf(context))
+                              .round(),
                     ),
                   ),
                   Positioned(
