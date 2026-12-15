@@ -71,6 +71,6 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Izberi obstoječo fotografijo ulova iz galerije.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Lokacija se uporabi samo za prikaz revirjev v tvoji bližini in se ne shranjuje.</string>
+	<string>Lokacija se uporabi samo za prikaz tvoje lege na zemljevidu in se ne shrani.</string>
 </dict>
 </plist>
