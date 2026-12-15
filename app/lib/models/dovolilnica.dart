@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'revir.dart';
@@ -89,6 +91,10 @@ class Dovolilnica {
   final int popust;
   final int porabljeneTocke;
 
+  /// Kratka koda za ročni vnos pri čuvaju (npr. »ID4821«). Starejše
+  /// dovolilnice je nimajo – pri njih čuvaj vpiše dolgo številko [id].
+  final String? koda;
+
   const Dovolilnica({
     required this.id,
     required this.uid,
@@ -102,6 +108,7 @@ class Dovolilnica {
     required this.cena,
     this.popust = 0,
     this.porabljeneTocke = 0,
+    this.koda,
   });
 
   factory Dovolilnica.izFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
@@ -119,6 +126,7 @@ class Dovolilnica {
       cena: (d['cena'] as num?)?.toDouble() ?? 0,
       popust: (d['popust'] as num?)?.toInt() ?? 0,
       porabljeneTocke: (d['porabljeneTocke'] as num?)?.toInt() ?? 0,
+      koda: d['koda'] as String?,
     );
   }
 
@@ -138,6 +146,21 @@ class Dovolilnica {
     // ID-ji Firestore so iz črk in številk; vse drugo zavrnemo
     // (npr. spletni naslov ali poševnica, ki bi pokvarila poizvedbo).
     return RegExp(r'^[A-Za-z0-9]{10,40}$').hasMatch(v) ? v : null;
+  }
+
+  static const kodaPredpona = 'ID';
+
+  /// Naključna kratka koda »ID« + 4 števke (specifikacija 8.12).
+  static String novaKoda(Random nakljucno) =>
+      '$kodaPredpona${nakljucno.nextInt(10000).toString().padLeft(4, '0')}';
+
+  /// US-11: ročno vpisana kratka koda v obliki »ID4821«. Sprejme tudi male
+  /// črke, presledke, vezaj in same 4 števke (»4821«). Vrne null, če vnos
+  /// ni kratka koda (npr. dolga številka starejše dovolilnice).
+  static String? kodaIzVnosa(String vnos) {
+    final v = vnos.toUpperCase().replaceAll(RegExp(r'[\s\-]'), '');
+    final m = RegExp(r'^(?:ID)?([0-9]{4})$').firstMatch(v);
+    return m == null ? null : '$kodaPredpona${m.group(1)}';
   }
 
   StanjeDovolilnice stanjeOb(DateTime cas) {
