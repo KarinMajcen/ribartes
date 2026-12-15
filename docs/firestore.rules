@@ -104,12 +104,19 @@ service cloud.firestore {
 
     // Ribič ustvari in bere svoje; čuvaj bere vse (US-11).
     // Po nakupu dovolilnice ni mogoče spremeniti (npr. podaljšati veljavnosti).
+    // Edina izjema: dovolilnica, kupljena pred uvedbo kratkih kod, sme enkrat
+    // dobiti kodo (ničesar drugega se ne spremeni).
     match /dovolilnice/{id} {
       allow read: if jeLastnik(resource.data.uid) || jeCuvaj();
       allow create: if jeLastnik(request.resource.data.uid)
         && veljavenNakup(request.resource.data)
         && veljavnaKratkaKoda(request.resource.data, id);
-      allow update, delete: if false;
+      allow update: if jeLastnik(resource.data.uid)
+        && !('koda' in resource.data)
+        && 'koda' in request.resource.data
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['koda'])
+        && veljavnaKratkaKoda(request.resource.data, id);
+      allow delete: if false;
 
       // US-05 + US-10: cena mora ustrezati ceniku revirja, veljavnost vrsti
       // dovolilnice, popust pa točkam, ki se v isti transakciji odštejejo.
@@ -175,16 +182,18 @@ service cloud.firestore {
         && zasedbaKode(koda);
       allow delete: if false;
 
-      // Koda se zasede skupaj z novo dovolilnico prijavljenega ribiča, ki
-      // nosi isto kodo in enak konec veljavnosti.
+      // Koda se zasede skupaj z novo dovolilnico prijavljenega ribiča (ali
+      // z njegovo starejšo dovolilnico, ki kode še nima), ki nosi isto kodo
+      // in enak konec veljavnosti.
       function zasedbaKode(koda) {
         let k = request.resource.data;
-        let d = getAfter(pot('dovolilnice', k.dovolilnicaId)).data;
+        let dPot = pot('dovolilnice', k.dovolilnicaId);
+        let d = getAfter(dPot).data;
         return prijavljen()
           && koda.matches('ID[0-9]{4}')
           && k.keys().hasOnly(['dovolilnicaId', 'veljaDo'])
           && k.dovolilnicaId is string
-          && !exists(pot('dovolilnice', k.dovolilnicaId))
+          && (!exists(dPot) || !('koda' in get(dPot).data))
           && d.uid == request.auth.uid
           && d.koda == koda
           && k.veljaDo == d.veljaDo;

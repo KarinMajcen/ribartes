@@ -54,15 +54,20 @@ class _AppShellState extends State<AppShell> {
 
   /// Opomniki (US-14) sledijo dovolilnicam: nova, potekla ali kupljena na
   /// drugem telefonu – načrt se obnovi sam (deljen tok, brez dodatnega branja).
+  /// Starejše veljavne dovolilnice ob tem dobijo kratko kodo za čuvaja.
   StreamSubscription<List<Dovolilnica>>? _dovolilnice;
+  final _dovolilniceService = DovolilnicaService();
 
   @override
   void initState() {
     super.initState();
     AppShell._zahteva.addListener(_obZahtevi);
     _obvestila.odpri.addListener(_obDotikuObvestila);
-    _dovolilnice = DovolilnicaService().mojeDovolilnice().listen(
-      _obvestila.uskladi,
+    _dovolilnice = _dovolilniceService.mojeDovolilnice().listen(
+      (seznam) {
+        _obvestila.uskladi(seznam);
+        _dovolilniceService.dodeliManjkajoceKode(seznam);
+      },
       onError: (_) {}, // brez povezave ostane prejšnji načrt
     );
     // Aplikacijo je morda odprl dotik obvestila, preden je bila prijava znana.
