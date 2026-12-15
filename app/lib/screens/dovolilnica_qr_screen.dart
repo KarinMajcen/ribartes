@@ -199,22 +199,10 @@ class _VsebinaState extends State<_Vsebina>
           ),
         // Kratka koda za ročni vnos, če čuvaj QR kode ne more skenirati.
         if (d.koda != null) ...[
-          const SizedBox(height: Razmik.m),
-          Text(
-            'Koda za čuvaja',
-            textAlign: TextAlign.center,
-            style: besedilo.bodySmall,
-          ),
-          SelectableText(
-            d.koda!,
-            textAlign: TextAlign.center,
-            style: besedilo.headlineMedium?.copyWith(
-              letterSpacing: 4,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
+          const SizedBox(height: Razmik.l),
+          Center(child: _KodaZaCuvaja(d.koda!)),
         ],
-        const SizedBox(height: Razmik.l),
+        const SizedBox(height: Razmik.xl),
         Text(
           d.revirIme,
           style: besedilo.headlineSmall,
@@ -270,6 +258,52 @@ class _VsebinaState extends State<_Vsebina>
             style: besedilo.bodySmall,
           ),
       ],
+    );
+  }
+}
+
+/// Kratka koda v eni vrstici, v beli kartici s tankim robom: ikona,
+/// oznaka in koda. Kodo je mogoče kopirati.
+class _KodaZaCuvaja extends StatelessWidget {
+  final String koda;
+  const _KodaZaCuvaja(this.koda);
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final rb = context.ribartes;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        Razmik.l,
+        Razmik.s,
+        Razmik.l,
+        Razmik.s,
+      ),
+      decoration: BoxDecoration(
+        color: tema.cardTheme.color ?? tema.colorScheme.surface,
+        borderRadius: BorderRadius.circular(Zaobljenost.gumb),
+        border: Border.all(color: rb.rob),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.keyboard_outlined, size: 20, color: rb.nevtralno),
+          const SizedBox(width: Razmik.s),
+          Text(
+            'Koda za čuvaja',
+            style: tema.textTheme.bodyMedium?.copyWith(color: rb.nevtralno),
+          ),
+          const SizedBox(width: Razmik.m),
+          SelectableText(
+            koda,
+            style: tema.textTheme.titleLarge?.copyWith(
+              color: tema.colorScheme.primary,
+              letterSpacing: 2,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
