@@ -491,7 +491,7 @@ Teden se začne v ponedeljek ob 00:00. Prikazanih je največ 10 mest; ulovi brez
 ```gherkin
 Scenario: uspešna rezervacija
   Given ribič je na zaslonu »Ti ujameš, mi spečemo« (Gostilne)
-  When izbere »Gostilna Pri Soči«, uro 13:00 in tapne »Rezerviraj ob 13:00«
+  When izbere »Gostilna Pri Soči«, 1 osebo, uro 13:00 in tapne »Rezerviraj ob 13:00 · 12,00 €«
   Then rezervacija se shrani
   And izpiše se »Rezervacija potrjena za 13:00.«
 
@@ -503,7 +503,7 @@ Scenario: ura v preteklosti
 
 Scenario: brez povezave
   Given naprava nima internetne povezave
-  When ribič tapne »Rezerviraj ob 13:00«
+  When ribič tapne »Rezerviraj ob 13:00 · 12,00 €«
   Then rezervacija se ne shrani
   And izpiše se »Rezervacija ni uspela, ni povezave. Poskusi znova.«
 
@@ -780,7 +780,7 @@ Moje prihodnje rezervacije z gumbom za preklic in seznam partnerskih gostiln s k
 
 ![Rezervacija](img/rezervacija.png)
 
-Izbira dneva, prostih ur (8.11), števila oseb (1–8), ulova, ki naj ga pripravijo, in opombe. Gumb »Izberi uro« postane »Rezerviraj ob …«, ko je ura izbrana. **Pokriva:** US-13
+Izbira dneva, prostih ur (8.11), števila oseb (1–8), ulova, ki naj ga pripravijo (neobvezno; ponujeni so ulovi zadnjih 7 dni, ki niso bili vrnjeni v reko), in opombe. Gumb »Izberi uro« postane »Rezerviraj ob … · cena«, ko je ura izbrana. **Pokriva:** US-13
 
 #### Zaslon čuvaja
 
@@ -1043,7 +1043,7 @@ Redke vrste (zlate kartice v albumu) določa aplikacija po ID-ju (`soska-postrv`
 | id | string | da | Naključni ID. |
 | uid, imeRibica | string | da | Ribič. |
 | gostilnaId, gostilnaIme, kraj | string | da | Gostilna. |
-| termin | timestamp | da | V prihodnosti, največ 31 dni naprej. |
+| termin | timestamp | da | V prihodnosti; pravila dopuščajo največ 31 dni naprej (aplikacija ponudi dneve do 30 dni naprej, zato je vsak termin znotraj te meje). |
 | steviloOseb | number | da | Od 1 do 8. |
 | ulovId, ulovOpis | string | ne | Ulov, ki naj ga pripravijo (mora biti ribičev). |
 | opomba | string | da | Do 200 znakov, lahko prazna. |
