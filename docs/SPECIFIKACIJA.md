@@ -456,7 +456,7 @@ Scenario: brez signala, dovolilnica ni shranjena
   Then prikaže se »Ni povezave – dovolilnice ni mogoče preveriti«
 ```
 
-Če čuvaj revirja ne izbere (»Ne preverjaj revirja«), aplikacija revirja dovolilnice ne primerja. Pod vsakim rezultatom je kratek šaljiv komentar strica ribiča (npr. »Hmpf. Vse v redu. Lahko ribari.«).
+Če čuvaj revirja ne izbere (»Ne preverjaj revirja«), aplikacija revirja dovolilnice ne primerja. Potekla dovolilnica za drug revir se prikaže kot »Ni veljavna – potekla …«, ker potekla dovolilnica ne velja nikjer. Pod vsakim rezultatom je kratek šaljiv komentar strica ribiča (npr. »Hmpf. Vse v redu. Lahko ribari.«).
 
 Preverjanje brez signala uporablja lokalno shrambo Firestore: ob izbiri revirja aplikacija prenese vse dovolilnice tega revirja. Rezultat je tako star kot zadnji prenos, zato je vidno označen. Kriptografsko podpisanih QR kod, ki bi jih bilo mogoče preveriti brez kakršnih koli podatkov, ta različica nima, ker bi podpis zahteval strežnik (ključ v aplikaciji bi bilo mogoče prebrati).
 

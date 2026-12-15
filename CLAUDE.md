@@ -78,10 +78,11 @@ pas `Europe/Belgrade`, ker skrčena baza `timezone` nima povezave Europe/Ljublja
 Čuvaj ob izbiri revirja prenese njegove dovolilnice v shrambo Firestore,
 da lahko preverja tudi brez signala (`DovolilnicaService.prenesiZaRevir`).
 
-## Testna računa
+## Testni računi
 
 - ribič: janez@primer.si / ribolov123
-- čuvaj: cuvaj@primer.si / cuvaj123 (vloga "cuvaj" nastavljena v Firestore);
+- ribič (na emulatorju): test2@gmail.com / tester3 (ime "tester3")
+- čuvaj: cuvaj2@gmail.com / cuvaj2 (vloga "cuvaj" nastavljena v Firestore);
   po prijavi vidi samo `CuvajScreen` (izbira v `auth_gate.dart` po vlogi)
 
 ## Roki
