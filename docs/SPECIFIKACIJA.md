@@ -790,9 +790,9 @@ Fotografija s pozdravom, kartica »Preveri dovolilnico« z gumbom »Skeniraj«, 
 
 #### Preveri dovolilnico
 
-![Preveri dovolilnico](img/preveri.png)
+<img src="img/preveri-veljavna.png" alt="Preveri dovolilnico – veljavna" width="45%"> <img src="img/preveri.png" alt="Preveri dovolilnico – potekla" width="45%">
 
-Izbira revirja (prenos dovolilnic za delo brez signala), kamera z okvirjem za QR kodo, svetilka, ročni vnos številke in plošča z rezultatom v bledi barvi izida (zelena, jantarna, rdeča, siva) s podatki dovolilnice in komentarjem strica ribiča. Na sliki: potekla dovolilnica, preverjena z ročnim vnosom. **Pokriva:** US-11
+Izbira revirja (prenos dovolilnic za delo brez signala), kamera z okvirjem za QR kodo, svetilka, ročni vnos številke in plošča z rezultatom v bledi barvi izida (zelena, jantarna, rdeča, siva) s podatki dovolilnice in komentarjem strica ribiča. Levo: veljavna dovolilnica za izbrani revir Krka – Žužemberk (zeleno »Veljavna«). Desno: potekla dovolilnica (rdeče »Ni veljavna – potekla …«). Obe sta preverjeni z ročnim vnosom številke. **Pokriva:** US-11
 
 ---
 
