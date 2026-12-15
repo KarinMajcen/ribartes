@@ -738,7 +738,7 @@ Aktivne dovolilnice (veljavne in prihodnje) zgoraj, potekle pod »Zgodovina«. V
 
 ![Nov ulov](img/nov-ulov.png)
 
-Vrsta ribe (obvezno), revir, dolžina (obvezno), teža, fotografija (kamera ali galerija) in stikalo »Vrnjena v reko«. **Pokriva:** US-07, US-09
+Vrsta ribe (obvezno), revir (privzeto »Brez revirja«), dolžina (obvezno; vpis ali drsnik z ravnilom in šaljivim komentarjem velikosti), teža, fotografija (kamera ali galerija) in stikalo »Vrnjena v reko« (»Ujemi in spusti: +10 točk«). **Pokriva:** US-07, US-09
 
 #### Ribji album in Moji ulovi
 
@@ -1299,7 +1299,7 @@ stateDiagram-v2
 
 - **Vhod:** koda vremena WMO *k*, temperatura *t* (°C), hitrost vetra *v* (km/h) iz Open-Meteo.
 - **Izhod:** ocena od 1 do 5 in opis (»Slabo – ostani doma«, »Bolj tako«, »Solidno«, »Dobro«, »Odlično – hitro k vodi!«).
-- **Pravilo:** začetna ocena 3; +1 ob oblačnem vremenu (*k* = 2 ali 3); +1 ob rahlem dežju ali pršenju (*k* = 51–61 ali 80); −1 ob močnem dežju (*k* = 63–67, 81, 82); −2 ob nevihti (*k* ≥ 95); −1 ob jasnem vremenu nad 25 °C; −1 pod 2 °C; −1 ob vetru nad 30 km/h. Rezultat se omeji na 1–5.
+- **Pravilo:** začetna ocena 3; +1 ob delno oblačnem ali oblačnem vremenu (*k* = 2 ali 3); +1 ob rahlem dežju ali pršenju (*k* = 51–61 ali 80); −1 ob močnem dežju (*k* = 63–67, 81, 82); −2 ob nevihti (*k* ≥ 95); −1 ob jasnem vremenu nad 25 °C; −1 pod 2 °C; −1 ob vetru nad 30 km/h. Rezultat se omeji na 1–5.
 - **Robni primeri:** brez povezave napovedi ni (»Vreme trenutno ni na voljo«); več slabih pogojev hkrati ne zniža ocene pod 1.
 - **Primer:** oblačno (*k* = 3), 12 °C, veter 10 km/h → 3 + 1 = 4 »Dobro«.
 
@@ -1344,4 +1344,4 @@ stateDiagram-v2
 | 0.1 | 24. 11. 2026 | Prva različica: uvod, uporabniške zgodbe, sledljivost |
 | 0.2 | 25. 11. 2026 | Nefunkcionalne zahteve, osebni podatki in dovoljenja, vmesnik, arhitektura, podatkovni model, zunanji vmesniki, dinamika in algoritmi; posodobljena sledljivost (US-01–US-09) |
 | 0.3 | 14. 12. 2026 | Nove zgodbe US-14–US-17 (opomnik pred potekom dovolilnice, zgodovina dovolilnic, moja lokacija na zemljevidu, deljenje ulova); US-11 preverjanje brez signala in ločen zaslon čuvaja (vidi samo preverjanje); NFR-14 (Crashlytics), NFR-15 (velikost paketa); NFR-07 s samodejnimi testi pravil; lokacija, obvestila in poročila o sesutjih v 3.1; sledljivost US-10–US-17 |
-| 0.4 | 15. 12. 2026 | Pregled skladnosti z aplikacijo: nove scenarije za pozabljeno geslo, odjavo, vreme ob revirju, opozorilo ob dvojnem nakupu, spremembo točk med nakupom, brisanje ulova, drug revir, neobstoječo dovolilnico, ročni vnos pri čuvaju, preklic in rezervacijo brez povezave; popravljeni scenariji US-04 in US-13; obseg z lestvico, gostilnami, zemljevidom in vremenom; tok zaslonov (registracija vodi na prijavo, odjava v profilu) in opisi zaslonov; NFR-07 (ulove berejo vsi prijavljeni, 33 testov); osebni podatki (rezervacije, lestvica, Open-Meteo); podatkovni model z gostilnami, rezervacijami in polji za popust; zunanja vmesnika Open-Meteo in OpenStreetMap; tikanje v vseh sporočilih. Drugi pregled: scenariji za iskanje po reki, neveljavno dolžino, redko in zaklenjeno kartico, dovolilnico, ki še ne velja, in pozabljeno geslo brez e-pošte; natančnejši scenarij prostih ur v gostilni; algoritmi 8.8–8.11 (značke, zlata ura, ribolovna napoved, prosti termini); omejitve iz varnostnih pravil v podatkovnem modelu; vse poizvedbe v 7.2; testi v sledljivosti |
+| 0.4 | 15. 12. 2026 | Pregled skladnosti z aplikacijo: nove scenarije za pozabljeno geslo, odjavo, vreme ob revirju, opozorilo ob dvojnem nakupu, spremembo točk med nakupom, brisanje ulova, drug revir, neobstoječo dovolilnico, ročni vnos pri čuvaju, preklic in rezervacijo brez povezave; popravljeni scenariji US-04 in US-13; obseg z lestvico, gostilnami, zemljevidom in vremenom; tok zaslonov (registracija vodi na prijavo, odjava v profilu) in opisi zaslonov; NFR-07 (ulove berejo vsi prijavljeni, 33 testov); osebni podatki (rezervacije, lestvica, Open-Meteo); podatkovni model z gostilnami, rezervacijami in polji za popust; zunanja vmesnika Open-Meteo in OpenStreetMap; tikanje v vseh sporočilih. Drugi pregled: scenariji za iskanje po reki, neveljavno dolžino, redko in zaklenjeno kartico, dovolilnico, ki še ne velja, in pozabljeno geslo brez e-pošte; natančnejši scenarij prostih ur v gostilni; algoritmi 8.8–8.11 (značke, zlata ura, ribolovna napoved, prosti termini); omejitve iz varnostnih pravil v podatkovnem modelu; vse poizvedbe v 7.2; testi v sledljivosti; novi posnetki zaslonov v 4.2 |
