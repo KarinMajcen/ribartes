@@ -802,7 +802,7 @@ Revirji in gostilne kot oznake na zemljevidu OpenStreetMap z legendo, gumbi za p
 
 ![Tedenska lestvica](img/lestvica.png)
 
-Obdobje tedna, izbira reke, zmagovalni oder za prva tri mesta in seznam do 10. mesta; lastni ulovi so označeni s »Ti«. **Pokriva:** US-12
+Obdobje tedna, izbira reke, zmagovalni oder za prva tri mesta in seznam do 10. mesta; lastni ulovi so označeni s »Ti«. Na posnetku je izbrana Ljubljanica, kjer so bili ta teden vpisani trije ulovi, zato so zasedene vse tri stopnice odra. **Pokriva:** US-12
 
 #### Ti ujameš, mi spečemo (Gostilne)
 
