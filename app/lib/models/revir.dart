@@ -56,11 +56,20 @@ class Revir {
   }
 
   /// US-03: ali revir ustreza iskalnemu nizu (ime, reka ali vrsta ribe).
+  /// Velike in male črke ter šumniki niso pomembni (»soca« najde Sočo).
   bool ustreza(String iskanje) {
-    final q = iskanje.trim().toLowerCase();
+    final q = _poenoti(iskanje.trim());
     if (q.isEmpty) return true;
-    return ime.toLowerCase().contains(q) ||
-        reka.toLowerCase().contains(q) ||
-        vrste.any((v) => v.toLowerCase().contains(q));
+    return _poenoti(ime).contains(q) ||
+        _poenoti(reka).contains(q) ||
+        vrste.any((v) => _poenoti(v).contains(q));
   }
+
+  /// Male črke brez strešic: č, ć → c, š → s, ž → z, đ → d.
+  static String _poenoti(String niz) => niz
+      .toLowerCase()
+      .replaceAll(RegExp('[čć]'), 'c')
+      .replaceAll('š', 's')
+      .replaceAll('ž', 'z')
+      .replaceAll('đ', 'd');
 }

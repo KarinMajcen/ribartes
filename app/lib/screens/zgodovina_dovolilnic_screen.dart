@@ -224,7 +224,10 @@ class _VrsticaRevirja extends StatelessWidget {
     final besedilo = Theme.of(context).textTheme;
     final barve = Theme.of(context).colorScheme;
     return Semantics(
-      label: '$revir: $stevilo dovolilnic, ${formatCena(znesek)}',
+      label:
+          '$revir: $stevilo '
+          '${sklanjaj(stevilo, 'dovolilnica', 'dovolilnici', 'dovolilnice', 'dovolilnic')}, '
+          '${formatCena(znesek)}',
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

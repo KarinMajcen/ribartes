@@ -56,17 +56,21 @@ const _meme = 'Kdo ti je rekel, da lahko tukaj ribariš?!';
 // Scenarij, ko ribič NIMA veljavne dovolilnice (slovenska verzija memea).
 const _brezDovolilnice = [
   _Stavek(_meme, RazpolozenjeStrica.jezen),
-  _Stavek('Državna lastnina, praviš? To ni državna lastnina, to je privatna!',
-      RazpolozenjeStrica.jezen),
-  _Stavek('Pot pod noge, kolega!', RazpolozenjeStrica.jezen),
+  _Stavek(
+    'Državna lastnina, praviš? To ni državna lastnina, to je privatna!',
+    RazpolozenjeStrica.jezen,
+  ),
+  _Stavek('Brez dovolilnice? Pot pod noge!', RazpolozenjeStrica.jezen),
   _Stavek('... Ali pa kupi dovolilnico. 🎫', RazpolozenjeStrica.radoveden),
 ];
 const _brezDodatno = [
   _Stavek('Tukaj lovim jaz. Že od leta 1974.', RazpolozenjeStrica.jezen),
   _Stavek('Kaj me gledaš? Dovolilnico pokaži!', RazpolozenjeStrica.jezen),
   _Stavek('Postrv te gleda. In te sodi.', RazpolozenjeStrica.jezen),
-  _Stavek('Jaz tukaj lovim že, ko je bil Triglav še hribček.',
-      RazpolozenjeStrica.jezen),
+  _Stavek(
+    'Jaz tukaj lovim že, ko je bil Triglav še hribček.',
+    RazpolozenjeStrica.jezen,
+  ),
 ];
 
 // Scenarij, ko ribič IMA veljavno dovolilnico: stric ga pusti pri miru.
@@ -75,20 +79,31 @@ const _zDovolilnico = [
   _Stavek('Potem te pa pustim. Dober prijem! 🎣', RazpolozenjeStrica.vesel),
 ];
 const _zDodatno = [
-  _Stavek('Največjo ribo sem ujel lani. Bila je TOLIKŠNA. 👐', RazpolozenjeStrica.vesel),
+  _Stavek(
+    'Največjo ribo sem ujel lani. Bila je TOLIKŠNA. 👐',
+    RazpolozenjeStrica.vesel,
+  ),
   _Stavek('Če kaj ujameš, je polovica moja.', RazpolozenjeStrica.vesel),
-  _Stavek('Spuščena riba je srečna riba. Pa še +10 točk.', RazpolozenjeStrica.vesel),
+  _Stavek(
+    'Spuščena riba je srečna riba. Pa še +10 točk.',
+    RazpolozenjeStrica.vesel,
+  ),
   _Stavek('Tiho bodi, ribe poslušajo.', RazpolozenjeStrica.radoveden),
 ];
 
 class _StricRibicState extends State<StricRibic> with TickerProviderStateMixin {
   late final AnimationController _vstop = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 700));
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
   late final AnimationController _zibanje = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1800))
-    ..repeat(reverse: true);
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  )..repeat(reverse: true);
   late final AnimationController _usta = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 120));
+    vsync: this,
+    duration: const Duration(milliseconds: 120),
+  );
 
   final _nakljucje = math.Random();
   Timer? _tipkanje;
@@ -193,8 +208,12 @@ class _StricRibicState extends State<StricRibic> with TickerProviderStateMixin {
       if (!mounted) return;
       setState(() => _spi = false);
       HapticFeedback.mediumImpact();
-      _govori(const _Stavek(
-          'A?! Kaj je? Ribe spijo, pa jaz tudi!', RazpolozenjeStrica.jezen));
+      _govori(
+        const _Stavek(
+          'A?! Kaj je? Ribe spijo, pa jaz tudi!',
+          RazpolozenjeStrica.jezen,
+        ),
+      );
     });
   }
 
@@ -203,7 +222,8 @@ class _StricRibicState extends State<StricRibic> with TickerProviderStateMixin {
     if (_spi) return; // spečega ne zbudiš s tapom :)
 
     final zdaj = DateTime.now();
-    final hitro = _zadnjiTap != null &&
+    final hitro =
+        _zadnjiTap != null &&
         zdaj.difference(_zadnjiTap!) < const Duration(milliseconds: 900);
     _tapi = hitro ? _tapi + 1 : 1;
     _zadnjiTap = zdaj;
@@ -263,12 +283,17 @@ class _StricRibicState extends State<StricRibic> with TickerProviderStateMixin {
     final barve = Theme.of(context).colorScheme;
     final razpolozenje = _stavek?.razpolozenje ?? RazpolozenjeStrica.jezen;
 
-    final vstop = CurvedAnimation(parent: _vstop, curve: Curves.elasticOut,
-        reverseCurve: Curves.easeIn);
+    final vstop = CurvedAnimation(
+      parent: _vstop,
+      curve: Curves.elasticOut,
+      reverseCurve: Curves.easeIn,
+    );
 
     return SlideTransition(
-      position: Tween(begin: const Offset(1.3, 0.4), end: Offset.zero)
-          .animate(vstop),
+      position: Tween(
+        begin: const Offset(1.3, 0.4),
+        end: Offset.zero,
+      ).animate(vstop),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -311,8 +336,10 @@ class _StricRibicState extends State<StricRibic> with TickerProviderStateMixin {
                                 ? Padding(
                                     padding: const EdgeInsets.only(top: 8),
                                     child: FilledButton.icon(
-                                      icon: const Icon(Icons.shopping_cart,
-                                          size: 18),
+                                      icon: const Icon(
+                                        Icons.shopping_cart,
+                                        size: 18,
+                                      ),
                                       label: const Text('Kupi dovolilnico'),
                                       onPressed: widget.onKupi,
                                     ),
@@ -330,8 +357,11 @@ class _StricRibicState extends State<StricRibic> with TickerProviderStateMixin {
                         customBorder: const CircleBorder(),
                         child: Padding(
                           padding: const EdgeInsets.all(4),
-                          child: Icon(Icons.close,
-                              size: 16, color: barve.onSurfaceVariant),
+                          child: Icon(
+                            Icons.close,
+                            size: 16,
+                            color: barve.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ),
@@ -342,7 +372,9 @@ class _StricRibicState extends State<StricRibic> with TickerProviderStateMixin {
                       child: CustomPaint(
                         size: const Size(18, 12),
                         painter: _RepOblacka(
-                            barve.surfaceContainerHighest, barve.outline),
+                          barve.surfaceContainerHighest,
+                          barve.outline,
+                        ),
                       ),
                     ),
                   ],
@@ -393,7 +425,11 @@ class StricSlikar extends CustomPainter {
   final double oci; // 1 = odprte, 0 = zaprte
   final RazpolozenjeStrica razpolozenje;
 
-  StricSlikar({required this.usta, required this.oci, required this.razpolozenje});
+  StricSlikar({
+    required this.usta,
+    required this.oci,
+    required this.razpolozenje,
+  });
 
   static const _koza = Color(0xFFF2C29B);
   static const _nos = Color(0xFFE59A76);
@@ -419,11 +455,12 @@ class StricSlikar extends CustomPainter {
       ..moveTo(w * 0.02, h * 0.05)
       ..quadraticBezierTo(-w * 0.12, h * 0.4, -w * 0.06, h * 0.7);
     c.drawPath(
-        vrvica,
-        Paint()
-          ..color = Colors.grey.shade500
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2);
+      vrvica,
+      Paint()
+        ..color = Colors.grey.shade500
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
 
     // --- Telo: srajca in telovnik ---
     final telo = RRect.fromRectAndCorners(
@@ -441,15 +478,19 @@ class StricSlikar extends CustomPainter {
     // žepi telovnika
     p.color = _klobukTrak;
     c.drawRRect(
-        RRect.fromRectAndRadius(
-            Rect.fromLTWH(w * 0.2, h * 0.84, w * 0.16, h * 0.07),
-            const Radius.circular(3)),
-        p);
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * 0.2, h * 0.84, w * 0.16, h * 0.07),
+        const Radius.circular(3),
+      ),
+      p,
+    );
     c.drawRRect(
-        RRect.fromRectAndRadius(
-            Rect.fromLTWH(w * 0.64, h * 0.84, w * 0.16, h * 0.07),
-            const Radius.circular(3)),
-        p);
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * 0.64, h * 0.84, w * 0.16, h * 0.07),
+        const Radius.circular(3),
+      ),
+      p,
+    );
 
     // --- Ušesa in glava ---
     final glavaS = Offset(w * 0.5, h * 0.47);
@@ -462,8 +503,16 @@ class StricSlikar extends CustomPainter {
     // rdeča lica, ko je jezen
     if (razpolozenje == RazpolozenjeStrica.jezen) {
       p.color = Colors.red.withValues(alpha: 0.25);
-      c.drawCircle(Offset(glavaS.dx - r * 0.55, glavaS.dy + r * 0.25), r * 0.2, p);
-      c.drawCircle(Offset(glavaS.dx + r * 0.55, glavaS.dy + r * 0.25), r * 0.2, p);
+      c.drawCircle(
+        Offset(glavaS.dx - r * 0.55, glavaS.dy + r * 0.25),
+        r * 0.2,
+        p,
+      );
+      c.drawCircle(
+        Offset(glavaS.dx + r * 0.55, glavaS.dy + r * 0.25),
+        r * 0.2,
+        p,
+      );
     }
 
     // --- Obrvi (košate, bele) ---
@@ -478,45 +527,65 @@ class StricSlikar extends CustomPainter {
       RazpolozenjeStrica.radoveden => (0.0, -6.0, 0.0, -2.0),
       RazpolozenjeStrica.vesel => (-3.0, -3.0, 0.0, 0.0),
     };
-    c.drawLine(Offset(glavaS.dx - r * 0.62, yObrv + lZun),
-        Offset(glavaS.dx - r * 0.15, yObrv + lNot), obrvi);
-    c.drawLine(Offset(glavaS.dx + r * 0.15, yObrv + dNot),
-        Offset(glavaS.dx + r * 0.62, yObrv + dZun), obrvi);
+    c.drawLine(
+      Offset(glavaS.dx - r * 0.62, yObrv + lZun),
+      Offset(glavaS.dx - r * 0.15, yObrv + lNot),
+      obrvi,
+    );
+    c.drawLine(
+      Offset(glavaS.dx + r * 0.15, yObrv + dNot),
+      Offset(glavaS.dx + r * 0.62, yObrv + dZun),
+      obrvi,
+    );
 
     // --- Oči (mežikanje = višina elipse) ---
     p.color = const Color(0xFF2B2B2B);
     final yOci = glavaS.dy - r * 0.1;
     for (final x in [glavaS.dx - r * 0.38, glavaS.dx + r * 0.38]) {
       c.drawOval(
-          Rect.fromCenter(
-              center: Offset(x, yOci), width: 7, height: math.max(1.2, 9 * oci)),
-          p);
+        Rect.fromCenter(
+          center: Offset(x, yOci),
+          width: 7,
+          height: math.max(1.2, 9 * oci),
+        ),
+        p,
+      );
     }
 
     // --- Nos ---
-    c.drawCircle(Offset(glavaS.dx, glavaS.dy + r * 0.18), r * 0.2,
-        p..color = _nos);
+    c.drawCircle(
+      Offset(glavaS.dx, glavaS.dy + r * 0.18),
+      r * 0.2,
+      p..color = _nos,
+    );
 
     // --- Usta (pod brki) ---
     final yUsta = glavaS.dy + r * 0.62;
     if (razpolozenje == RazpolozenjeStrica.vesel && usta < 0.05) {
       c.drawArc(
-          Rect.fromCenter(center: Offset(glavaS.dx, yUsta - 4), width: 20, height: 14),
-          0.2,
-          math.pi - 0.4,
-          false,
-          Paint()
-            ..color = const Color(0xFF7A2E1F)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 3
-            ..strokeCap = StrokeCap.round);
+        Rect.fromCenter(
+          center: Offset(glavaS.dx, yUsta - 4),
+          width: 20,
+          height: 14,
+        ),
+        0.2,
+        math.pi - 0.4,
+        false,
+        Paint()
+          ..color = const Color(0xFF7A2E1F)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..strokeCap = StrokeCap.round,
+      );
     } else {
       c.drawOval(
-          Rect.fromCenter(
-              center: Offset(glavaS.dx, yUsta),
-              width: 14,
-              height: 2 + 10 * usta),
-          p..color = const Color(0xFF7A2E1F));
+        Rect.fromCenter(
+          center: Offset(glavaS.dx, yUsta),
+          width: 14,
+          height: 2 + 10 * usta,
+        ),
+        p..color = const Color(0xFF7A2E1F),
+      );
     }
 
     // --- Brki (veliki, sivi) ---
@@ -524,12 +593,24 @@ class StricSlikar extends CustomPainter {
     for (final smer in [-1.0, 1.0]) {
       final brk = Path()
         ..moveTo(glavaS.dx, yBrki - 2)
-        ..quadraticBezierTo(glavaS.dx + smer * r * 0.35, yBrki - 10,
-            glavaS.dx + smer * r * 0.75, yBrki + 2)
-        ..quadraticBezierTo(glavaS.dx + smer * r * 0.85, yBrki + 10,
-            glavaS.dx + smer * r * 0.6, yBrki + 8)
-        ..quadraticBezierTo(glavaS.dx + smer * r * 0.3, yBrki + 12,
-            glavaS.dx, yBrki + 5)
+        ..quadraticBezierTo(
+          glavaS.dx + smer * r * 0.35,
+          yBrki - 10,
+          glavaS.dx + smer * r * 0.75,
+          yBrki + 2,
+        )
+        ..quadraticBezierTo(
+          glavaS.dx + smer * r * 0.85,
+          yBrki + 10,
+          glavaS.dx + smer * r * 0.6,
+          yBrki + 8,
+        )
+        ..quadraticBezierTo(
+          glavaS.dx + smer * r * 0.3,
+          yBrki + 12,
+          glavaS.dx,
+          yBrki + 5,
+        )
         ..close();
       c.drawPath(brk, p..color = _brkiSenca);
       c.save();
@@ -541,35 +622,52 @@ class StricSlikar extends CustomPainter {
     // --- Ribiški klobuk ---
     final yKrajevca = glavaS.dy - r * 0.62;
     c.drawOval(
-        Rect.fromCenter(
-            center: Offset(glavaS.dx, yKrajevca), width: r * 2.6, height: r * 0.5),
-        p..color = _klobuk);
+      Rect.fromCenter(
+        center: Offset(glavaS.dx, yKrajevca),
+        width: r * 2.6,
+        height: r * 0.5,
+      ),
+      p..color = _klobuk,
+    );
     final kapa = RRect.fromRectAndCorners(
-      Rect.fromLTWH(glavaS.dx - r * 0.78, yKrajevca - r * 0.72, r * 1.56, r * 0.72),
+      Rect.fromLTWH(
+        glavaS.dx - r * 0.78,
+        yKrajevca - r * 0.72,
+        r * 1.56,
+        r * 0.72,
+      ),
       topLeft: const Radius.circular(18),
       topRight: const Radius.circular(18),
     );
     c.drawRRect(kapa, p..color = _klobuk);
     c.drawRect(
-        Rect.fromLTWH(glavaS.dx - r * 0.78, yKrajevca - r * 0.22, r * 1.56, r * 0.16),
-        p..color = _klobukTrak);
+      Rect.fromLTWH(
+        glavaS.dx - r * 0.78,
+        yKrajevca - r * 0.22,
+        r * 1.56,
+        r * 0.16,
+      ),
+      p..color = _klobukTrak,
+    );
     // muharska muha za trakom
     final muha = Offset(glavaS.dx + r * 0.45, yKrajevca - r * 0.2);
     c.drawCircle(muha, 3.5, p..color = const Color(0xFFE53935));
     c.drawLine(
-        muha,
-        muha.translate(7, -9),
-        Paint()
-          ..color = const Color(0xFFFFC107)
-          ..strokeWidth = 2.5
-          ..strokeCap = StrokeCap.round);
+      muha,
+      muha.translate(7, -9),
+      Paint()
+        ..color = const Color(0xFFFFC107)
+        ..strokeWidth = 2.5
+        ..strokeCap = StrokeCap.round,
+    );
     c.drawLine(
-        muha,
-        muha.translate(10, -3),
-        Paint()
-          ..color = const Color(0xFF4CAF50)
-          ..strokeWidth = 2.5
-          ..strokeCap = StrokeCap.round);
+      muha,
+      muha.translate(10, -3),
+      Paint()
+        ..color = const Color(0xFF4CAF50)
+        ..strokeWidth = 2.5
+        ..strokeCap = StrokeCap.round,
+    );
   }
 
   @override
@@ -592,14 +690,15 @@ class _RepOblacka extends CustomPainter {
       ..close();
     c.drawPath(pot, Paint()..color = polnilo);
     c.drawPath(
-        Path()
-          ..moveTo(0, 0)
-          ..lineTo(s.width * 0.75, s.height)
-          ..lineTo(s.width, 0),
-        Paint()
-          ..color = rob
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5);
+      Path()
+        ..moveTo(0, 0)
+        ..lineTo(s.width * 0.75, s.height)
+        ..lineTo(s.width, 0),
+      Paint()
+        ..color = rob
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
   }
 
   @override
@@ -625,7 +724,9 @@ class StricKomentar extends StatefulWidget {
 class _StricKomentarState extends State<StricKomentar>
     with SingleTickerProviderStateMixin {
   late final AnimationController _usta = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 120));
+    vsync: this,
+    duration: const Duration(milliseconds: 120),
+  );
   Timer? _tipkanje;
   String _prikazano = '';
 

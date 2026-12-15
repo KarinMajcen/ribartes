@@ -15,7 +15,9 @@ class TestniPodatki {
   }
 
   static Future<void> _vnesiZbirko(
-      String zbirka, List<Map<String, Object>> podatki) async {
+    String zbirka,
+    List<Map<String, Object>> podatki,
+  ) async {
     final db = FirebaseFirestore.instance;
     final obstaja = await db.collection(zbirka).limit(1).get();
     if (obstaja.docs.isNotEmpty) return;
@@ -103,12 +105,24 @@ class TestniPodatki {
   ];
 
   static final List<Map<String, Object>> _vrsteRib = [
-    {'id': 'soska-postrv', 'ime': 'soška postrv', 'latinsko': 'Salmo marmoratus'},
-    {'id': 'potocna-postrv', 'ime': 'potočna postrv', 'latinsko': 'Salmo trutta fario'},
+    {
+      'id': 'soska-postrv',
+      'ime': 'soška postrv',
+      'latinsko': 'Salmo marmoratus',
+    },
+    {
+      'id': 'potocna-postrv',
+      'ime': 'potočna postrv',
+      'latinsko': 'Salmo trutta fario',
+    },
     {'id': 'sarenka', 'ime': 'šarenka', 'latinsko': 'Oncorhynchus mykiss'},
     {'id': 'lipan', 'ime': 'lipan', 'latinsko': 'Thymallus thymallus'},
     {'id': 'sulec', 'ime': 'sulec', 'latinsko': 'Hucho hucho'},
-    {'id': 'jezerska-zlatovcica', 'ime': 'jezerska zlatovčica', 'latinsko': 'Salvelinus umbla'},
+    {
+      'id': 'jezerska-zlatovcica',
+      'ime': 'jezerska zlatovčica',
+      'latinsko': 'Salvelinus umbla',
+    },
     {'id': 'klen', 'ime': 'klen', 'latinsko': 'Squalius cephalus'},
     {'id': 'mrena', 'ime': 'mrena', 'latinsko': 'Barbus barbus'},
     {'id': 'podust', 'ime': 'podust', 'latinsko': 'Chondrostoma nasus'},

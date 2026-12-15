@@ -143,8 +143,15 @@ class _Kartica extends StatelessWidget {
 
   void _podrobnosti(BuildContext context) {
     if (stevilo == 0) {
+      // Ime vrste ostane v imenovalniku (»Ujemi lipan« bi bilo slovnično
+      // napačno), zato je na začetku stavka.
+      final ime = vrsta.ime.isEmpty
+          ? 'Ta vrsta'
+          : '${vrsta.ime[0].toUpperCase()}${vrsta.ime.substring(1)}';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Ujemi ${vrsta.ime}, da odkleneš kartico.')),
+        SnackBar(
+          content: Text('$ime: kartica se odklene ob prvem ulovu te vrste.'),
+        ),
       );
       return;
     }
@@ -167,7 +174,7 @@ class _Kartica extends StatelessWidget {
       child: Semantics(
         button: true,
         label: odklenjena
-            ? '${vrsta.ime}, ujetih $stevilo'
+            ? '${vrsta.ime}, število ulovov: $stevilo'
             : '${vrsta.ime}, zaklenjena kartica',
         child: Card(
           margin: EdgeInsets.zero,

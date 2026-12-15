@@ -410,11 +410,11 @@ class _PanelRezultata extends StatelessWidget {
         RazpolozenjeStrica.radoveden,
       ),
       _Izid.potekla => (
-        'Sem vedel! Pot pod noge, kolega! 😤',
+        'Sem vedel! Pot pod noge! 😤',
         RazpolozenjeStrica.vesel,
       ),
       _Izid.seNeVelja => (
-        'Prezgodaj, kolega. Pridi, ko bo veljala.',
+        'Prezgodaj. Pridi, ko bo veljala.',
         RazpolozenjeStrica.radoveden,
       ),
       _Izid.drugRevir => (

@@ -65,8 +65,10 @@ class _GlavaFotografijaState extends State<GlavaFotografija>
     final stanje = _StanjeDneva.zdaj(zdaj);
     return _Fotografija(
       noc: stanje.noc,
-      pozdrav:
-          '${stanje.pozdrav}, ${widget.ime.isEmpty ? 'ribič' : widget.ime}',
+      // Brez imena samo pozdrav (nevtralno, brez »ribič«).
+      pozdrav: widget.ime.isEmpty
+          ? stanje.pozdrav
+          : '${stanje.pozdrav}, ${widget.ime}',
       nasvet: _nasvet,
       jezicek: widget.jezicek
           ? _JezicekSonca(

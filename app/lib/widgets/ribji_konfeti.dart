@@ -34,20 +34,21 @@ class _Delec {
   final double velikost;
 
   _Delec(math.Random r)
-      : x = r.nextDouble(),
-        zamik = r.nextDouble() * 0.4,
-        hitrost = 0.7 + r.nextDouble() * 0.6,
-        vrtenje = (r.nextDouble() - 0.5) * 4,
-        nihaj = 10 + r.nextDouble() * 30,
-        emoji = const ['🐟', '🐠', '🐡', '🎣', '⭐'][r.nextInt(5)],
-        velikost = 20 + r.nextDouble() * 18;
+    : x = r.nextDouble(),
+      zamik = r.nextDouble() * 0.4,
+      hitrost = 0.7 + r.nextDouble() * 0.6,
+      vrtenje = (r.nextDouble() - 0.5) * 4,
+      nihaj = 10 + r.nextDouble() * 30,
+      emoji = const ['🐟', '🐠', '🐡', '🎣', '⭐'][r.nextInt(5)],
+      velikost = 20 + r.nextDouble() * 18;
 }
 
 class _RibjiKonfetiState extends State<RibjiKonfeti>
     with SingleTickerProviderStateMixin {
   late final AnimationController _cas = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 3000))
-    ..forward();
+    vsync: this,
+    duration: const Duration(milliseconds: 3000),
+  )..forward();
   final _delci = List.generate(45, (_) => _Delec(math.Random()));
 
   @override
