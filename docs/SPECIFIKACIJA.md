@@ -39,7 +39,8 @@ Rekreativni ribič mora danes ribolovno dovolilnico kupiti pri ribiški družini
 - opomnik na napravi pred potekom dovolilnice,
 - zgodovino nakupov dovolilnic s skupno porabo,
 - zemljevid revirjev in gostiln s prikazom lastne lege,
-- trenutno vreme ob revirju ter čas sončnega vzhoda, zahoda in zlate ure,
+- trenutno vreme ob revirju z ribolovno napovedjo ter čas sončnega vzhoda, zahoda in zlate ure,
+- značke v profilu ribiča (dosežki iz ulovov),
 - deljenje kartice ulova kot slike v drugih aplikacijah.
 
 **Izven obsega** (v tej različici aplikacija tega ne dela):
@@ -61,8 +62,9 @@ Rekreativni ribič mora danes ribolovno dovolilnico kupiti pri ribiški družini
 | Ribji album | Zbirka kartic vseh vrst rib. Kartica je zaklenjena, dokler ribič te vrste ne ujame prvič. |
 | Ujemi in spusti | Riba, ki jo ribič po ulovu vrne v reko. Zanjo prejme točke. |
 | Točke | Nagrada za ujemi in spusti, ki jo ribič unovči kot popust pri nakupu dovolilnice. |
-| Značka | Dosežek v profilu ribiča (npr. »Prvi ulov«, »Varuh reke«), izračunan iz ulovov; ne shranjuje se. |
-| Zlata ura | Čas okrog sončnega vzhoda in zahoda, ko ribe navadno bolje prijemajo. Prikazana je na domačem zaslonu in ob revirju. |
+| Značka | Dosežek v profilu ribiča (npr. »Prvi ulov«, »Varuh reke«), izračunan iz ulovov; ne shranjuje se (8.8). |
+| Zlata ura | Prva ura po sončnem vzhodu in zadnja ura pred sončnim zahodom, ko ribe po izkušnjah ribičev najbolje prijemajo (8.9). Prikazana je na domačem zaslonu in ob revirju. |
+| Ribolovna napoved | Ocena od 1 do 5, kako dobro bodo ribe prijemale glede na trenutno vreme (8.10). |
 | Čuvaj | Ribiški nadzornik, ki preverja dovolilnice na revirju. V bazi ima uporabnik polje `vloga = "cuvaj"`. Po prijavi vidi samo preverjanje dovolilnic. |
 
 ---
@@ -90,15 +92,15 @@ Scenario: uspešna registracija
 Scenario: e-pošta je že v uporabi
   Given račun z e-pošto »janez@primer.si« že obstaja
   And ribič je na zaslonu »Registracija«
-  When vnese e-pošto »janez@primer.si« in tapne »Ustvari račun«
+  When vnese ime, e-pošto »janez@primer.si« in geslo »ribolov123« ter tapne »Ustvari račun«
   Then račun se ne ustvari
   And izpiše se »Račun s to e-pošto že obstaja.«
 
 Scenario: prekratko geslo
   Given ribič je na zaslonu »Registracija«
-  When vnese geslo »abc« in tapne »Ustvari račun«
+  When vnese ime, e-pošto in geslo »abc« ter tapne »Ustvari račun«
   Then račun se ne ustvari
-  And izpiše se »Geslo mora imeti vsaj 6 znakov.«
+  And pod poljem za geslo se izpiše »Geslo mora imeti vsaj 6 znakov.«
 ```
 
 ### US-02: Prijava in odjava
@@ -136,6 +138,12 @@ Scenario: pozabljeno geslo
   Then Firebase pošlje e-pošto s povezavo za novo geslo
   And izpiše se »Povezavo za novo geslo smo poslali na janez@primer.si.«
 
+Scenario: pozabljeno geslo brez e-pošte
+  Given ribič je na zaslonu »Prijava« in polje za e-pošto je prazno
+  When tapne »Pozabljeno geslo?«
+  Then e-pošta se ne pošlje
+  And izpiše se »Vpiši e-pošto zgoraj, nato tapni »Pozabljeno geslo?«.«
+
 Scenario: odjava
   Given ribič je prijavljen
   When v profilu tapne »Odjava« in potrdi
@@ -160,11 +168,18 @@ Scenario: iskanje po vrsti ribe
   When v iskalno polje vpiše »lipan«
   Then prikažejo se samo revirji, v katerih živi lipan
 
+Scenario: iskanje po reki
+  Given ribič je na zaslonu »Revirji«
+  When v iskalno polje vpiše »soča«
+  Then prikažejo se samo revirji na reki Soči
+
 Scenario: ni zadetkov
   Given ribič je na zaslonu »Revirji«
   When v iskalno polje vpiše »morski pes«
   Then izpiše se »Ni revirjev, ki ustrezajo iskanju«
 ```
+
+Iskanje primerja vpisano besedilo z imenom revirja, reko in vrstami rib; velike in male črke niso pomembne, zadošča del besede (npr. »postr« najde potočno in soško postrv).
 
 ### US-04: Podrobnosti revirja
 
@@ -187,7 +202,8 @@ Scenario: sprememba cene v bazi
 Scenario: vreme ob revirju
   Given revir »Soča – Tolmin« ima znane koordinate
   When ribič odpre njegove podrobnosti
-  Then prikaže se trenutna temperatura, vreme in hitrost vetra ter ura sončnega vzhoda in zahoda
+  Then prikaže se trenutna temperatura, vreme, hitrost vetra in ribolovna napoved (8.10)
+  And prikažeta se ura sončnega vzhoda in zahoda ter jutranja in večerna zlata ura (8.9)
   And brez povezave piše »Vreme trenutno ni na voljo«, ostale podrobnosti pa so prikazane
 ```
 
@@ -202,15 +218,17 @@ Scenario: uspešen nakup dnevne dovolilnice
   Given ribič je na podrobnostih revirja »Soča – Tolmin«
   When tapne »Kupi dovolilnico«
   And izbere vrsto »dnevna« in datum »28. 11. 2026«
-  And tapne »Plačaj« in potrdi simulirano plačilo
+  And tapne »Plačaj 65,00 €« in v oknu »Potrditev plačila« tapne »Potrdi plačilo«
   Then dovolilnica se shrani z veljavnostjo od 28. 11. 2026 00:00 do 28. 11. 2026 23:59
+  And izpiše se »Nakup uspešen. Dobra ribolovna sreča!«
   And odpre se zaslon z QR kodo nove dovolilnice
   And gumb »Nazaj« vrne na zavihek »Dovolilnice« s seznamom dovolilnic
 
-Scenario: datum v preteklosti
+Scenario: datum v preteklosti ali predaleč naprej
   Given ribič je na zaslonu »Nakup dovolilnice«
   When odpre izbiro datuma
   Then preteklih dni ni mogoče izbrati
+  And izbrati je mogoče največ 365 dni naprej
 
 Scenario: ni povezave ob plačilu
   Given naprava nima internetne povezave
@@ -262,7 +280,14 @@ Scenario: uspešen vpis ulova
   When izbere vrsto »soška postrv«, vpiše dolžino 42 cm in težo 0,9 kg
   And fotografira ribo in tapne »Shrani«
   Then ulov se shrani z današnjim datumom
-  And prikaže se na zavihku »Moji ulovi«
+  And izpiše se »Ulov je shranjen.«
+  And zaslon »Nov ulov« se zapre, ulov pa je na zavihku »Moji ulovi«
+
+Scenario: neveljavna dolžina
+  Given ribič je na zaslonu »Nov ulov«
+  When vpiše dolžino 400 cm in tapne »Shrani«
+  Then ulov se ne shrani
+  And pod poljem se izpiše »Med 1 in 300 cm.«
 
 Scenario: manjka vrsta ribe
   Given ribič je na zaslonu »Nov ulov«
@@ -302,6 +327,17 @@ Scenario: odklep nove kartice
   When shrani ulov vrste »soška postrv«
   Then prikaže se okno »Nova kartica!«
   And v »Ribjem albumu« je kartica soške postrvi odklenjena
+
+Scenario: redka kartica
+  Given ribič še ni ujel nobenega sulca
+  When shrani ulov vrste »sulec«
+  Then prikaže se okno »✨ Redka kartica! ✨«
+  And kartica sulca ima v albumu zlat rob
+
+Scenario: zaklenjena kartica
+  Given ribič še ni ujel lipana
+  When v »Ribjem albumu« tapne kartico lipana
+  Then izpiše se »Ujemi lipan, da odkleneš kartico.«
 
 Scenario: prikaz napredka
   Given v bazi je 15 vrst rib
@@ -381,10 +417,15 @@ Scenario: potekla dovolilnica
   When skenira QR kodo dovolilnice, ki je potekla
   Then prikaže se rdeče sporočilo »Ni veljavna – potekla 27. 11. 2026«
 
+Scenario: dovolilnica še ne velja
+  Given čuvaj je na zaslonu »Preveri dovolilnico«
+  When skenira QR kodo dovolilnice, ki začne veljati 1. 12. 2026
+  Then prikaže se jantarno sporočilo »Še ne velja – velja od 1. 12. 2026«
+
 Scenario: dovolilnica za drug revir
   Given čuvaj je na zaslonu »Preveri dovolilnico« izbral revir »Soča – Tolmin«
   When skenira veljavno dovolilnico za revir »Krka – Žužemberk«
-  Then prikaže se »Velja za drug revir: Krka – Žužemberk«
+  Then prikaže se jantarno sporočilo »Velja za drug revir: Krka – Žužemberk«
 
 Scenario: neznana koda
   Given čuvaj je na zaslonu »Preveri dovolilnico«
@@ -415,6 +456,8 @@ Scenario: brez signala, dovolilnica ni shranjena
   Then prikaže se »Ni povezave – dovolilnice ni mogoče preveriti«
 ```
 
+Če čuvaj revirja ne izbere (»Ne preverjaj revirja«), aplikacija revirja dovolilnice ne primerja. Pod vsakim rezultatom je kratek šaljiv komentar strica ribiča (npr. »Hmpf. Vse v redu. Lahko ribari.«).
+
 Preverjanje brez signala uporablja lokalno shrambo Firestore: ob izbiri revirja aplikacija prenese vse dovolilnice tega revirja. Rezultat je tako star kot zadnji prenos, zato je vidno označen. Kriptografsko podpisanih QR kod, ki bi jih bilo mogoče preveriti brez kakršnih koli podatkov, ta različica nima, ker bi podpis zahteval strežnik (ključ v aplikaciji bi bilo mogoče prebrati).
 
 ### US-12: Tedenska lestvica
@@ -429,12 +472,15 @@ Scenario: prikaz lestvice
   When ribič odpre »Tedenska lestvica« in izbere reko »Soča«
   Then prikaže se 8 ulovov, razvrščenih po dolžini od največje do najmanjše
   And prvi trije so na zmagovalnem odru, ime ribiča pa je skrajšano (npr. »Janez N.«)
+  And ribičevi lastni ulovi so označeni z »Ti«
 
 Scenario: ni ulovov
   Given ta teden na Krki ni bilo vpisanih ulovov
   When ribič izbere reko »Krka«
   Then izpiše se »Ta teden še ni ulovov« in »Vpiši ulov s te reke in bodi prvi na lestvici.«
 ```
+
+Teden se začne v ponedeljek ob 00:00. Prikazanih je največ 10 mest; ulovi brez revirja (in s tem brez reke) na lestvici niso. Pod lestvico piše »Zmagovalec tedna prejme nagrado sponzorja.«, sama podelitev nagrad pa ni del aplikacije (Won't).
 
 ### US-13: Rezervacija priprave ulova v gostilni
 
@@ -450,9 +496,9 @@ Scenario: uspešna rezervacija
   And izpiše se »Rezervacija potrjena za 13:00.«
 
 Scenario: ura v preteklosti
-  Given ura je 14:00
+  Given ura je 14:00 in gostilna je odprta od 11. do 21. ure
   When ribič za današnji dan pogleda proste ure
-  Then ura 13:00 ni na voljo, prav tako ne ure, ki so manj kot 30 minut od zdaj
+  Then ponujene so ure od 15:00 do 20:00 na pol ure (ura 13:00 ni na voljo, 14:30 pa je premalo vnaprej)
   And dokler ura ni izbrana, je gumb »Izberi uro« onemogočen
 
 Scenario: brez povezave
@@ -467,6 +513,8 @@ Scenario: preklic rezervacije
   Then rezervacija dobi stanje »preklicana«
   And izpiše se »Rezervacija je preklicana.«
 ```
+
+Termini so na pol ure, od odprtja gostilne do ene ure pred zaprtjem, in vsaj 30 minut vnaprej (8.11). Dan je mogoče izbrati do 30 dni naprej. Rezervacija se plača ob prihodu (cena priprave × število oseb).
 
 ### US-14: Opomniki
 
@@ -488,7 +536,7 @@ Scenario: odjava
   Then vsi opomniki na napravi se prekličejo
 ```
 
-Dovoljenje za obvestila aplikacija zahteva šele po prvem nakupu dovolilnice ali ob vklopu stikala v profilu, ne ob zagonu. Opomniki so načrtovani na napravi (brez strežnika), zato se ob vsaki spremembi dovolilnic načrt obnovi.
+Opomnik je privzeto vklopljen. Dovoljenje za obvestila aplikacija zahteva šele po prvem nakupu dovolilnice ali ob vklopu stikala v profilu, ne ob zagonu. Opomniki so načrtovani na napravi (brez strežnika), zato se ob vsaki spremembi dovolilnic načrt obnovi. Načrtovanih je največ 20 opomnikov (najbližji poteki). Android lahko obvestilo zaradi varčevanja z baterijo zamakne za nekaj minut, ker aplikacija ne zahteva dovoljenja za natančne alarme.
 
 ### US-15: Zgodovina dovolilnic
 
@@ -524,7 +572,7 @@ Scenario: moja lega na zemljevidu
 Scenario: lokacija zavrnjena
   Given ribič je dostop do lokacije trajno zavrnil
   When tapne »Moja lokacija«
-  Then izpiše se sporočilo z gumbom »Nastavitve«
+  Then izpiše se »Dovoljenje za lokacijo je zavrnjeno. Omogoči ga v nastavitvah aplikacije.« z gumbom »Nastavitve«
   And zemljevid ostane, kjer je bil
 ```
 
@@ -624,7 +672,7 @@ flowchart LR
     PR -->|Odjava| P
 ```
 
-Revirji, Dovolilnice, Album in Profil so zavihki spodnje vrstice; gumb Nazaj na drugem zavihku vrne na domači zaslon. Zasloni Zemljevid (z zaslona Revirji), Lestvica in Gostilne (z domačega zaslona oziroma profila) v diagramu niso prikazani. Diagram velja za ribiča. Čuvaj ima po prijavi svoj tok:
+Domov, Revirji, Dovolilnice, Album in Profil so zavihki spodnje vrstice; gumb Nazaj na drugem zavihku vrne na domači zaslon. Po »Shrani« se zaslon Nov ulov zapre in ribič je spet tam, od koder ga je odprl (domači zaslon ali album). Zasloni Zemljevid (z zaslona Revirji), Lestvica in Gostilne (z domačega zaslona oziroma profila) v diagramu niso prikazani. Diagram velja za ribiča. Čuvaj ima po prijavi svoj tok:
 
 ```mermaid
 flowchart LR
@@ -666,7 +714,7 @@ Iskalno polje in seznam revirjev s fotografijo, ribiško družino, vrstami rib i
 
 ![Podrobnosti revirja](img/revir.png)
 
-Fotografija revirja, opis, vreme ob revirju, vrste rib, pravila in cene vseh treh vrst dovolilnic ter gumb »Kupi dovolilnico«. **Pokriva:** US-04
+Fotografija revirja (z Wikimedia Commons, z navedbo avtorja in licence), opis, vreme ob revirju z ribolovno napovedjo in zlato uro, vrste rib, pravila in cene vseh treh vrst dovolilnic ter gumb »Kupi dovolilnico«. **Pokriva:** US-04
 
 #### Nakup dovolilnice
 
@@ -684,7 +732,7 @@ Oznaka stanja (Veljavna, Še ne velja, Potekla), QR koda na belem ozadju, ime ri
 
 ![Moje dovolilnice](img/moje-dovolilnice.png)
 
-Aktivne dovolilnice (veljavne in prihodnje) zgoraj, potekle pod »Zgodovina«. **Pokriva:** US-06
+Aktivne dovolilnice (veljavne in prihodnje) zgoraj, potekle pod »Zgodovina«. V kotu je animiran lik strica ribiča, ki ribiča brez veljavne dovolilnice opomni na nakup. **Pokriva:** US-06
 
 #### Nov ulov
 
@@ -700,13 +748,13 @@ Zavihek Album: napredek »Zbranih X / 15« in mreža kartic, odklenjene so obarv
 
 #### Drugi zasloni
 
-- **Profil:** ime, e-pošta, statistika (ulovi, vrnjene ribe, točke, kartice, dovolilnice, največji ulov), značke, stikalo opomnika pred potekom dovolilnice, povezave na Zgodovino dovolilnic, Lestvico in Gostilne ter odjava. **Pokriva:** US-02, US-14, US-15
+- **Profil:** ime, e-pošta, statistika (ulovi, vrnjene ribe, točke, kartice, dovolilnice, največji ulov), 7 značk (8.8), stikalo opomnika pred potekom dovolilnice, povezave na Zgodovino dovolilnic, Lestvico in Gostilne ter odjava. **Pokriva:** US-02, US-14, US-15
 - **Zgodovina dovolilnic:** skupna poraba, število dovolilnic, prihranek s točkami, poraba po letih in revirjih ter seznam vseh nakupov. **Pokriva:** US-15
-- **Zemljevid:** revirji in gostilne kot oznake na zemljevidu OpenStreetMap, gumb »Moja lokacija«. **Pokriva:** US-16
+- **Zemljevid:** revirji in gostilne kot oznake na zemljevidu OpenStreetMap, gumbi za povečavo in »Moja lokacija«. Tap na oznako odpre kartico z gumbom »Podrobnosti in nakup« (revir) oziroma »Rezerviraj« (gostilna). **Pokriva:** US-16
 - **Tedenska lestvica:** izbira reke, zmagovalni oder za prva tri mesta in seznam do 10. mesta. **Pokriva:** US-12
 - **Ti ujameš, mi spečemo (Gostilne) in Rezervacija:** moje prihodnje rezervacije s preklicem, seznam partnerskih gostiln; v gostilni izbira dneva, ure, števila oseb, ulova in opombe. **Pokriva:** US-13
 - **Zaslon čuvaja:** fotografija s pozdravom, kartica »Preveri dovolilnico« z gumbom »Skeniraj«, podatki čuvaja in odjava. **Pokriva:** US-11
-- **Preveri dovolilnico:** izbira revirja (prenos dovolilnic za delo brez signala), kamera z okvirjem za QR kodo, svetilka, ročni vnos številke in plošča z rezultatom v bledi barvi izida (zelena, jantarna, rdeča, siva). **Pokriva:** US-11
+- **Preveri dovolilnico:** izbira revirja (prenos dovolilnic za delo brez signala), kamera z okvirjem za QR kodo, svetilka, ročni vnos številke in plošča z rezultatom v bledi barvi izida (zelena, jantarna, rdeča, siva) s podatki dovolilnice in komentarjem strica ribiča. **Pokriva:** US-11
 
 ---
 
@@ -749,7 +797,7 @@ Koda v mapi `app/lib` je razdeljena na plasti po Googlovi priporočeni arhitektu
 
 - **Zasloni** (`screens/`): Flutter widgeti. Stanje zaslona (vnosna polja, nalaganje, napake) hranijo `StatefulWidget`-i, podatke iz baze pa prikazujejo prek `StreamBuilder`, ki zaslon samodejno osveži ob vsaki spremembi v bazi. Ta del opravlja vlogo plasti ViewModel.
 - **Repozitoriji** (`services/`): `AuthService`, `RevirService`, `DovolilnicaService`, `UlovService`, `GostilnaService`, `VremeService` (Open-Meteo), ter storitve naprave `ObvestilaService` (opomniki), `LokacijaService`, `DeljenjeService` in `PorocilaNapak` (Crashlytics). Zasloni Firebase nikoli ne kličejo neposredno, ampak samo metode teh razredov. Repozitoriji tudi prevedejo napake Firebase v sporočila za uporabnika.
-- **Modeli** (`models/`): `Revir`, `Dovolilnica`, `Ulov`, `VrstaRibe`, `Gostilna`, `Rezervacija`, `Vreme`, ter čisti izračuni `Popust`, `Znacka`, `NacrtOpomnikov`, `PorabaDovolilnic`, `Sonce` in `Luna`. Vsebujejo pretvorbo iz dokumenta Firestore in poslovna pravila (veljavnost, stanje dovolilnice, popust, iskanje, prosti termini gostilne).
+- **Modeli** (`models/`): `Revir`, `Dovolilnica`, `Ulov`, `VrstaRibe`, `Gostilna`, `Rezervacija`, `Vreme`, ter čisti izračuni `Popust`, `Znacka`, `NacrtOpomnikov`, `PorabaDovolilnic`, `SoncniCas` in `LuninaMena`. Vsebujejo pretvorbo iz dokumenta Firestore in poslovna pravila (veljavnost, stanje dovolilnice, popust, iskanje, prosti termini gostilne, ribolovna napoved).
 - **Viri podatkov:** Firebase Authentication, Cloud Firestore s predpomnilnikom na napravi, lokalne datoteke (fotografije) in Open-Meteo.
 
 ```mermaid
@@ -906,7 +954,7 @@ erDiagram
 | imeRibica | string | da | Ime ob nakupu, za čuvaja. |
 | revirId, revirIme, reka | string | da | Revir, za katerega velja. |
 | vrsta | string | da | `dnevna`, `tedenska` ali `letna`. |
-| veljaOd, veljaDo | timestamp | da | Obdobje veljavnosti (pravilo v 8.5). `veljaDo` > `veljaOd`. |
+| veljaOd, veljaDo | timestamp | da | Obdobje veljavnosti (pravilo v 8.5). `veljaOd` od danes do 365 dni naprej, `veljaDo` > `veljaOd`, trajanje največ toliko, kot ga dovoli vrsta. |
 | polnaCena | number | da | Cena po ceniku revirja. |
 | popust | number | da | Popust s točkami v celih evrih (0, če točke niso bile unovčene). |
 | porabljeneTocke | number | da | `popust` × 100. |
@@ -926,7 +974,7 @@ erDiagram
 | tezaKg | number | ne | Teža v kg, več kot 0 in največ 150. |
 | fotoPot | string | ne | Pot do fotografije na napravi. |
 | spuscena | bool | da | Ali je bila riba vrnjena v reko. |
-| datum | timestamp | da | Čas vpisa (čas naprave, da obstaja tudi brez povezave). |
+| datum | timestamp | da | Čas vpisa (čas naprave, da obstaja tudi brez povezave). Pravila sprejmejo največ 30 dni star in največ 1 uro prihodnji čas. |
 
 ### Vrsta ribe (`vrste_rib/{id}`)
 
@@ -962,7 +1010,7 @@ Redke vrste (zlate kartice v albumu) določa aplikacija po ID-ju (`soska-postrv`
 | ulovId, ulovOpis | string | ne | Ulov, ki naj ga pripravijo (mora biti ribičev). |
 | opomba | string | da | Do 200 znakov, lahko prazna. |
 | cena | number | da | `cenaPriprave` × `steviloOseb`; plača se ob prihodu. |
-| stanje | string | da | `potrjena` ali `preklicana`. |
+| stanje | string | da | `potrjena` ali `preklicana`. Preklicati je mogoče le potrjeno rezervacijo, katere termin še ni minil; to je edina dovoljena sprememba. |
 | ustvarjena | timestamp | da | Čas rezervacije (strežnik). |
 
 **Hramba:** glavni vir podatkov je Cloud Firestore (regija EU). Firestore samodejno hrani kopijo prebranih podatkov na napravi, zato so seznami in QR kode na voljo tudi brez povezave. Zapisi ulovov brez povezave se shranijo na napravo in se pošljejo, ko je povezava; ob konfliktu velja zadnji zapis na strežniku. Nakup dovolilnice je transakcija, ki brez povezave ne uspe (glej 8.1). Fotografije so samo na napravi, kjer so bile posnete.
@@ -1006,12 +1054,16 @@ FirebaseAuth.instance.createUserWithEmailAndPassword(
 | **Avtentikacija** | Prijavljeni uporabnik (Firebase Authentication); dostop omejujejo varnostna pravila (`docs/firestore.rules`). |
 | **Omejitve** | Brezplačni paket Spark: 50 000 branj in 20 000 zapisov na dan. |
 
-**Zahteve, ki jih aplikacija uporablja:**
+**Zahteve, ki jih aplikacija uporablja** (razvrščanje in filtriranje po več poljih poteka na napravi, zato Firestore ne potrebuje sestavljenih indeksov):
 
 | Operacija | Klic | Zgodba |
 |---|---|---|
+| Profil ob registraciji | `uporabniki/{uid}.set({ime, email, tocke: 0, vloga: 'ribic', ustvarjen})` | US-01 |
+| Moj profil (v živo) | `uporabniki/{uid}.snapshots()` | US-09, US-10 |
 | Seznam revirjev (v živo) | `revirji.orderBy('ime').snapshots()` | US-03 |
-| Moje dovolilnice (v živo) | `dovolilnice.where('uid', isEqualTo: uid).snapshots()` | US-06 |
+| Vrste rib (v živo) | `vrste_rib.orderBy('ime').snapshots()` | US-07, US-08 |
+| Moje dovolilnice (v živo) | `dovolilnice.where('uid', isEqualTo: uid).snapshots()` | US-06, US-14, US-15 |
+| Moji ulovi (v živo) | `ulovi.where('uid', isEqualTo: uid).snapshots()` | US-07, US-08 |
 | Nakup (s popustom) | `runTransaction`: `tx.get(uporabniki/{uid})`, `tx.update(…, {tocke: increment(−P × 100)})`, `tx.set(dovolilnice/{nov id}, …)` | US-05, US-10 |
 | Ali že imam to vrsto | `ulovi.where('uid', ==).where('vrstaId', ==).limit(1).get()` | US-08 |
 | Vpis ulova in točke | `batch.set(ulovi/{nov id})` + `batch.set(uporabniki/{uid}, {tocke: increment(10), zadnjiUlov: id}, merge)` | US-07, US-09 |
@@ -1019,6 +1071,8 @@ FirebaseAuth.instance.createUserWithEmailAndPassword(
 | Preverjanje dovolilnice | `dovolilnice/{id}.get(source: server)`, brez povezave `get(source: cache)` | US-11 |
 | Prenos dovolilnic revirja | `dovolilnice.where('revirId', isEqualTo: id).get(source: server)` | US-11 |
 | Ulovi tega tedna | `ulovi.where('datum', isGreaterThanOrEqualTo: ponedeljek 00:00).snapshots()` | US-12 |
+| Gostilne (v živo) | `gostilne.orderBy('ime').snapshots()` | US-13 |
+| Moje rezervacije (v živo) | `rezervacije.where('uid', isEqualTo: uid).snapshots()` | US-13 |
 | Rezervacija, preklic | `runTransaction(tx.set(rezervacije/{nov id}, …))`, `runTransaction(tx.update(…, {stanje: 'preklicana'}))` | US-13 |
 
 **Primer dokumenta (dovolilnica):**
@@ -1161,8 +1215,8 @@ sequenceDiagram
     A->>F: batch: nov ulov (+ točke, če je riba spuščena)
     alt povezava deluje
         F-->>A: zapis potrjen
-        A-->>R: »Nova kartica!« in »+10 točk«
-    else ni povezave (5 s brez potrditve)
+        A-->>R: »Nova kartica!« (če je nova) in »+10 točk za ujemi in spusti!« ali »Ulov je shranjen.«
+    else ni povezave (do 5 s za preverjanje kartice in 5 s za zapis)
         A-->>R: »Ni povezave – ulov bo poslan, ko bo povezava.«
         F-->>A: zapis potrjen, ko se povezava vzpostavi
     end
@@ -1186,7 +1240,7 @@ stateDiagram-v2
 
 ### 8.5 Algoritem: veljavnost dovolilnice
 
-- **Vhod:** vrsta dovolilnice (`dnevna`, `tedenska`, `letna`), izbrani datum začetka *d* (datum, ne v preteklosti).
+- **Vhod:** vrsta dovolilnice (`dnevna`, `tedenska`, `letna`), izbrani datum začetka *d* (od danes do 365 dni naprej).
 - **Izhod:** `veljaOd`, `veljaDo` (datum in čas, lokalni čas naprave).
 - **Pravilo:**
   - `veljaOd` = *d* ob 00:00:00
@@ -1214,6 +1268,49 @@ stateDiagram-v2
 - **Robni primeri:** brez povezave in brez podatkov v predpomnilniku se nova kartica ne oznani (album se kljub temu pravilno posodobi, ko se ulovi naložijo).
 - **Primer:** ribič ima ulove klena, lipana in 2 × soške postrvi (42 in 50 cm) → »Zbranih 3 / 15«, kartica soške postrvi »×2 · 50 cm«.
 
+### 8.8 Algoritem: značke
+
+- **Vhod:** vsi ulovi ribiča, število vseh vrst rib *V*.
+- **Izhod:** za vsako od 7 značk, ali je odklenjena.
+- **Pravilo:**
+
+| Značka | Pogoj za odklep |
+|---|---|
+| Prvi ulov | vsaj 1 ulov |
+| Varuh reke | vsaj 5 ulovov z oznako `spuscena` |
+| Popotnik | ulovi na vsaj 3 različnih revirjih (ulovi brez revirja ne štejejo) |
+| Zbiratelj | vsaj 5 različnih vrst |
+| Mojster albuma | vse vrste (*V* > 0) |
+| Velikan | ulov, dolg vsaj 60 cm |
+| Zgodnja ptica | ulov, vpisan pred 7:00 |
+
+- **Robni primeri:** značke se izračunajo ob vsakem prikazu profila in se ne shranjujejo; izbris ulova lahko značko znova zaklene.
+- **Primer:** 6 ulovov (2 vrnjena), 4 vrste, 2 revirja, najdaljši 55 cm, vsi vpisani po 7:00 → odklenjena je le značka »Prvi ulov« (»Značke (1 / 7)«).
+
+### 8.9 Algoritem: sončni vzhod, zahod in zlata ura
+
+- **Vhod:** datum; na domačem zaslonu koordinate Ljubljane, pri revirju odgovor Open-Meteo (7.3).
+- **Izhod:** čas vzhoda in zahoda ter jutranja in večerna zlata ura.
+- **Pravilo:** na domačem zaslonu aplikacija vzhod in zahod izračuna na napravi s sončno enačbo (natančnost približno 1 minuta, deluje brez povezave in brez dovoljenja za lokacijo); pri revirju uporabi čase iz Open-Meteo. Jutranja zlata ura traja od vzhoda do 1 ure po vzhodu, večerna od 1 ure pred zahodom do zahoda.
+- **Robni primeri:** po sončnem zahodu domači zaslon pokaže čase za naslednji dan; drugje po Sloveniji se časi od ljubljanskih razlikujejo za največ nekaj minut.
+- **Primer:** vzhod 7:21, zahod 16:24 → zlata ura 7:21–8:21 in 15:24–16:24.
+
+### 8.10 Algoritem: ribolovna napoved
+
+- **Vhod:** koda vremena WMO *k*, temperatura *t* (°C), hitrost vetra *v* (km/h) iz Open-Meteo.
+- **Izhod:** ocena od 1 do 5 in opis (»Slabo – ostani doma«, »Bolj tako«, »Solidno«, »Dobro«, »Odlično – hitro k vodi!«).
+- **Pravilo:** začetna ocena 3; +1 ob oblačnem vremenu (*k* = 2 ali 3); +1 ob rahlem dežju ali pršenju (*k* = 51–61 ali 80); −1 ob močnem dežju (*k* = 63–67, 81, 82); −2 ob nevihti (*k* ≥ 95); −1 ob jasnem vremenu nad 25 °C; −1 pod 2 °C; −1 ob vetru nad 30 km/h. Rezultat se omeji na 1–5.
+- **Robni primeri:** brez povezave napovedi ni (»Vreme trenutno ni na voljo«); več slabih pogojev hkrati ne zniža ocene pod 1.
+- **Primer:** oblačno (*k* = 3), 12 °C, veter 10 km/h → 3 + 1 = 4 »Dobro«.
+
+### 8.11 Algoritem: prosti termini v gostilni
+
+- **Vhod:** izbrani dan, delovni čas gostilne `odpreOb`–`zapreOb`, trenutni čas.
+- **Izhod:** seznam ur, ki jih je mogoče rezervirati.
+- **Pravilo:** termini so na 30 minut od `odpreOb` do `zapreOb` − 1 ure; izpuščeni so termini, ki niso več kot 30 minut od zdaj.
+- **Robni primeri:** če za danes ni več terminov, se izpiše »Za ta dan ni več prostih terminov. Izberi drug dan.«; če izbrani termin med izbiranjem mine, se izbira razveljavi.
+- **Primer:** delovni čas 11–21, zdaj 14:00 → 15:00, 15:30 … 20:00 (11 terminov).
+
 ---
 
 ## 9. Sledljivost
@@ -1222,17 +1319,17 @@ stateDiagram-v2
 |---|---|---|---|---|
 | US-01 Registracija | Must | Registracija | ročni test po scenarijih | narejeno |
 | US-02 Prijava in odjava | Must | Prijava, Profil | ročni test po scenarijih | narejeno |
-| US-03 Pregled in iskanje revirjev | Must | Revirji | ročni test po scenarijih | narejeno |
-| US-04 Podrobnosti revirja | Must | Podrobnosti revirja | ročni test po scenarijih, testi enot (vreme) | narejeno |
-| US-05 Nakup dovolilnice | Must | Nakup dovolilnice | ročni test po scenarijih, letalski način | narejeno |
-| US-06 Moje dovolilnice s QR kodo | Must | Moje dovolilnice, Dovolilnica | ročni test po scenarijih, letalski način | narejeno |
-| US-07 Vpis ulova | Must | Nov ulov, Moji ulovi | ročni test po scenarijih, letalski način | narejeno |
+| US-03 Pregled in iskanje revirjev | Must | Revirji | ročni test po scenarijih, testi enot (`Revir.ustreza`) | narejeno |
+| US-04 Podrobnosti revirja | Must | Podrobnosti revirja | ročni test po scenarijih, testi enot (`Vreme`, `SoncniCas`) | narejeno |
+| US-05 Nakup dovolilnice | Must | Nakup dovolilnice | ročni test po scenarijih, letalski način, testi enot (veljavnost), testi pravil | narejeno |
+| US-06 Moje dovolilnice s QR kodo | Must | Moje dovolilnice, Dovolilnica | ročni test po scenarijih, letalski način, testi enot (stanje dovolilnice) | narejeno |
+| US-07 Vpis ulova | Must | Nov ulov, Moji ulovi | ročni test po scenarijih, letalski način, testi pravil | narejeno |
 | US-08 Ribji album | Must | Ribji album | ročni test po scenarijih | narejeno |
-| US-09 Točke ujemi in spusti | Should | Nov ulov, Domači zaslon | ročni test po scenarijih | narejeno |
+| US-09 Točke ujemi in spusti | Should | Nov ulov, Domači zaslon | ročni test po scenarijih, testi pravil (točke) | narejeno |
 | US-10 Popust s točkami | Should | Nakup dovolilnice | ročni test po scenarijih, testi enot (`modeli_test.dart`) | narejeno |
 | US-11 Preverjanje dovolilnice | Should | Zaslon čuvaja, Preveri dovolilnico | demonstracija na zagovoru, testi pravil (`test_pravil/`) | narejeno |
-| US-12 Tedenska lestvica | Could | Lestvica | ročni test po scenarijih | narejeno |
-| US-13 Rezervacija v gostilni | Could | Gostilne, Rezervacija | ročni test po scenarijih, testi pravil | narejeno |
+| US-12 Tedenska lestvica | Could | Lestvica | ročni test po scenarijih, testi enot (`Ulov.javnoIme`, začetek tedna) | narejeno |
+| US-13 Rezervacija v gostilni | Could | Gostilne, Rezervacija | ročni test po scenarijih, testi enot (`prostiTermini`), testi pravil | narejeno |
 | US-14 Opomniki | Could | Profil (Opomniki) | testi enot (`dodatki_test.dart`), ročni test | narejeno |
 | US-15 Zgodovina dovolilnic | Could | Zgodovina dovolilnic | testi enot in gradnikov | narejeno |
 | US-16 Moja lokacija na zemljevidu | Could | Zemljevid | ročni test | narejeno |
@@ -1247,4 +1344,4 @@ stateDiagram-v2
 | 0.1 | 24. 11. 2026 | Prva različica: uvod, uporabniške zgodbe, sledljivost |
 | 0.2 | 25. 11. 2026 | Nefunkcionalne zahteve, osebni podatki in dovoljenja, vmesnik, arhitektura, podatkovni model, zunanji vmesniki, dinamika in algoritmi; posodobljena sledljivost (US-01–US-09) |
 | 0.3 | 14. 12. 2026 | Nove zgodbe US-14–US-17 (opomnik pred potekom dovolilnice, zgodovina dovolilnic, moja lokacija na zemljevidu, deljenje ulova); US-11 preverjanje brez signala in ločen zaslon čuvaja (vidi samo preverjanje); NFR-14 (Crashlytics), NFR-15 (velikost paketa); NFR-07 s samodejnimi testi pravil; lokacija, obvestila in poročila o sesutjih v 3.1; sledljivost US-10–US-17 |
-| 0.4 | 15. 12. 2026 | Pregled skladnosti z aplikacijo: nove scenarije za pozabljeno geslo, odjavo, vreme ob revirju, opozorilo ob dvojnem nakupu, spremembo točk med nakupom, brisanje ulova, drug revir, neobstoječo dovolilnico, ročni vnos pri čuvaju, preklic in rezervacijo brez povezave; popravljeni scenariji US-04 in US-13; obseg z lestvico, gostilnami, zemljevidom in vremenom; tok zaslonov (registracija vodi na prijavo, odjava v profilu) in opisi zaslonov; NFR-07 (ulove berejo vsi prijavljeni, 33 testov); osebni podatki (rezervacije, lestvica, Open-Meteo); podatkovni model z gostilnami, rezervacijami in polji za popust; zunanja vmesnika Open-Meteo in OpenStreetMap; tikanje v vseh sporočilih |
+| 0.4 | 15. 12. 2026 | Pregled skladnosti z aplikacijo: nove scenarije za pozabljeno geslo, odjavo, vreme ob revirju, opozorilo ob dvojnem nakupu, spremembo točk med nakupom, brisanje ulova, drug revir, neobstoječo dovolilnico, ročni vnos pri čuvaju, preklic in rezervacijo brez povezave; popravljeni scenariji US-04 in US-13; obseg z lestvico, gostilnami, zemljevidom in vremenom; tok zaslonov (registracija vodi na prijavo, odjava v profilu) in opisi zaslonov; NFR-07 (ulove berejo vsi prijavljeni, 33 testov); osebni podatki (rezervacije, lestvica, Open-Meteo); podatkovni model z gostilnami, rezervacijami in polji za popust; zunanja vmesnika Open-Meteo in OpenStreetMap; tikanje v vseh sporočilih. Drugi pregled: scenariji za iskanje po reki, neveljavno dolžino, redko in zaklenjeno kartico, dovolilnico, ki še ne velja, in pozabljeno geslo brez e-pošte; natančnejši scenarij prostih ur v gostilni; algoritmi 8.8–8.11 (značke, zlata ura, ribolovna napoved, prosti termini); omejitve iz varnostnih pravil v podatkovnem modelu; vse poizvedbe v 7.2; testi v sledljivosti |

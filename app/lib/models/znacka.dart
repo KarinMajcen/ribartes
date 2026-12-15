@@ -16,7 +16,7 @@ class Znacka {
     required this.odklenjena,
   });
 
-  /// Pravila za vse značke (specifikacija, algoritem "značke").
+  /// Pravila za vse značke (specifikacija 8.8).
   static List<Znacka> izracunaj(List<Ulov> ulovi, {required int vsehVrst}) {
     final vrste = ulovi.map((u) => u.vrstaId).toSet().length;
     final revirji =

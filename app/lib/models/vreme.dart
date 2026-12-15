@@ -61,7 +61,7 @@ class Vreme {
     return ('🌡️', 'Neznano');
   }
 
-  /// Ribolovna napoved 1–5 (specifikacija, algoritem "ribolovni indeks").
+  /// Ribolovna napoved 1–5 (specifikacija 8.10).
   /// Ribiška modrost: ribe bolje prijemajo ob oblačnem vremenu in rahlem
   /// dežju, slabše ob močnem soncu, mrazu, močnem vetru in nevihti.
   int get ribolovniIndeks {
