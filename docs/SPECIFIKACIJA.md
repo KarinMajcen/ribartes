@@ -746,15 +746,53 @@ Vrsta ribe (obvezno), revir (privzeto »Brez revirja«), dolžina (obvezno; vpis
 
 Zavihek Album: napredek »Zbranih X / 15« in mreža kartic, odklenjene so obarvane, redke vrste imajo zlat rob. Tap na odklenjeno kartico pokaže vse ulove te vrste. Zavihek Moji ulovi: seznam ulovov s sličico fotografije; tap odpre predogled za deljenje, poteg v levo izbriše ulov. **Pokriva:** US-07, US-08, US-17
 
-#### Drugi zasloni
+#### Profil
 
-- **Profil:** ime, e-pošta, statistika (ulovi, vrnjene ribe, točke, kartice, dovolilnice, največji ulov), 7 značk (8.8), stikalo opomnika pred potekom dovolilnice, povezave na Zgodovino dovolilnic, Lestvico in Gostilne ter odjava. **Pokriva:** US-02, US-14, US-15
-- **Zgodovina dovolilnic:** skupna poraba, število dovolilnic, prihranek s točkami, poraba po letih in revirjih ter seznam vseh nakupov. **Pokriva:** US-15
-- **Zemljevid:** revirji in gostilne kot oznake na zemljevidu OpenStreetMap, gumbi za povečavo in »Moja lokacija«. Tap na oznako odpre kartico z gumbom »Podrobnosti in nakup« (revir) oziroma »Rezerviraj« (gostilna). **Pokriva:** US-16
-- **Tedenska lestvica:** izbira reke, zmagovalni oder za prva tri mesta in seznam do 10. mesta. **Pokriva:** US-12
-- **Ti ujameš, mi spečemo (Gostilne) in Rezervacija:** moje prihodnje rezervacije s preklicem, seznam partnerskih gostiln; v gostilni izbira dneva, ure, števila oseb, ulova in opombe. **Pokriva:** US-13
-- **Zaslon čuvaja:** fotografija s pozdravom, kartica »Preveri dovolilnico« z gumbom »Skeniraj«, podatki čuvaja in odjava. **Pokriva:** US-11
-- **Preveri dovolilnico:** izbira revirja (prenos dovolilnic za delo brez signala), kamera z okvirjem za QR kodo, svetilka, ročni vnos številke in plošča z rezultatom v bledi barvi izida (zelena, jantarna, rdeča, siva) s podatki dovolilnice in komentarjem strica ribiča. **Pokriva:** US-11
+![Profil](img/profil.png)
+
+Ime, e-pošta, statistika (ulovi, vrnjene ribe, točke, kartice, dovolilnice, največji ulov), 7 značk (8.8), stikalo opomnika pred potekom dovolilnice, povezave na Zgodovino dovolilnic, Lestvico in Gostilne ter odjava. **Pokriva:** US-02, US-14, US-15
+
+#### Zgodovina dovolilnic
+
+![Zgodovina dovolilnic](img/zgodovina.png)
+
+Skupna poraba, število dovolilnic, prihranek s točkami, poraba po revirjih (in po letih, če so nakupi v več letih) ter seznam vseh nakupov. **Pokriva:** US-15
+
+#### Zemljevid
+
+![Zemljevid](img/zemljevid.png)
+
+Revirji in gostilne kot oznake na zemljevidu OpenStreetMap z legendo, gumbi za povečavo in »Moja lokacija«. Tap na oznako odpre kartico z gumbom »Podrobnosti in nakup« (revir) oziroma »Rezerviraj« (gostilna). **Pokriva:** US-16
+
+#### Tedenska lestvica
+
+![Tedenska lestvica](img/lestvica.png)
+
+Obdobje tedna, izbira reke, zmagovalni oder za prva tri mesta in seznam do 10. mesta; lastni ulovi so označeni s »Ti«. **Pokriva:** US-12
+
+#### Ti ujameš, mi spečemo (Gostilne)
+
+![Gostilne](img/gostilne.png)
+
+Moje prihodnje rezervacije z gumbom za preklic in seznam partnerskih gostiln s krajem, delovnim časom, jedjo in ceno na osebo. **Pokriva:** US-13
+
+#### Rezervacija
+
+![Rezervacija](img/rezervacija.png)
+
+Izbira dneva, prostih ur (8.11), števila oseb (1–8), ulova, ki naj ga pripravijo, in opombe. Gumb »Izberi uro« postane »Rezerviraj ob …«, ko je ura izbrana. **Pokriva:** US-13
+
+#### Zaslon čuvaja
+
+![Zaslon čuvaja](img/cuvaj.png)
+
+Fotografija s pozdravom, kartica »Preveri dovolilnico« z gumbom »Skeniraj«, podatki čuvaja in odjava. Spodnje vrstice z zavihki ni. **Pokriva:** US-11
+
+#### Preveri dovolilnico
+
+![Preveri dovolilnico](img/preveri.png)
+
+Izbira revirja (prenos dovolilnic za delo brez signala), kamera z okvirjem za QR kodo, svetilka, ročni vnos številke in plošča z rezultatom v bledi barvi izida (zelena, jantarna, rdeča, siva) s podatki dovolilnice in komentarjem strica ribiča. Na sliki: potekla dovolilnica, preverjena z ročnim vnosom. **Pokriva:** US-11
 
 ---
 
@@ -1344,4 +1382,4 @@ stateDiagram-v2
 | 0.1 | 24. 11. 2026 | Prva različica: uvod, uporabniške zgodbe, sledljivost |
 | 0.2 | 25. 11. 2026 | Nefunkcionalne zahteve, osebni podatki in dovoljenja, vmesnik, arhitektura, podatkovni model, zunanji vmesniki, dinamika in algoritmi; posodobljena sledljivost (US-01–US-09) |
 | 0.3 | 14. 12. 2026 | Nove zgodbe US-14–US-17 (opomnik pred potekom dovolilnice, zgodovina dovolilnic, moja lokacija na zemljevidu, deljenje ulova); US-11 preverjanje brez signala in ločen zaslon čuvaja (vidi samo preverjanje); NFR-14 (Crashlytics), NFR-15 (velikost paketa); NFR-07 s samodejnimi testi pravil; lokacija, obvestila in poročila o sesutjih v 3.1; sledljivost US-10–US-17 |
-| 0.4 | 15. 12. 2026 | Pregled skladnosti z aplikacijo: nove scenarije za pozabljeno geslo, odjavo, vreme ob revirju, opozorilo ob dvojnem nakupu, spremembo točk med nakupom, brisanje ulova, drug revir, neobstoječo dovolilnico, ročni vnos pri čuvaju, preklic in rezervacijo brez povezave; popravljeni scenariji US-04 in US-13; obseg z lestvico, gostilnami, zemljevidom in vremenom; tok zaslonov (registracija vodi na prijavo, odjava v profilu) in opisi zaslonov; NFR-07 (ulove berejo vsi prijavljeni, 33 testov); osebni podatki (rezervacije, lestvica, Open-Meteo); podatkovni model z gostilnami, rezervacijami in polji za popust; zunanja vmesnika Open-Meteo in OpenStreetMap; tikanje v vseh sporočilih. Drugi pregled: scenariji za iskanje po reki, neveljavno dolžino, redko in zaklenjeno kartico, dovolilnico, ki še ne velja, in pozabljeno geslo brez e-pošte; natančnejši scenarij prostih ur v gostilni; algoritmi 8.8–8.11 (značke, zlata ura, ribolovna napoved, prosti termini); omejitve iz varnostnih pravil v podatkovnem modelu; vse poizvedbe v 7.2; testi v sledljivosti; novi posnetki zaslonov v 4.2 |
+| 0.4 | 15. 12. 2026 | Pregled skladnosti z aplikacijo: nove scenarije za pozabljeno geslo, odjavo, vreme ob revirju, opozorilo ob dvojnem nakupu, spremembo točk med nakupom, brisanje ulova, drug revir, neobstoječo dovolilnico, ročni vnos pri čuvaju, preklic in rezervacijo brez povezave; popravljeni scenariji US-04 in US-13; obseg z lestvico, gostilnami, zemljevidom in vremenom; tok zaslonov (registracija vodi na prijavo, odjava v profilu) in opisi zaslonov; NFR-07 (ulove berejo vsi prijavljeni, 33 testov); osebni podatki (rezervacije, lestvica, Open-Meteo); podatkovni model z gostilnami, rezervacijami in polji za popust; zunanja vmesnika Open-Meteo in OpenStreetMap; tikanje v vseh sporočilih. Drugi pregled: scenariji za iskanje po reki, neveljavno dolžino, redko in zaklenjeno kartico, dovolilnico, ki še ne velja, in pozabljeno geslo brez e-pošte; natančnejši scenarij prostih ur v gostilni; algoritmi 8.8–8.11 (značke, zlata ura, ribolovna napoved, prosti termini); omejitve iz varnostnih pravil v podatkovnem modelu; vse poizvedbe v 7.2; testi v sledljivosti; posnetki vseh zaslonov v 4.2 (tudi profil, zgodovina, zemljevid, lestvica, gostilne, rezervacija in oba zaslona čuvaja); pri čuvaju ima potekla dovolilnica prednost pred drugim revirjem |
