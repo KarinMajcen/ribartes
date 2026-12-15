@@ -94,22 +94,7 @@ class DovolilnicaService {
               }
             }
 
-            // Prosta kratka koda: nikoli uporabljena ali dovolj dolgo prosta.
-            DocumentReference<Map<String, dynamic>>? kodaRef;
-            for (var poskus = 0; poskus < 10 && kodaRef == null; poskus++) {
-              final kandidat = _kode.doc(Dovolilnica.novaKoda(_nakljucno));
-              final zasedba = await tx.get(kandidat);
-              final doKdaj = (zasedba.data()?['veljaDo'] as Timestamp?)
-                  ?.toDate();
-              if (!zasedba.exists ||
-                  (doKdaj != null &&
-                      doKdaj.isBefore(zdaj.subtract(_premorKode)))) {
-                kodaRef = kandidat;
-              }
-            }
-            if (kodaRef == null) {
-              throw NakupNapaka('Nakup ni uspel. Poskusi znova.');
-            }
+            final kodaRef = await _prostaKoda(tx);
 
             if (popust > 0) {
               tx.update(uporabnikRef, {
@@ -146,6 +131,59 @@ class DovolilnicaService {
     } on FirebaseException catch (e) {
       if (e.code == 'unavailable') throw NakupNapaka(_niPovezave);
       throw NakupNapaka('Nakup ni uspel (${e.code}). Poskusi znova.');
+    }
+  }
+
+  /// Poišče prosto kratko kodo (8.12): nikoli uporabljeno ali tako, katere
+  /// prejšnja dovolilnica je potekla pred več kot 30 dnevi. Kliče se v
+  /// transakciji pred vsemi zapisi.
+  Future<DocumentReference<Map<String, dynamic>>> _prostaKoda(
+    Transaction tx,
+  ) async {
+    final meja = DateTime.now().subtract(_premorKode);
+    for (var poskus = 0; poskus < 10; poskus++) {
+      final kandidat = _kode.doc(Dovolilnica.novaKoda(_nakljucno));
+      final zasedba = await tx.get(kandidat);
+      final doKdaj = (zasedba.data()?['veljaDo'] as Timestamp?)?.toDate();
+      if (!zasedba.exists || (doKdaj != null && doKdaj.isBefore(meja))) {
+        return kandidat;
+      }
+    }
+    throw NakupNapaka('Nakup ni uspel. Poskusi znova.');
+  }
+
+  /// Dovolilnice v obdelavi – isti seznam pride večkrat (npr. ob zapisu kode).
+  static final _vTeku = <String>{};
+
+  /// Dovolilnice, kupljene pred uvedbo kratkih kod, dobijo kodo, ko se
+  /// ribiču naložijo (US-11). Potekle je ne potrebujejo. Brez povezave ali
+  /// ob napaki tiho ne naredi ničesar – zaslon pokaže dolgo številko,
+  /// poskus pa se ponovi ob naslednjem nalaganju.
+  void dodeliManjkajoceKode(List<Dovolilnica> dovolilnice) {
+    for (final d in dovolilnice) {
+      if (d.koda != null || d.stanje == StanjeDovolilnice.potekla) continue;
+      if (!_vTeku.add(d.id)) continue;
+      unawaited(_dodeliKodo(d.id).whenComplete(() => _vTeku.remove(d.id)));
+    }
+  }
+
+  Future<void> _dodeliKodo(String id) async {
+    final ref = _zbirka.doc(id);
+    try {
+      await _db
+          .runTransaction((tx) async {
+            final trenutna = await tx.get(ref);
+            if (!trenutna.exists || trenutna.data()?['koda'] != null) return;
+            final kodaRef = await _prostaKoda(tx);
+            tx.set(kodaRef, {
+              'dovolilnicaId': id,
+              'veljaDo': trenutna.data()!['veljaDo'],
+            });
+            tx.update(ref, {'koda': kodaRef.id});
+          })
+          .timeout(const Duration(seconds: 15));
+    } catch (_) {
+      // Ni nujno: čuvaj lahko še vedno skenira QR kodo ali vpiše številko.
     }
   }
 

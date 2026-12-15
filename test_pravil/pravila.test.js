@@ -301,6 +301,36 @@ describe('kratka koda dovolilnice (US-11, ročni vnos)', () => {
     await assertFails(deleteDoc(doc(ribic(), 'kode_dovolilnic/ID4821')));
   });
 
+  it('starejša dovolilnica brez kode sme enkrat dobiti kodo', async () => {
+    const db = ribic();
+    const obstojeca = (await getDoc(doc(db, 'dovolilnice/obstojeca'))).data();
+    const b = writeBatch(db);
+    b.update(doc(db, 'dovolilnice/obstojeca'), { koda: 'ID7777' });
+    b.set(doc(db, 'kode_dovolilnic/ID7777'), { dovolilnicaId: 'obstojeca', veljaDo: obstojeca.veljaDo });
+    await assertSucceeds(b.commit());
+
+    // Druge kode ne more dobiti, koda pa ne more spremeniti še česa drugega.
+    const b2 = writeBatch(db);
+    b2.update(doc(db, 'dovolilnice/obstojeca'), { koda: 'ID8888' });
+    b2.set(doc(db, 'kode_dovolilnic/ID8888'), { dovolilnicaId: 'obstojeca', veljaDo: obstojeca.veljaDo });
+    await assertFails(b2.commit());
+  });
+
+  it('dodelitev kode ne sme spremeniti drugih polj ali tuje dovolilnice', async () => {
+    const db = ribic();
+    const obstojeca = (await getDoc(doc(db, 'dovolilnice/obstojeca'))).data();
+    const b = writeBatch(db);
+    b.update(doc(db, 'dovolilnice/obstojeca'), { koda: 'ID7777', veljaDo: Timestamp.fromMillis(Date.now() + 99 * 24 * URA) });
+    b.set(doc(db, 'kode_dovolilnic/ID7777'), { dovolilnicaId: 'obstojeca', veljaDo: obstojeca.veljaDo });
+    await assertFails(b.commit());
+
+    const tuj = drugRibic();
+    const b2 = writeBatch(tuj);
+    b2.update(doc(tuj, 'dovolilnice/obstojeca'), { koda: 'ID7777' });
+    b2.set(doc(tuj, 'kode_dovolilnic/ID7777'), { dovolilnicaId: 'obstojeca', veljaDo: obstojeca.veljaDo });
+    await assertFails(b2.commit());
+  });
+
   it('čuvaj sme iskati dovolilnico po kodi, drug ribič ne', async () => {
     await assertSucceeds(getDocs(query(collection(cuvaj(), 'dovolilnice'), where('koda', '==', 'ID4821'))));
     await assertFails(getDocs(query(collection(drugRibic(), 'dovolilnice'), where('koda', '==', 'ID4821'))));
