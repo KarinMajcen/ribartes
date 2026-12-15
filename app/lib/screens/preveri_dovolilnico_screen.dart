@@ -114,7 +114,11 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
         final d = dovolilnica;
         if (d == null) {
           rezultat = const _Rezultat(_Izid.neObstaja);
-        } else if (_mojRevirId != null && d.revirId != _mojRevirId) {
+        } else if (d.stanje != StanjeDovolilnice.potekla &&
+            _mojRevirId != null &&
+            d.revirId != _mojRevirId) {
+          // Potekla dovolilnica ne velja nikjer, zato ima »potekla« (rdeča)
+          // prednost pred opozorilom o drugem revirju (jantarna).
           rezultat = _Rezultat(_Izid.drugRevir, d, izShrambe);
         } else {
           rezultat = _Rezultat(
