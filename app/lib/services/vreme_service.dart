@@ -31,11 +31,13 @@ class VremeService {
     });
 
     try {
-      final odgovor =
-          await http.get(naslov).timeout(const Duration(seconds: 8));
+      final odgovor = await http
+          .get(naslov)
+          .timeout(const Duration(seconds: 8));
       if (odgovor.statusCode != 200) return null;
-      final vreme =
-          Vreme.izJson(jsonDecode(odgovor.body) as Map<String, dynamic>);
+      final vreme = Vreme.izJson(
+        jsonDecode(odgovor.body) as Map<String, dynamic>,
+      );
       _predpomnilnik[kljuc] = (DateTime.now(), vreme);
       return vreme;
     } on TimeoutException {

@@ -19,8 +19,11 @@ class Znacka {
   /// Pravila za vse značke (specifikacija 8.8).
   static List<Znacka> izracunaj(List<Ulov> ulovi, {required int vsehVrst}) {
     final vrste = ulovi.map((u) => u.vrstaId).toSet().length;
-    final revirji =
-        ulovi.where((u) => u.revirId != null).map((u) => u.revirId).toSet().length;
+    final revirji = ulovi
+        .where((u) => u.revirId != null)
+        .map((u) => u.revirId)
+        .toSet()
+        .length;
     final spuscenih = ulovi.where((u) => u.spuscena).length;
     final najdaljsi = ulovi.isEmpty
         ? 0.0

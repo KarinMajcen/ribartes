@@ -41,8 +41,11 @@ class PraznoStanje extends StatelessWidget {
               child: Icon(ikona, size: 40, color: barve.primary),
             ),
             const SizedBox(height: Razmik.l),
-            Text(naslov,
-                textAlign: TextAlign.center, style: besedilo.titleLarge),
+            Text(
+              naslov,
+              textAlign: TextAlign.center,
+              style: besedilo.titleLarge,
+            ),
             if (razlaga != null) ...[
               const SizedBox(height: Razmik.s),
               ConstrainedBox(
@@ -50,8 +53,9 @@ class PraznoStanje extends StatelessWidget {
                 child: Text(
                   razlaga!,
                   textAlign: TextAlign.center,
-                  style: besedilo.bodyMedium
-                      ?.copyWith(color: context.ribartes.nevtralno),
+                  style: besedilo.bodyMedium?.copyWith(
+                    color: context.ribartes.nevtralno,
+                  ),
                 ),
               ),
             ],

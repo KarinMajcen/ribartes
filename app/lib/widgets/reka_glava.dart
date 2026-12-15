@@ -18,7 +18,7 @@ List<Color> barveReke(String reka) {
     case 'ljubljanica':
       return const [Color(0xFF99A383), Color(0xFF5C664C)]; // močvirsko olivna
     default:
-      return const [Color(0xFF2BB5A0), Color(0xFF0D3B36)];
+      return const [Paleta.socaSvetla, Paleta.tolmun];
   }
 }
 

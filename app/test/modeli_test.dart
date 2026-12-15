@@ -208,6 +208,8 @@ void main() {
     test('po imenu, reki in vrsti ribe, brez razlike med velikimi črkami', () {
       expect(_revir.ustreza('bovec'), isTrue);
       expect(_revir.ustreza('SOČA'), isTrue);
+      expect(_revir.ustreza('soca'), isTrue); // brez šumnikov
+      expect(_revir.ustreza('soska'), isTrue);
       expect(_revir.ustreza('Lipan '), isTrue);
       expect(_revir.ustreza('postrv'), isTrue);
     });

@@ -6,7 +6,11 @@ class VrstaRibe {
   final String ime;
   final String latinsko;
 
-  const VrstaRibe({required this.id, required this.ime, required this.latinsko});
+  const VrstaRibe({
+    required this.id,
+    required this.ime,
+    required this.latinsko,
+  });
 
   /// Redke (zaščitene ali težko ulovljive) vrste – v albumu zlate kartice.
   static const redkeVrste = {

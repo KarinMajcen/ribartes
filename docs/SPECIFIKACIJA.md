@@ -5,7 +5,7 @@
 | **Člani** | Karin Majcen (63240198) |
 | **Repozitorij** | https://github.com/KarinMajcen/ribartes |
 | **Platforma in orodja** | Android in iOS, Flutter (Dart), Firebase Authentication, Cloud Firestore, Firebase Crashlytics |
-| **Različica dokumenta** | 0.6, 15. 12. 2026 |
+| **Različica dokumenta** | 0.7, 15. 12. 2026 |
 
 ---
 
@@ -180,7 +180,7 @@ Scenario: ni zadetkov
   Then izpiše se »Ni revirjev, ki ustrezajo iskanju«
 ```
 
-Iskanje primerja vpisano besedilo z imenom revirja, reko in vrstami rib; velike in male črke niso pomembne, zadošča del besede (npr. »postr« najde potočno in soško postrv).
+Iskanje primerja vpisano besedilo z imenom revirja, reko in vrstami rib; velike in male črke ter šumniki niso pomembni (»soca« najde Sočo), zadošča del besede (npr. »postr« najde potočno in soško postrv).
 
 ### US-04: Podrobnosti revirja
 
@@ -338,7 +338,7 @@ Scenario: redka kartica
 Scenario: zaklenjena kartica
   Given ribič še ni ujel lipana
   When v »Ribjem albumu« tapne kartico lipana
-  Then izpiše se »Ujemi lipan, da odkleneš kartico.«
+  Then izpiše se »Lipan: kartica se odklene ob prvem ulovu te vrste.«
 
 Scenario: prikaz napredka
   Given v bazi je 15 vrst rib
@@ -1511,3 +1511,4 @@ stateDiagram-v2
 | 0.4 | 15. 12. 2026 | Pregled skladnosti z aplikacijo: nove scenarije za pozabljeno geslo, odjavo, vreme ob revirju, opozorilo ob dvojnem nakupu, spremembo točk med nakupom, brisanje ulova, drug revir, neobstoječo dovolilnico, ročni vnos pri čuvaju, preklic in rezervacijo brez povezave; popravljeni scenariji US-04 in US-13; obseg z lestvico, gostilnami, zemljevidom in vremenom; tok zaslonov (registracija vodi na prijavo, odjava v profilu) in opisi zaslonov; NFR-07 (ulove berejo vsi prijavljeni, 33 testov); osebni podatki (rezervacije, lestvica, Open-Meteo); podatkovni model z gostilnami, rezervacijami in polji za popust; zunanja vmesnika Open-Meteo in OpenStreetMap; tikanje v vseh sporočilih. Drugi pregled: scenariji za iskanje po reki, neveljavno dolžino, redko in zaklenjeno kartico, dovolilnico, ki še ne velja, in pozabljeno geslo brez e-pošte; natančnejši scenarij prostih ur v gostilni; algoritmi 8.8–8.11 (značke, zlata ura, ribolovna napoved, prosti termini); omejitve iz varnostnih pravil v podatkovnem modelu; vse poizvedbe v 7.2; testi v sledljivosti; posnetki vseh zaslonov v 4.2 (tudi profil, zgodovina, zemljevid, lestvica, gostilne, rezervacija in oba zaslona čuvaja); pri čuvaju ima potekla dovolilnica prednost pred drugim revirjem |
 | 0.5 | 15. 12. 2026 | Uskladitev s predlogo predmeta: nemerljive besede v zgodbah in uporabnikih zamenjane s konkretnimi; US-17 z robnima scenarijema (ulov brez fotografije, deljenje ne uspe); US-14 s scenarijem zavrnjenega dovoljenja za obvestila; merljiva NFR-02 in NFR-05; zaslona Dan ob vodi in Predogled deljenja v 4.1 in 4.2; plast stanja zaslona in knjižnice po plasteh v 5.3; podatki samo na napravi v 6; OpenStreetMap in Crashlytics s primerom zahteve, odgovora in napak, API-ji naprave kot zadnji podrazdelek 7; diagram stanj rezervacije v 8.4; gumb rezervacije s ceno v US-13 |
 | 0.6 | 15. 12. 2026 | Kratka koda dovolilnice (»ID« + 4 števke) za ročni vnos pri čuvaju: scenarij v US-11, pojem v slovarju, zbirka `kode_dovolilnic` in polje `koda` v podatkovnem modelu, poizvedbi v 7.2, algoritem 8.12; starejše nepotekle dovolilnice kodo dobijo naknadno; NFR-07 z 42 testi pravil |
+| 0.7 | 15. 12. 2026 | Končni pregled: iskanje revirjev ne loči šumnikov (US-03); sporočilo ob zaklenjeni kartici brez napačnega sklona (US-08) |

@@ -22,8 +22,9 @@ class Vreme {
   /// takrat ribe po izkušnjah ribičev najbolje prijemajo.
   (DateTime, DateTime)? get jutranjaZlataUra =>
       vzhod == null ? null : (vzhod!, vzhod!.add(const Duration(hours: 1)));
-  (DateTime, DateTime)? get vecernaZlataUra =>
-      zahod == null ? null : (zahod!.subtract(const Duration(hours: 1)), zahod!);
+  (DateTime, DateTime)? get vecernaZlataUra => zahod == null
+      ? null
+      : (zahod!.subtract(const Duration(hours: 1)), zahod!);
 
   /// Iz JSON odgovora: {"current": {"time": ..., "temperature_2m": ..., ...}}
   /// "daily": {"sunrise": ["2026-11-25T07:12"], "sunset": ["2026-11-25T16:24"]}
@@ -77,10 +78,10 @@ class Vreme {
   }
 
   String get opisIndeksa => const [
-        'Slabo – ostani doma',
-        'Bolj tako',
-        'Solidno',
-        'Dobro',
-        'Odlično – hitro k vodi!',
-      ][ribolovniIndeks - 1];
+    'Slabo – ostani doma',
+    'Bolj tako',
+    'Solidno',
+    'Dobro',
+    'Odlično – hitro k vodi!',
+  ][ribolovniIndeks - 1];
 }
