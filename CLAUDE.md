@@ -65,7 +65,8 @@ flutter build appbundle --release             # za Google Play
 ## Firebase (projekt "ribartes")
 
 Zbirke: `uporabniki` (ime, email, tocke, vloga ribic|cuvaj), `revirji`, `vrste_rib`,
-`dovolilnice`, `ulovi`, `gostilne`, `rezervacije`.
+`dovolilnice`, `kode_dovolilnic` (zasedba kratkih kod »ID« + 4 števke za ročni vnos pri čuvaju),
+`ulovi`, `gostilne`, `rezervacije`.
 Revirji, vrste rib in gostilne so v pravilih samo za branje.
 Fotografije ulovov so samo na napravi (ni Firebase Storage).
 

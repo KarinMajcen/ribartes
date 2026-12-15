@@ -251,6 +251,62 @@ describe('dovolilnice (US-05, US-06, US-10, US-11)', () => {
   });
 });
 
+// ───────────────────────────────────────────── kratke kode dovolilnic
+
+describe('kratka koda dovolilnice (US-11, ročni vnos)', () => {
+  /** Nakup s kodo: dovolilnica in zasedba kode v istem paketu. */
+  function nakupSKodo(db, id, koda, spremembe = {}, kodaSpremembe = {}) {
+    const d = nakup({ koda, ...spremembe });
+    const b = writeBatch(db);
+    b.set(doc(db, `dovolilnice/${id}`), d);
+    b.set(doc(db, `kode_dovolilnic/${koda}`), { dovolilnicaId: id, veljaDo: d.veljaDo, ...kodaSpremembe });
+    return b.commit();
+  }
+
+  it('nakup s prosto kodo uspe', async () => {
+    await assertSucceeds(nakupSKodo(ribic(), 'd1', 'ID4821'));
+  });
+
+  it('koda brez zasedbe ali z napačno obliko je zavrnjena', async () => {
+    await assertFails(setDoc(doc(ribic(), 'dovolilnice/d1'), nakup({ koda: 'ID4821' })));
+    await assertFails(nakupSKodo(ribic(), 'd1', 'ID48211'));
+    await assertFails(nakupSKodo(ribic(), 'd1', 'XX4821'));
+  });
+
+  it('zasedba mora kazati na novo dovolilnico z isto kodo in koncem veljavnosti', async () => {
+    await assertFails(nakupSKodo(ribic(), 'd1', 'ID4821', {}, { dovolilnicaId: 'obstojeca' }));
+    await assertFails(nakupSKodo(ribic(), 'd1', 'ID4821', {}, { veljaDo: Timestamp.now() }));
+    await assertFails(setDoc(doc(ribic(), 'kode_dovolilnic/ID4821'), { dovolilnicaId: 'obstojeca', veljaDo: Timestamp.now() }));
+  });
+
+  it('zasedene kode ne more prevzeti druga dovolilnica', async () => {
+    await assertSucceeds(nakupSKodo(ribic(), 'd1', 'ID4821'));
+    await assertFails(nakupSKodo(drugRibic(), 'd2', 'ID4821', { uid: 'mojca', imeRibica: 'Mojca Kos' }));
+  });
+
+  it('koda se ponovno dodeli šele 30 dni po poteku prejšnje dovolilnice', async () => {
+    await okolje.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'kode_dovolilnic/ID1111'), { dovolilnicaId: 'stara1', veljaDo: Timestamp.fromMillis(Date.now() - 10 * 24 * URA) });
+      await setDoc(doc(db, 'kode_dovolilnic/ID2222'), { dovolilnicaId: 'stara2', veljaDo: Timestamp.fromMillis(Date.now() - 40 * 24 * URA) });
+    });
+    await assertFails(nakupSKodo(ribic(), 'd1', 'ID1111'));
+    await assertSucceeds(nakupSKodo(ribic(), 'd2', 'ID2222'));
+  });
+
+  it('zasedbo kod berejo prijavljeni, briše je nihče', async () => {
+    await assertSucceeds(nakupSKodo(ribic(), 'd1', 'ID4821'));
+    await assertSucceeds(getDoc(doc(drugRibic(), 'kode_dovolilnic/ID4821')));
+    await assertFails(getDoc(doc(neprijavljen(), 'kode_dovolilnic/ID4821')));
+    await assertFails(deleteDoc(doc(ribic(), 'kode_dovolilnic/ID4821')));
+  });
+
+  it('čuvaj sme iskati dovolilnico po kodi, drug ribič ne', async () => {
+    await assertSucceeds(getDocs(query(collection(cuvaj(), 'dovolilnice'), where('koda', '==', 'ID4821'))));
+    await assertFails(getDocs(query(collection(drugRibic(), 'dovolilnice'), where('koda', '==', 'ID4821'))));
+  });
+});
+
 // ───────────────────────────────────────────── ulovi
 
 describe('ulovi (US-07, US-09, US-12)', () => {

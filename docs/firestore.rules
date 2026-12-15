@@ -107,7 +107,8 @@ service cloud.firestore {
     match /dovolilnice/{id} {
       allow read: if jeLastnik(resource.data.uid) || jeCuvaj();
       allow create: if jeLastnik(request.resource.data.uid)
-        && veljavenNakup(request.resource.data);
+        && veljavenNakup(request.resource.data)
+        && veljavnaKratkaKoda(request.resource.data, id);
       allow update, delete: if false;
 
       // US-05 + US-10: cena mora ustrezati ceniku revirja, veljavnost vrsti
@@ -117,7 +118,7 @@ service cloud.firestore {
         let zdaj = request.time.toMillis();
         return d.keys().hasOnly(['uid', 'imeRibica', 'revirId', 'revirIme', 'reka', 'vrsta',
                                  'veljaOd', 'veljaDo', 'polnaCena', 'popust',
-                                 'porabljeneTocke', 'cena', 'ustvarjena'])
+                                 'porabljeneTocke', 'cena', 'ustvarjena', 'koda'])
           && besedilo(d.imeRibica, 100)
           && d.revirIme == revir.ime
           && d.reka == revir.reka
@@ -131,6 +132,16 @@ service cloud.firestore {
           && (d.popust == 0
               || (tockePrej() >= d.porabljeneTocke
                   && tockePotem() == tockePrej() - d.porabljeneTocke));
+      }
+
+      // Kratka koda za ročni vnos pri čuvaju (npr. "ID4821"). Neobvezna, da
+      // ostanejo veljavne starejše dovolilnice; če je podana, jo mora ta
+      // dovolilnica v isti transakciji zasesti v zbirki kode_dovolilnic.
+      function veljavnaKratkaKoda(d, id) {
+        return !('koda' in d)
+          || (d.koda is string
+              && d.koda.matches('ID[0-9]{4}')
+              && getAfter(pot('kode_dovolilnic', d.koda)).data.dovolilnicaId == id);
       }
 
       // Začetek: danes ali do 365 dni naprej (lokalna polnoč je največ ~1 dan nazaj).
@@ -147,6 +158,36 @@ service cloud.firestore {
           && od <= zdaj + ure(366 * 24)
           && konec > od
           && konec - od <= najdlje;
+      }
+    }
+
+    // ───────────────────────────────────────────── kratke kode dovolilnic
+
+    // Zasedenost kratkih kod (ID + 4 števke). Dokument ima ID enak kodi, zato
+    // ima koda naenkrat največ eno dovolilnico. Kodo sme ponovno zasesti nova
+    // dovolilnica šele 30 dni po poteku prejšnje (da čuvaj ob stari kodi ne
+    // dobi tuje dovolilnice). Dokument nima osebnih podatkov, zato ga
+    // prijavljeni berejo (ribič v transakciji nakupa preveri, ali je koda prosta).
+    match /kode_dovolilnic/{koda} {
+      allow read: if prijavljen();
+      allow create: if zasedbaKode(koda);
+      allow update: if resource.data.veljaDo < request.time - duration.value(30, 'd')
+        && zasedbaKode(koda);
+      allow delete: if false;
+
+      // Koda se zasede skupaj z novo dovolilnico prijavljenega ribiča, ki
+      // nosi isto kodo in enak konec veljavnosti.
+      function zasedbaKode(koda) {
+        let k = request.resource.data;
+        let d = getAfter(pot('dovolilnice', k.dovolilnicaId)).data;
+        return prijavljen()
+          && koda.matches('ID[0-9]{4}')
+          && k.keys().hasOnly(['dovolilnicaId', 'veljaDo'])
+          && k.dovolilnicaId is string
+          && !exists(pot('dovolilnice', k.dovolilnicaId))
+          && d.uid == request.auth.uid
+          && d.koda == koda
+          && k.veljaDo == d.veljaDo;
       }
     }
 

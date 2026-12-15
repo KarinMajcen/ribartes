@@ -197,6 +197,23 @@ class _VsebinaState extends State<_Vsebina>
               ),
             ],
           ),
+        // Kratka koda za ročni vnos, če čuvaj QR kode ne more skenirati.
+        if (d.koda != null) ...[
+          const SizedBox(height: Razmik.m),
+          Text(
+            'Koda za čuvaja',
+            textAlign: TextAlign.center,
+            style: besedilo.bodySmall,
+          ),
+          SelectableText(
+            d.koda!,
+            textAlign: TextAlign.center,
+            style: besedilo.headlineMedium?.copyWith(
+              letterSpacing: 4,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
         const SizedBox(height: Razmik.l),
         Text(
           d.revirIme,
@@ -244,12 +261,14 @@ class _VsebinaState extends State<_Vsebina>
           ),
         ),
         const SizedBox(height: Razmik.m),
-        // SelectableText: številko je mogoče kopirati (ročni vnos pri čuvaju).
-        SelectableText(
-          'Številka: ${d.id}',
-          textAlign: TextAlign.center,
-          style: besedilo.bodySmall,
-        ),
+        // Starejše dovolilnice nimajo kratke kode: čuvaj vpiše dolgo
+        // številko (SelectableText – mogoče jo je kopirati).
+        if (d.koda == null)
+          SelectableText(
+            'Številka: ${d.id}',
+            textAlign: TextAlign.center,
+            style: besedilo.bodySmall,
+          ),
       ],
     );
   }

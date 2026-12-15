@@ -96,21 +96,24 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
     super.dispose();
   }
 
-  /// Skupna pot za skeniranje in ročni vnos.
-  Future<void> _preveri(String vsebina) async {
+  /// Skupna pot za skeniranje in ročni vnos. Kratko kodo (»ID4821«)
+  /// sprejmemo samo pri ročnem vnosu, da tuja QR koda s štirimi števkami
+  /// ne sproži iskanja.
+  Future<void> _preveri(String vsebina, {bool rocno = false}) async {
     if (_obdeluje || _rezultat != null) return; // en rezultat naenkrat
     setState(() => _obdeluje = true);
 
-    final id = Dovolilnica.idIzQr(vsebina);
+    final koda = rocno ? Dovolilnica.kodaIzVnosa(vsebina) : null;
+    final id = koda == null ? Dovolilnica.idIzQr(vsebina) : null;
     _Rezultat rezultat;
 
-    if (id == null) {
+    if (koda == null && id == null) {
       rezultat = const _Rezultat(_Izid.neznana);
     } else {
       try {
-        final (:dovolilnica, :izShrambe) = await _service.preberiZaPreverjanje(
-          id,
-        );
+        final (:dovolilnica, :izShrambe) = koda != null
+            ? await _service.preberiPoKodi(koda)
+            : await _service.preberiZaPreverjanje(id!);
         final d = dovolilnica;
         if (d == null) {
           rezultat = const _Rezultat(_Izid.neObstaja);
@@ -167,7 +170,7 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
     if (!mounted) return;
     if (vnos != null && vnos.trim().isNotEmpty) {
       setState(() => _rezultat = null);
-      await _preveri(vnos);
+      await _preveri(vnos, rocno: true);
     }
   }
 
@@ -197,7 +200,7 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
             },
           ),
           IconButton(
-            tooltip: 'Vpiši številko ročno',
+            tooltip: 'Vpiši kodo ročno',
             icon: const Icon(Icons.keyboard),
             onPressed: _rocniVnos,
           ),
@@ -283,7 +286,7 @@ class _PreveriDovolilnicoScreenState extends State<PreveriDovolilnicoScreen> {
                         : capture.barcodes.first.rawValue;
                     if (vsebina != null) _preveri(vsebina);
                   },
-                  // Kamera zavrnjena ali nedosegljiva: čuvaj lahko številko
+                  // Kamera zavrnjena ali nedosegljiva: čuvaj lahko kodo
                   // vpiše ročno.
                   errorBuilder: (context, napaka) => _NapakaKamere(
                     zavrnjena:
@@ -517,6 +520,7 @@ class _PanelRezultata extends StatelessWidget {
                   _Podatek('Ribič', d.imeRibica),
                   _Podatek('Revir', d.revirIme),
                   _Podatek('Dovolilnica', '${d.vrsta.naziv} · $obdobje'),
+                  if (d.koda != null) _Podatek('Koda', d.koda!),
                 ],
               ),
             ),
@@ -597,16 +601,16 @@ class _NapakaKamere extends StatelessWidget {
               const SizedBox(height: Razmik.xs),
               Text(
                 zavrnjena
-                    ? 'Dovoli kamero v nastavitvah ali vpiši številko '
+                    ? 'Dovoli kamero v nastavitvah ali vpiši kodo '
                           'dovolilnice ročno.'
-                    : 'Številko dovolilnice lahko vpišeš ročno.',
+                    : 'Kodo dovolilnice lahko vpišeš ročno.',
                 style: besedilo.bodyMedium?.copyWith(color: Paleta.naBarviBled),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: Razmik.l),
               FilledButton.icon(
                 icon: const Icon(Icons.keyboard),
-                label: const Text('Vpiši številko'),
+                label: const Text('Vpiši kodo'),
                 onPressed: onRocniVnos,
               ),
               if (zavrnjena)
@@ -623,7 +627,8 @@ class _NapakaKamere extends StatelessWidget {
   }
 }
 
-/// Dialog za ročni vnos številke dovolilnice.
+/// Dialog za ročni vnos kode dovolilnice (»ID4821« ali dolga številka
+/// starejše dovolilnice).
 class _RocniVnosDialog extends StatefulWidget {
   const _RocniVnosDialog();
 
@@ -643,13 +648,14 @@ class _RocniVnosDialogState extends State<_RocniVnosDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Številka dovolilnice'),
+      title: const Text('Koda dovolilnice'),
       content: TextField(
         controller: _ctrl,
         autofocus: true,
+        textCapitalization: TextCapitalization.characters,
         decoration: const InputDecoration(
-          hintText: 'npr. 3fK9aQ…',
-          helperText: 'Številka je pod QR kodo na ribičevem telefonu.',
+          hintText: 'npr. ID4821',
+          helperText: 'Koda je pod QR kodo na ribičevem telefonu.',
           helperMaxLines: 2,
         ),
         onSubmitted: (v) => Navigator.pop(context, v),

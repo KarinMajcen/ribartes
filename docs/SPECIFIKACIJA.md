@@ -5,7 +5,7 @@
 | **Člani** | Karin Majcen (63240198) |
 | **Repozitorij** | https://github.com/KarinMajcen/ribartes |
 | **Platforma in orodja** | Android in iOS, Flutter (Dart), Firebase Authentication, Cloud Firestore, Firebase Crashlytics |
-| **Različica dokumenta** | 0.5, 15. 12. 2026 |
+| **Različica dokumenta** | 0.6, 15. 12. 2026 |
 
 ---
 
@@ -65,6 +65,7 @@ Rekreativni ribič mora danes ribolovno dovolilnico kupiti pri ribiški družini
 | Značka | Dosežek v profilu ribiča (npr. »Prvi ulov«, »Varuh reke«), izračunan iz ulovov; ne shranjuje se (8.8). |
 | Zlata ura | Prva ura po sončnem vzhodu in zadnja ura pred sončnim zahodom, ko ribe po izkušnjah ribičev najbolje prijemajo (8.9). Prikazana je na domačem zaslonu in ob revirju. |
 | Ribolovna napoved | Ocena od 1 do 5, kako dobro bodo ribe prijemale glede na trenutno vreme (8.10). |
+| Koda dovolilnice | Kratka oznaka »ID« in 4 števke (npr. »ID4821«) pod QR kodo; čuvaj jo vpiše ročno, če QR kode ne more skenirati (8.12). |
 | Čuvaj | Ribiški nadzornik, ki preverja dovolilnice na revirju. V bazi ima uporabnik polje `vloga = "cuvaj"`. Po prijavi vidi samo preverjanje dovolilnic. |
 
 ---
@@ -434,13 +435,14 @@ Scenario: neznana koda
 
 Scenario: dovolilnica ne obstaja
   Given čuvaj je na zaslonu »Preveri dovolilnico« in ima povezavo
-  When vpiše ali skenira številko, ki ni v bazi
+  When vpiše kodo ali skenira QR kodo dovolilnice, ki je ni v bazi
   Then prikaže se »Dovolilnica ne obstaja«
 
-Scenario: ročni vnos številke
+Scenario: ročni vnos kode
   Given kamera ne deluje ali čuvaj zanjo nima dovoljenja
-  When tapne »Vpiši številko« in vpiše številko z ribičevega zaslona dovolilnice
-  Then prikaže se enak rezultat kot pri skeniranju
+  And na ribičevem zaslonu dovolilnice pod QR kodo piše »Koda za čuvaja ID4821«
+  When čuvaj tapne »Vpiši kodo«, vpiše »ID4821« in tapne »Preveri«
+  Then prikaže se enak rezultat kot pri skeniranju, med podatki dovolilnice pa je »Koda ID4821«
 
 Scenario: preverjanje brez signala
   Given čuvaj je ob povezavi izbral revir »Soča – Tolmin«
@@ -455,6 +457,8 @@ Scenario: brez signala, dovolilnica ni shranjena
   When skenira QR kodo dovolilnice, ki je naprava še nima shranjene
   Then prikaže se »Ni povezave – dovolilnice ni mogoče preveriti«
 ```
+
+Pri ročnem vnosu so velike in male črke, presledki in vezaj nepomembni, zadošča tudi samo 4 števke (»4821«). Dovolilnice, kupljene pred uvedbo kratke kode, je nimajo; pod QR kodo imajo dolgo številko, ki jo čuvaj prav tako lahko vpiše. Kratko kodo aplikacija sprejme samo pri ročnem vnosu, ne iz skenirane QR kode.
 
 Če čuvaj revirja ne izbere (»Ne preverjaj revirja«), aplikacija revirja dovolilnice ne primerja. Potekla dovolilnica za drug revir se prikaže kot »Ni veljavna – potekla …«, ker potekla dovolilnica ne velja nikjer. Pod vsakim rezultatom je kratek šaljiv komentar strica ribiča (npr. »Hmpf. Vse v redu. Lahko ribari.«).
 
@@ -629,7 +633,7 @@ Meritve zmogljivosti so izvedene na emulatorju Pixel 8 (Android, razvojna razli�
 | NFR-04 | Zanesljivost | Nakup brez povezave ne ustvari dovolilnice; ribič v največ 15 s dobi sporočilo o neuspehu. | Letalski način, poskus nakupa, preverjanje zbirke `dovolilnice`. |
 | NFR-05 | Zanesljivost | Ulov, vpisan brez povezave, se v manj kot 1 s prikaže v aplikaciji in se pošlje v bazo v 1 minuti po vzpostavitvi povezave. | Letalski način, vpis ulova, izklop letalskega načina, preverjanje zbirke `ulovi`. |
 | NFR-06 | Varnost (MASVS-AUTH) | Aplikacija gesla ne shranjuje; prijava poteka prek Firebase Authentication. Geslo ima vsaj 6 znakov. | Pregled kode, US-01 scenarij »prekratko geslo«. |
-| NFR-07 | Varnost (MASVS-AUTH) | Ribič lahko bere samo svoj profil, svoje dovolilnice in rezervacije; dovolilnico drugega ribiča lahko prebere samo uporabnik z vlogo »cuvaj«. Ulove berejo vsi prijavljeni (tedenska lestvica), ustvari in izbriše pa jih lahko samo lastnik. Po nakupu dovolilnice ni mogoče spremeniti. | Varnostna pravila Firestore (`docs/firestore.rules`), samodejni testi v `test_pravil/` na emulatorju Firestore (`npm test`, 33 testov). |
+| NFR-07 | Varnost (MASVS-AUTH) | Ribič lahko bere samo svoj profil, svoje dovolilnice in rezervacije; dovolilnico drugega ribiča lahko prebere samo uporabnik z vlogo »cuvaj«. Ulove berejo vsi prijavljeni (tedenska lestvica), ustvari in izbriše pa jih lahko samo lastnik. Po nakupu dovolilnice ni mogoče spremeniti. | Varnostna pravila Firestore (`docs/firestore.rules`), samodejni testi v `test_pravil/` na emulatorju Firestore (`npm test`, 40 testov). |
 | NFR-08 | Varnost (MASVS-AUTH) | Ribič si ne more sam dodeliti vloge »cuvaj«. | Pravilo za `uporabniki` (`vloga` se ob posodobitvi ne sme spremeniti). |
 | NFR-09 | Varnost (MASVS-NETWORK) | Vsa komunikacija s Firebase poteka prek šifrirane povezave (HTTPS/TLS), ki jo zagotavlja Firebase SDK. | Dokumentacija Firebase. |
 | NFR-10 | Varnost (MASVS-STORAGE) | Fotografije ulova so shranjene v zasebni mapi aplikacije, do katere druge aplikacije nimajo dostopa. | Pregled kode (`getApplicationDocumentsDirectory`). |
@@ -750,7 +754,7 @@ Izbira vrste (dnevna, tedenska, letna) in datuma začetka, opozorilo, če za rev
 
 ![Dovolilnica](img/dovolilnica.png)
 
-Oznaka stanja (Veljavna, Še ne velja, Potekla), QR koda na belem ozadju, ime ribiča, obdobje veljavnosti, morebitni popust in plačani znesek ter številka dovolilnice za ročni vnos pri čuvaju. Pri veljavni dovolilnici se obroč okrog QR kode vrti in teče ura, da čuvaj loči živo dovolilnico od posnetka zaslona. **Pokriva:** US-06
+Oznaka stanja (Veljavna, Še ne velja, Potekla), QR koda na belem ozadju, ime ribiča, obdobje veljavnosti, morebitni popust in plačani znesek ter pod QR kodo kratka koda za čuvaja (npr. »ID4821«) za ročni vnos, če skeniranje ne deluje (starejše dovolilnice imajo namesto nje dolgo številko). Pri veljavni dovolilnici se obroč okrog QR kode vrti in teče ura, da čuvaj loči živo dovolilnico od posnetka zaslona. **Pokriva:** US-06
 
 #### Moje dovolilnice
 
@@ -822,7 +826,7 @@ Fotografija s pozdravom, kartica »Preveri dovolilnico« z gumbom »Skeniraj«, 
 
 <img src="img/preveri-veljavna.png" alt="Preveri dovolilnico – veljavna" width="45%"> <img src="img/preveri.png" alt="Preveri dovolilnico – potekla" width="45%">
 
-Izbira revirja (prenos dovolilnic za delo brez signala), kamera z okvirjem za QR kodo, svetilka, ročni vnos številke in plošča z rezultatom v bledi barvi izida (zelena, jantarna, rdeča, siva) s podatki dovolilnice in komentarjem strica ribiča. Levo: veljavna dovolilnica za izbrani revir Krka – Žužemberk (zeleno »Veljavna«). Desno: potekla dovolilnica (rdeče »Ni veljavna – potekla …«). Obe sta preverjeni z ročnim vnosom številke. **Pokriva:** US-11
+Izbira revirja (prenos dovolilnic za delo brez signala), kamera z okvirjem za QR kodo, svetilka, ročni vnos kode in plošča z rezultatom v bledi barvi izida (zelena, jantarna, rdeča, siva) s podatki dovolilnice in komentarjem strica ribiča. Levo: veljavna dovolilnica za izbrani revir Krka – Žužemberk (zeleno »Veljavna«). Desno: potekla dovolilnica (rdeče »Ni veljavna – potekla …«). Obe sta bili kupljeni pred uvedbo kratke kode, zato sta preverjeni z ročnim vnosom dolge številke. **Pokriva:** US-11
 
 ---
 
@@ -899,6 +903,7 @@ erDiagram
     UPORABNIK ||--o{ REZERVACIJA : "rezervira"
     GOSTILNA ||--o{ REZERVACIJA : "sprejme"
     ULOV |o--o{ REZERVACIJA : "pripravijo"
+    DOVOLILNICA |o--o| KODA_DOVOLILNICE : "zaseda"
 
     UPORABNIK {
         string uid PK
@@ -936,6 +941,12 @@ erDiagram
         int porabljeneTocke
         double cena
         datetime ustvarjena
+        string koda
+    }
+    KODA_DOVOLILNICE {
+        string koda PK
+        string dovolilnicaId FK
+        datetime veljaDo
     }
     ULOV {
         string id PK
@@ -1030,6 +1041,17 @@ erDiagram
 | porabljeneTocke | number | da | `popust` × 100. |
 | cena | number | da | Plačani znesek v evrih (`polnaCena` − `popust`). |
 | ustvarjena | timestamp | da | Čas nakupa (strežnik). |
+| koda | string | ne | Kratka koda za ročni vnos, »ID« in 4 števke (8.12). Nove dovolilnice jo imajo vedno, starejše ne; če je podana, jo mora dovolilnica v isti transakciji zasesti v `kode_dovolilnic`. |
+
+### Kratka koda (`kode_dovolilnic/{koda}`)
+
+| Atribut | Tip | Obvezen | Opis |
+|---|---|---|---|
+| koda | string | da | ID dokumenta, npr. `ID4821`; zato ima koda naenkrat največ eno zasedbo. |
+| dovolilnicaId | string | da | Dovolilnica, ki je kodo zasedla; ustvarjena mora biti v isti transakciji, z isto kodo in istim uidom. |
+| veljaDo | timestamp | da | Enako kot `veljaDo` dovolilnice. Nova dovolilnica sme kodo ponovno zasesti šele 30 dni po tem času. |
+
+Zasedbo berejo vsi prijavljeni (v transakciji nakupa se preveri, ali je koda prosta); osebnih podatkov nima. Brisanje ni dovoljeno.
 
 ### Ulov (`ulovi/{id}`)
 
@@ -1144,11 +1166,12 @@ FirebaseAuth.instance.createUserWithEmailAndPassword(
 | Vrste rib (v živo) | `vrste_rib.orderBy('ime').snapshots()` | US-07, US-08 |
 | Moje dovolilnice (v živo) | `dovolilnice.where('uid', isEqualTo: uid).snapshots()` | US-06, US-14, US-15 |
 | Moji ulovi (v živo) | `ulovi.where('uid', isEqualTo: uid).snapshots()` | US-07, US-08 |
-| Nakup (s popustom) | `runTransaction`: `tx.get(uporabniki/{uid})`, `tx.update(…, {tocke: increment(−P × 100)})`, `tx.set(dovolilnice/{nov id}, …)` | US-05, US-10 |
+| Nakup (s popustom in kratko kodo) | `runTransaction`: `tx.get(uporabniki/{uid})`, `tx.get(kode_dovolilnic/{koda})` (do 10 naključnih kod), `tx.update(…, {tocke: increment(−P × 100)})`, `tx.set(kode_dovolilnic/{koda}, {dovolilnicaId, veljaDo})`, `tx.set(dovolilnice/{nov id}, {…, koda})` | US-05, US-10, US-11 |
 | Ali že imam to vrsto | `ulovi.where('uid', ==).where('vrstaId', ==).limit(1).get()` | US-08 |
 | Vpis ulova in točke | `batch.set(ulovi/{nov id})` + `batch.set(uporabniki/{uid}, {tocke: increment(10), zadnjiUlov: id}, merge)` | US-07, US-09 |
 | Brisanje ulova | `batch.delete(ulovi/{id})` + (pri vrnjeni ribi) `tocke: increment(−10)` | US-07, US-09 |
 | Preverjanje dovolilnice | `dovolilnice/{id}.get(source: server)`, brez povezave `get(source: cache)` | US-11 |
+| Preverjanje po kratki kodi | `dovolilnice.where('koda', isEqualTo: 'ID4821').get(source: server)`, brez povezave `get(source: cache)` | US-11 |
 | Prenos dovolilnic revirja | `dovolilnice.where('revirId', isEqualTo: id).get(source: server)` | US-11 |
 | Ulovi tega tedna | `ulovi.where('datum', isGreaterThanOrEqualTo: ponedeljek 00:00).snapshots()` | US-12 |
 | Gostilne (v živo) | `gostilne.orderBy('ime').snapshots()` | US-13 |
@@ -1171,7 +1194,8 @@ FirebaseAuth.instance.createUserWithEmailAndPassword(
   "popust": 0,
   "porabljeneTocke": 0,
   "cena": 65,
-  "ustvarjena": "2026-11-25T10:12:00+01:00"
+  "ustvarjena": "2026-11-25T10:12:00+01:00",
+  "koda": "ID4821"
 }
 ```
 
@@ -1277,7 +1301,7 @@ sequenceDiagram
     A-->>R: okno »Potrditev plačila« (simulirano)
     R->>A: »Potrdi plačilo«
     A->>A: izračun veljaOd / veljaDo (8.5)
-    A->>F: transakcija: (pri popustu) preberi točke in jih odštej, ustvari dovolilnice/{id}
+    A->>F: transakcija: (pri popustu) preberi točke in jih odštej, zasedi prosto kratko kodo (8.12), ustvari dovolilnice/{id}
     alt uspeh
         F-->>A: transakcija potrjena
         A-->>R: »Nakup uspešen«, zaslon s QR kodo
@@ -1439,6 +1463,16 @@ stateDiagram-v2
 - **Robni primeri:** če za danes ni več terminov, se izpiše »Za ta dan ni več prostih terminov. Izberi drug dan.«; če izbrani termin med izbiranjem mine, se izbira razveljavi.
 - **Primer:** delovni čas 11–21, zdaj 14:00 → 15:00, 15:30 … 20:00 (11 terminov).
 
+### 8.12 Algoritem: kratka koda dovolilnice
+
+- **Vhod:** ob nakupu `veljaDo` nove dovolilnice in obstoječe zasedbe v `kode_dovolilnic`; ob preverjanju besedilo, ki ga čuvaj vpiše.
+- **Izhod:** ob nakupu koda »ID« + 4 števke (string), ki je v isti transakciji zasedena; ob preverjanju dovolilnica s to kodo ali »Dovolilnica ne obstaja«.
+- **Pravilo:**
+  - nakup: aplikacija naključno izbere število 0000–9999 (`Random.secure`) in v transakciji prebere `kode_dovolilnic/ID{število}`; koda je prosta, če zasedbe ni ali je prejšnja dovolilnica potekla pred več kot 30 dnevi (aplikacija zaradi ure telefona upošteva 31 dni). Največ 10 poskusov, nato nakup ne uspe z »Nakup ni uspel. Poskusi znova.« Zasedba in dovolilnica se zapišeta v isti transakciji.
+  - preverjanje: vnos se pretvori v velike črke, presledki in vezaji se odstranijo; »ID« + 4 števke ali samo 4 števke → koda »ID« + števke, drugače se vnos obravnava kot dolga številka. Poišče se dovolilnica z `koda` = koda; če jih je več (koda je bila ponovno dodeljena), velja tista z najpoznejšim `veljaDo`.
+- **Robni primeri:** koda se ponovi le po poteku in 30-dnevnem premoru, zato čuvaj s kodo pravkar potekle dovolilnice ne dobi tuje; naenkrat je lahko zasedenih največ 10 000 kod; brez povezave čuvaj najde le dovolilnice revirja, ki jih je prej prenesel; starejše dovolilnice brez kode se preverijo z dolgo številko.
+- **Primer:** vnos » id 4821 « → »ID4821« → dovolilnica Krka – Žužemberk, dnevna, 15. 12. 2026 → »Veljavna«.
+
 ---
 
 ## 9. Sledljivost
@@ -1455,7 +1489,7 @@ stateDiagram-v2
 | US-08 Ribji album | Must | Ribji album | ročni test po scenarijih | narejeno |
 | US-09 Točke ujemi in spusti | Should | Nov ulov, Domači zaslon | ročni test po scenarijih, testi pravil (točke) | narejeno |
 | US-10 Popust s točkami | Should | Nakup dovolilnice | ročni test po scenarijih, testi enot (`modeli_test.dart`) | narejeno |
-| US-11 Preverjanje dovolilnice | Should | Zaslon čuvaja, Preveri dovolilnico | demonstracija na zagovoru, testi pravil (`test_pravil/`) | narejeno |
+| US-11 Preverjanje dovolilnice | Should | Zaslon čuvaja, Preveri dovolilnico, Dovolilnica s QR kodo | demonstracija na zagovoru, testi enot (kratka koda), testi pravil (`test_pravil/`, tudi zasedba kod) | narejeno |
 | US-12 Tedenska lestvica | Could | Lestvica | ročni test po scenarijih, testi enot (`Ulov.javnoIme`, začetek tedna) | narejeno |
 | US-13 Rezervacija v gostilni | Could | Gostilne, Rezervacija | ročni test po scenarijih, testi enot (`prostiTermini`), testi pravil | narejeno |
 | US-14 Opomniki | Could | Profil (Opomniki) | testi enot (`dodatki_test.dart`), ročni test | narejeno |
@@ -1474,3 +1508,4 @@ stateDiagram-v2
 | 0.3 | 14. 12. 2026 | Nove zgodbe US-14–US-17 (opomnik pred potekom dovolilnice, zgodovina dovolilnic, moja lokacija na zemljevidu, deljenje ulova); US-11 preverjanje brez signala in ločen zaslon čuvaja (vidi samo preverjanje); NFR-14 (Crashlytics), NFR-15 (velikost paketa); NFR-07 s samodejnimi testi pravil; lokacija, obvestila in poročila o sesutjih v 3.1; sledljivost US-10–US-17 |
 | 0.4 | 15. 12. 2026 | Pregled skladnosti z aplikacijo: nove scenarije za pozabljeno geslo, odjavo, vreme ob revirju, opozorilo ob dvojnem nakupu, spremembo točk med nakupom, brisanje ulova, drug revir, neobstoječo dovolilnico, ročni vnos pri čuvaju, preklic in rezervacijo brez povezave; popravljeni scenariji US-04 in US-13; obseg z lestvico, gostilnami, zemljevidom in vremenom; tok zaslonov (registracija vodi na prijavo, odjava v profilu) in opisi zaslonov; NFR-07 (ulove berejo vsi prijavljeni, 33 testov); osebni podatki (rezervacije, lestvica, Open-Meteo); podatkovni model z gostilnami, rezervacijami in polji za popust; zunanja vmesnika Open-Meteo in OpenStreetMap; tikanje v vseh sporočilih. Drugi pregled: scenariji za iskanje po reki, neveljavno dolžino, redko in zaklenjeno kartico, dovolilnico, ki še ne velja, in pozabljeno geslo brez e-pošte; natančnejši scenarij prostih ur v gostilni; algoritmi 8.8–8.11 (značke, zlata ura, ribolovna napoved, prosti termini); omejitve iz varnostnih pravil v podatkovnem modelu; vse poizvedbe v 7.2; testi v sledljivosti; posnetki vseh zaslonov v 4.2 (tudi profil, zgodovina, zemljevid, lestvica, gostilne, rezervacija in oba zaslona čuvaja); pri čuvaju ima potekla dovolilnica prednost pred drugim revirjem |
 | 0.5 | 15. 12. 2026 | Uskladitev s predlogo predmeta: nemerljive besede v zgodbah in uporabnikih zamenjane s konkretnimi; US-17 z robnima scenarijema (ulov brez fotografije, deljenje ne uspe); US-14 s scenarijem zavrnjenega dovoljenja za obvestila; merljiva NFR-02 in NFR-05; zaslona Dan ob vodi in Predogled deljenja v 4.1 in 4.2; plast stanja zaslona in knjižnice po plasteh v 5.3; podatki samo na napravi v 6; OpenStreetMap in Crashlytics s primerom zahteve, odgovora in napak, API-ji naprave kot zadnji podrazdelek 7; diagram stanj rezervacije v 8.4; gumb rezervacije s ceno v US-13 |
+| 0.6 | 15. 12. 2026 | Kratka koda dovolilnice (»ID« + 4 števke) za ročni vnos pri čuvaju: scenarij v US-11, pojem v slovarju, zbirka `kode_dovolilnic` in polje `koda` v podatkovnem modelu, poizvedbi v 7.2, algoritem 8.12; NFR-07 s 40 testi pravil |

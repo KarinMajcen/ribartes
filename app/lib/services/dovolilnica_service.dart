@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -27,6 +28,14 @@ class DovolilnicaService {
   final _db = FirebaseFirestore.instance;
   CollectionReference<Map<String, dynamic>> get _zbirka =>
       _db.collection('dovolilnice');
+  CollectionReference<Map<String, dynamic>> get _kode =>
+      _db.collection('kode_dovolilnic');
+
+  static final _nakljucno = Random.secure();
+
+  /// Koda se ponovno dodeli šele, ko je prejšnja dovolilnica s to kodo
+  /// potekla pred več kot 30 dnevi (pravila; tu dan rezerve za uro naprave).
+  static const _premorKode = Duration(days: 31);
 
   static const _niPovezave =
       'Nakup ni uspel, ni povezave. Denar ni bil bremenjen.';
@@ -42,7 +51,9 @@ class DovolilnicaService {
   /// Vse poteka v eni transakciji:
   /// - transakcija brez povezave NE uspe, zato ribič ne dobi neplačane dovolilnice;
   /// - točke se preberejo in odštejejo v isti transakciji, zato jih ni mogoče
-  ///   porabiti dvakrat (npr. dva hkratna nakupa na dveh telefonih).
+  ///   porabiti dvakrat (npr. dva hkratna nakupa na dveh telefonih);
+  /// - kratka koda za čuvaja (npr. »ID4821«) se zasede v isti transakciji,
+  ///   zato je dve hkrati veljavni dovolilnici ne moreta dobiti (8.12).
   ///
   /// [popust] je popust, ki ga je ribič videl in potrdil. Če se točke
   /// medtem spremenijo (npr. nakup na drugem telefonu), nakup ne uspe,
@@ -70,6 +81,7 @@ class DovolilnicaService {
     try {
       await _db
           .runTransaction((tx) async {
+            // V transakciji so vsa branja pred zapisi.
             if (popust > 0) {
               // Točke preberemo znotraj transakcije – vedno najnovejše stanje.
               final uporabnik = await tx.get(uporabnikRef);
@@ -80,11 +92,34 @@ class DovolilnicaService {
                   'Preveri znesek in poskusi znova.',
                 );
               }
+            }
+
+            // Prosta kratka koda: nikoli uporabljena ali dovolj dolgo prosta.
+            DocumentReference<Map<String, dynamic>>? kodaRef;
+            for (var poskus = 0; poskus < 10 && kodaRef == null; poskus++) {
+              final kandidat = _kode.doc(Dovolilnica.novaKoda(_nakljucno));
+              final zasedba = await tx.get(kandidat);
+              final doKdaj = (zasedba.data()?['veljaDo'] as Timestamp?)
+                  ?.toDate();
+              if (!zasedba.exists ||
+                  (doKdaj != null &&
+                      doKdaj.isBefore(zdaj.subtract(_premorKode)))) {
+                kodaRef = kandidat;
+              }
+            }
+            if (kodaRef == null) {
+              throw NakupNapaka('Nakup ni uspel. Poskusi znova.');
+            }
+
+            if (popust > 0) {
               tx.update(uporabnikRef, {
                 'tocke': FieldValue.increment(-popust * Popust.tockNaEvro),
               });
             }
-
+            tx.set(kodaRef, {
+              'dovolilnicaId': ref.id,
+              'veljaDo': Timestamp.fromDate(veljaDo),
+            });
             tx.set(ref, {
               'uid': user.uid,
               'imeRibica': user.displayName ?? user.email ?? '',
@@ -99,6 +134,7 @@ class DovolilnicaService {
               'porabljeneTocke': popust * Popust.tockNaEvro,
               'cena': polnaCena - popust,
               'ustvarjena': FieldValue.serverTimestamp(),
+              'koda': kodaRef.id,
             });
           })
           .timeout(const Duration(seconds: 15));
@@ -159,6 +195,40 @@ class DovolilnicaService {
       if (!doc.exists) Error.throwWithStackTrace(napaka, sled);
       return (dovolilnica: Dovolilnica.izFirestore(doc), izShrambe: true);
     }
+  }
+
+  /// US-11, ročni vnos kratke kode (npr. »ID4821«): poišče dovolilnico s
+  /// to kodo. Najprej na strežniku, brez povezave v lokalni shrambi (kamor
+  /// jih je [prenesiZaRevir] shranil ob izbiri revirja).
+  Future<PreverjenaDovolilnica> preberiPoKodi(String koda) async {
+    final poizvedba = _zbirka.where('koda', isEqualTo: koda);
+    try {
+      final snap = await poizvedba
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 8));
+      return (dovolilnica: _najnovejsa(snap.docs), izShrambe: false);
+    } on Object catch (napaka, sled) {
+      final brezPovezave =
+          napaka is TimeoutException ||
+          (napaka is FirebaseException && napaka.code == 'unavailable');
+      if (!brezPovezave) rethrow;
+      final snap = await poizvedba.get(const GetOptions(source: Source.cache));
+      final d = _najnovejsa(snap.docs);
+      // Neobstoja brez strežnika ne moremo potrditi.
+      if (d == null) Error.throwWithStackTrace(napaka, sled);
+      return (dovolilnica: d, izShrambe: true);
+    }
+  }
+
+  /// Ista koda ima lahko več dovolilnic le, če so starejše potekle več kot
+  /// 30 dni pred nakupom novejše – prava je tista z najpoznejšim koncem.
+  static Dovolilnica? _najnovejsa(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+  ) {
+    if (docs.isEmpty) return null;
+    final vse = docs.map(Dovolilnica.izFirestore).toList()
+      ..sort((a, b) => b.veljaDo.compareTo(a.veljaDo));
+    return vse.first;
   }
 
   /// US-11 brez signala: prenese vse dovolilnice revirja v lokalno shrambo

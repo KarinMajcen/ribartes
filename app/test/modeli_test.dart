@@ -1,4 +1,6 @@
 // Testi poslovnih pravil v mapi models/ (brez Firebase).
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ribartes/models/dovolilnica.dart';
@@ -172,6 +174,28 @@ void main() {
       expect(Dovolilnica.idIzQr('kratko'), isNull);
       expect(Dovolilnica.idIzQr('dovolilnice/abcdefghij1234'), isNull);
       expect(Dovolilnica.idIzQr(''), isNull);
+    });
+
+    test('kratka koda: ID in 4 števke (8.12)', () {
+      final r = Random(1);
+      for (var i = 0; i < 200; i++) {
+        expect(Dovolilnica.novaKoda(r), matches(RegExp(r'^ID[0-9]{4}$')));
+      }
+    });
+
+    test('kodaIzVnosa sprejme male črke, presledke, vezaj in same števke', () {
+      expect(Dovolilnica.kodaIzVnosa('ID4821'), 'ID4821');
+      expect(Dovolilnica.kodaIzVnosa(' id 4821 '), 'ID4821');
+      expect(Dovolilnica.kodaIzVnosa('ID-0042'), 'ID0042');
+      expect(Dovolilnica.kodaIzVnosa('4821'), 'ID4821');
+    });
+
+    test('kodaIzVnosa zavrne vse, kar ni kratka koda', () {
+      expect(Dovolilnica.kodaIzVnosa('ID482'), isNull);
+      expect(Dovolilnica.kodaIzVnosa('ID48211'), isNull);
+      expect(Dovolilnica.kodaIzVnosa('IDABCD'), isNull);
+      expect(Dovolilnica.kodaIzVnosa('abcdefghij1234567890'), isNull);
+      expect(Dovolilnica.kodaIzVnosa(''), isNull);
     });
   });
 
