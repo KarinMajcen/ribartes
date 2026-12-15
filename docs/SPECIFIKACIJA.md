@@ -33,7 +33,7 @@ Rekreativni ribič mora danes ribolovno dovolilnico kupiti pri ribiški družini
 - prikaz kupljenih dovolilnic s QR kodo in stanjem veljavnosti, tudi brez povezave,
 - vpis ulova (vrsta, revir, dolžina, teža, fotografija), tudi brez povezave, in ribji album, v katerem se kartica vrste odklene ob prvem ulovu,
 - zbiranje točk za ribe, vrnjene v reko, in njihovo unovčenje kot popust pri dovolilnici,
-- preverjanje veljavnosti dovolilnice s skeniranjem QR kode (vloga čuvaj), tudi brez signala za dovolilnice revirja, ki jih je čuvaj prej shranil,
+- preverjanje veljavnosti dovolilnice s skeniranjem QR kode ali ročnim vnosom kratke kode (vloga čuvaj), tudi brez signala za dovolilnice revirja, ki jih je čuvaj prej shranil,
 - tedensko lestvico največjih ulovov po rekah,
 - rezervacijo priprave ulova v partnerski gostilni,
 - opomnik na napravi pred potekom dovolilnice,
@@ -683,8 +683,8 @@ flowchart LR
     D -->|Dovolilnice| MD[Moje dovolilnice]
     MD -->|tap na dovolilnico| QR
     D -->|Ribji album in ulovi| A[Ribji album / Moji ulovi]
-    D -->|Nov ulov| U
-    A -->|Nov ulov| U[Nov ulov]
+    D -->|Nov ulov| U[Nov ulov]
+    A -->|Nov ulov| U
     U -->|Shrani| A
     A -->|tap na ulov| DL[Predogled deljenja]
     D -->|jeziček zlate ure| DV[Dan ob vodi]
@@ -722,15 +722,15 @@ Ime in priimek, e-pošta in geslo (vsaj 6 znakov). **Pokriva:** US-01
 
 #### Domači zaslon
 
-![Domači zaslon](img/domov.png)
+<img src="img/domov-dan.png" alt="Domači zaslon podnevi" width="45%"> <img src="img/domov-noc.png" alt="Domači zaslon ponoči" width="45%">
 
-Fotografija s pozdravom glede na del dneva, nasvetom dneva in jezičkom do zlate ure (odpre predal »Dan ob vodi« s potjo sonca, vremenom in luno). Pod njo kartica »Moj napredek« (točke in napredek do popusta, število ulovov in zbranih kartic), veljavne dovolilnice s hitrim dostopom do QR kode in ploščice Revirji, Ribji album, Lestvica in Gostilne. Gumb »Nov ulov« spodaj desno, gumb za profil v zgornji vrstici. **Pokriva:** US-06, US-07, US-09
+Fotografija s pozdravom glede na del dneva, nasvetom dneva in jezičkom do zlate ure (odpre predal »Dan ob vodi« s potjo sonca, vremenom in luno). Pod njo kartica »Moj napredek« (točke in napredek do popusta, število ulovov in zbranih kartic), veljavne dovolilnice s hitrim dostopom do QR kode in ploščice Revirji, Ribji album, Lestvica in Gostilne. Gumb »Nov ulov« spodaj desno, gumb za profil v zgornji vrstici. Videz se spreminja z delom dneva. Levo: podnevi med večerno zlato uro – pozdrav »Zlata ura, tester3«, jeziček kaže, da zlata ura traja še 23 minut (»še 23 min«). Desno: ponoči je fotografija zatemnjena, pozdrav je »Lahko noč, tester3« z luno, jeziček pa kaže čas do jutranje zlate ure (»6 h 31 min do zlate ure«). **Pokriva:** US-06, US-07, US-09
 
 #### Dan ob vodi
 
-![Dan ob vodi](img/dan-ob-vodi.png)
+<img src="img/dan-ob-vodi-dan.png" alt="Dan ob vodi podnevi" width="45%"> <img src="img/dan-ob-vodi-noc.png" alt="Dan ob vodi ponoči" width="45%">
 
-Predal z domačega zaslona: najboljši čas za ribolov (naslednja zlata ura), pot sonca z vzhodom in zahodom, trenutno vreme z ribolovno napovedjo in časovnica dneva (vzhod, jutranja zlata ura, sončno poldne, večerna zlata ura, zahod). Časi so izračunani za Ljubljano (8.9), vreme in napoved sta iz Open-Meteo (8.10). Posnetek je narejen ponoči, zato kaže čas do jutranje zlate ure. **Pokriva:** US-04 (enak izračun zlate ure in napovedi kot ob revirju)
+Predal z domačega zaslona: najboljši čas za ribolov (naslednja zlata ura), pot sonca z vzhodom in zahodom, trenutno vreme z ribolovno napovedjo in časovnica dneva (vzhod, jutranja zlata ura, sončno poldne, večerna zlata ura, zahod). Časi so izračunani za Ljubljano (8.9), vreme in napoved sta iz Open-Meteo (8.10). Levo: podnevi med večerno zlato uro – »Zlata ura je zdaj!«, koliko časa še traja, sonce tik pred zahodom in pretekli dogodki dneva z oznako »minilo«. Desno: ponoči – »Najboljši čas za ribolov« z naslednjo (jutranjo) zlato uro, odštevanje »do zlate ure« in vsi dogodki dneva še pred nami (»čez 5 h«). **Pokriva:** US-04 (enak izračun zlate ure in napovedi kot ob revirju)
 
 #### Revirji
 
@@ -885,7 +885,7 @@ flowchart LR
     R --> OM[Open-Meteo<br/>http]
 ```
 
-Knjižnice po plasteh: **zasloni** uporabljajo Flutter z Material 3 (`material_ui`), `qr_flutter` (izris QR kode), `mobile_scanner` (skener, US-11), `flutter_map` in `latlong2` (zemljevid OpenStreetMap) ter `intl` (oblikovanje cen in datumov); **stanje zaslona** je v Flutterjevih `StatefulWidget`, `StreamBuilder` in `ValueNotifier`, brez dodatne knjižnice za upravljanje stanja; **repozitoriji** uporabljajo `firebase_core`, `firebase_auth`, `cloud_firestore`, `firebase_crashlytics`, `http` (Open-Meteo), `image_picker` (kamera, galerija), `geolocator` (lokacija, US-16), `share_plus` (deljenje, US-17) ter `flutter_local_notifications` in `timezone` (opomniki, US-14); **lokalni viri** so `path_provider` (zasebna mapa s fotografijami), `shared_preferences` (nastavitev opomnika) in predpomnilnik Firestore; **modeli** so čisti Dart brez knjižnic.
+Knjižnice po plasteh: **zasloni** uporabljajo Flutter z Material 3 (`material_ui`), `qr_flutter` (izris QR kode), `mobile_scanner` (skener, US-11), `flutter_map` in `latlong2` (zemljevid OpenStreetMap) ter `intl` (oblikovanje cen in datumov); **stanje zaslona** je v Flutterjevih `StatefulWidget`, `StreamBuilder` in `ValueNotifier`, brez dodatne knjižnice za upravljanje stanja; **repozitoriji** uporabljajo `firebase_core`, `firebase_auth`, `cloud_firestore`, `firebase_crashlytics`, `http` (Open-Meteo), `image_picker` (kamera, galerija), `geolocator` (lokacija, US-16), `share_plus` (deljenje, US-17) ter `flutter_local_notifications` in `timezone` (opomniki, US-14); **lokalni viri** so `path_provider` (zasebna mapa s fotografijami), `shared_preferences` (nastavitev opomnika) in predpomnilnik Firestore; **modeli** uporabljajo le tipa `DocumentSnapshot` in `Timestamp` iz `cloud_firestore` (pretvorba iz dokumenta) ter ikone Material za značke; izračuni (veljavnost, popust, opomniki, sončni čas, napoved) so čisti Dart.
 
 ---
 
@@ -1511,4 +1511,4 @@ stateDiagram-v2
 | 0.4 | 15. 12. 2026 | Pregled skladnosti z aplikacijo: nove scenarije za pozabljeno geslo, odjavo, vreme ob revirju, opozorilo ob dvojnem nakupu, spremembo točk med nakupom, brisanje ulova, drug revir, neobstoječo dovolilnico, ročni vnos pri čuvaju, preklic in rezervacijo brez povezave; popravljeni scenariji US-04 in US-13; obseg z lestvico, gostilnami, zemljevidom in vremenom; tok zaslonov (registracija vodi na prijavo, odjava v profilu) in opisi zaslonov; NFR-07 (ulove berejo vsi prijavljeni, 33 testov); osebni podatki (rezervacije, lestvica, Open-Meteo); podatkovni model z gostilnami, rezervacijami in polji za popust; zunanja vmesnika Open-Meteo in OpenStreetMap; tikanje v vseh sporočilih. Drugi pregled: scenariji za iskanje po reki, neveljavno dolžino, redko in zaklenjeno kartico, dovolilnico, ki še ne velja, in pozabljeno geslo brez e-pošte; natančnejši scenarij prostih ur v gostilni; algoritmi 8.8–8.11 (značke, zlata ura, ribolovna napoved, prosti termini); omejitve iz varnostnih pravil v podatkovnem modelu; vse poizvedbe v 7.2; testi v sledljivosti; posnetki vseh zaslonov v 4.2 (tudi profil, zgodovina, zemljevid, lestvica, gostilne, rezervacija in oba zaslona čuvaja); pri čuvaju ima potekla dovolilnica prednost pred drugim revirjem |
 | 0.5 | 15. 12. 2026 | Uskladitev s predlogo predmeta: nemerljive besede v zgodbah in uporabnikih zamenjane s konkretnimi; US-17 z robnima scenarijema (ulov brez fotografije, deljenje ne uspe); US-14 s scenarijem zavrnjenega dovoljenja za obvestila; merljiva NFR-02 in NFR-05; zaslona Dan ob vodi in Predogled deljenja v 4.1 in 4.2; plast stanja zaslona in knjižnice po plasteh v 5.3; podatki samo na napravi v 6; OpenStreetMap in Crashlytics s primerom zahteve, odgovora in napak, API-ji naprave kot zadnji podrazdelek 7; diagram stanj rezervacije v 8.4; gumb rezervacije s ceno v US-13 |
 | 0.6 | 15. 12. 2026 | Kratka koda dovolilnice (»ID« + 4 števke) za ročni vnos pri čuvaju: scenarij v US-11, pojem v slovarju, zbirka `kode_dovolilnic` in polje `koda` v podatkovnem modelu, poizvedbi v 7.2, algoritem 8.12; starejše nepotekle dovolilnice kodo dobijo naknadno; NFR-07 z 42 testi pravil |
-| 0.7 | 15. 12. 2026 | Končni pregled: iskanje revirjev ne loči šumnikov (US-03); sporočilo ob zaklenjeni kartici brez napačnega sklona (US-08) |
+| 0.7 | 15. 12. 2026 | Končni pregled: iskanje revirjev ne loči šumnikov (US-03); sporočilo ob zaklenjeni kartici brez napačnega sklona (US-08); posnetka domačega zaslona in predala Dan ob vodi podnevi in ponoči; ročni vnos kode v obsegu (1.3); natančnejši opis knjižnic modelov (5.3) |
