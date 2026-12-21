@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 
 import '../models/vreme.dart';
 
@@ -10,6 +13,22 @@ import '../models/vreme.dart';
 class VremeService {
   static final _predpomnilnik = <String, (DateTime, Vreme)>{};
   static const _veljavnost = Duration(minutes: 15);
+
+  /// Open-Meteo ima certifikat Let's Encrypt s korenom ISRG Root X1, ki ga
+  /// Android pozna šele od 7.1.1. Da vreme deluje tudi na Androidu 7.0
+  /// (NFR-13), mu poleg sistemskih korenskih certifikatov zaupamo izrecno.
+  static Future<http.Client>? _odjemalec;
+
+  static Future<http.Client> _ustvariOdjemalca() async {
+    final kontekst = SecurityContext(withTrustedRoots: true);
+    try {
+      final pem = await rootBundle.load('assets/certifikati/isrg-root-x1.pem');
+      kontekst.setTrustedCertificatesBytes(pem.buffer.asUint8List());
+    } catch (_) {
+      // Novejši sistemi ga že imajo – ostanejo sistemski certifikati.
+    }
+    return IOClient(HttpClient(context: kontekst));
+  }
 
   /// Vrne vreme ali null, če ga ni mogoče pridobiti (ni povezave, napaka API-ja).
   /// Rezultat hrani 15 minut, da ob vsakem odprtju revirja ne kliče API-ja znova.
@@ -31,7 +50,8 @@ class VremeService {
     });
 
     try {
-      final odgovor = await http
+      final odjemalec = await (_odjemalec ??= _ustvariOdjemalca());
+      final odgovor = await odjemalec
           .get(naslov)
           .timeout(const Duration(seconds: 8));
       if (odgovor.statusCode != 200) return null;

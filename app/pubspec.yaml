@@ -85,6 +85,8 @@ flutter:
     - assets/domov/
     - assets/pisave/OFL-figtree.txt
     - assets/pisave/OFL-bricolagegrotesque.txt
+    # Korenski certifikat Let's Encrypt za Open-Meteo na Androidu 7.0 (vreme_service.dart).
+    - assets/certifikati/isrg-root-x1.pem
 
   # Pisavi teme (SIL Open Font License) – vsaka debelina v svoji datoteki.
   fonts:
