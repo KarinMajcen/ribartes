@@ -239,9 +239,13 @@ Scenario: ni povezave ob plačilu
 
 Scenario: dovolilnica za ta revir že velja
   Given ribič ima veljavno dnevno dovolilnico za »Kolpa – Vinica« za danes
-  When na zaslonu »Nakup dovolilnice« za isti revir izbere današnji datum
-  Then izpiše se opozorilo »Za ta revir že imaš dovolilnico, ki velja v tem obdobju.«
-  And nakup je še vedno mogoč
+  When na zaslonu »Nakup dovolilnice« za isti revir izbere dnevno dovolilnico in današnji datum
+  Then izpiše se »Za ta revir že imaš dovolilnico, ki velja v tem obdobju. Izberi drug datum.«
+  And gumb »Plačaj« je onemogočen, zato iste dovolilnice ne plača dvakrat
+  When izbere datum, ko dovolilnica za ta revir še ne velja (npr. jutri)
+  Then sporočilo izgine in nakup je mogoč
+  When za danes namesto dnevne izbere tedensko ali letno dovolilnico
+  Then nakup je mogoč, ker je to druga vrsta dovolilnice
 ```
 
 ### US-06: Moje dovolilnice s QR kodo
@@ -760,7 +764,7 @@ Fotografija revirja (z Wikimedia Commons, z navedbo avtorja in licence), opis, v
 
 <img src="img/nakup.png" alt="Nakup dovolilnice" width="45%">
 
-Izbira vrste (dnevna, tedenska, letna) in datuma začetka, opozorilo, če za revir v tem obdobju že velja dovolilnica, stikalo »Unovči točke«, povzetek veljavnosti in cene ter gumb »Plačaj« s potrditvijo simuliranega plačila. **Pokriva:** US-05, US-10
+Izbira vrste (dnevna, tedenska, letna) in datuma začetka, sporočilo in onemogočen gumb »Plačaj«, če ima ribič za ta revir v izbranem obdobju že dovolilnico iste vrste, stikalo »Unovči točke«, povzetek veljavnosti in cene ter gumb »Plačaj« s potrditvijo simuliranega plačila. **Pokriva:** US-05, US-10
 
 #### Dovolilnica s QR kodo
 
@@ -1526,4 +1530,4 @@ stateDiagram-v2
 | 0.5 | 15. 12. 2026 | Uskladitev s predlogo predmeta: nemerljive besede v zgodbah in uporabnikih zamenjane s konkretnimi; US-17 z robnima scenarijema (ulov brez fotografije, deljenje ne uspe); US-14 s scenarijem zavrnjenega dovoljenja za obvestila; merljiva NFR-02 in NFR-05; zaslona Dan ob vodi in Predogled deljenja v 4.1 in 4.2; plast stanja zaslona in knjižnice po plasteh v 5.3; podatki samo na napravi v 6; OpenStreetMap in Crashlytics s primerom zahteve, odgovora in napak, API-ji naprave kot zadnji podrazdelek 7; diagram stanj rezervacije v 8.4; gumb rezervacije s ceno v US-13 |
 | 0.6 | 15. 12. 2026 | Kratka koda dovolilnice (»ID« + 4 števke) za ročni vnos pri čuvaju: scenarij v US-11, pojem v slovarju, zbirka `kode_dovolilnic` in polje `koda` v podatkovnem modelu, poizvedbi v 7.2, algoritem 8.12; starejše nepotekle dovolilnice kodo dobijo naknadno; NFR-07 z 42 testi pravil |
 | 0.7 | 15. 12. 2026 | Končni pregled: iskanje revirjev ne loči šumnikov (US-03); sporočilo ob zaklenjeni kartici brez napačnega sklona (US-08); posnetki domačega zaslona, predala Dan ob vodi in zaslona čuvaja podnevi in ponoči; ročni vnos kode v obsegu (1.3); natančnejši opis knjižnic modelov (5.3) |
-| 0.8 | 21. 12. 2026 | Pregled skladnosti s predlogo: robni scenarij »spuščena riba brez povezave« (US-09); konkretni najnižji različici Androida in iOS (NFR-13); dotikalne površine 48 × 48 dp (NFR-12); nemerljivi »nekaj minut« zamenjani s številko ali opisom (US-14, 7.5, 8.9); vloga gostilne v enem stavku (1.2); svetla in temna tema s posnetkoma v temni temi (4.2) in NFR-16; pol prosojna QR koda neveljavne dovolilnice (4.2); vsi posnetki zaslonov enako široki (45 %), da se v PDF-ju ne razlomijo čez stran; preizkus na Androidu 7.0 (NFR-13) in priložen korenski certifikat za Open-Meteo (7.3) |
+| 0.8 | 21. 12. 2026 | Pregled skladnosti s predlogo: robni scenarij »spuščena riba brez povezave« (US-09); konkretni najnižji različici Androida in iOS (NFR-13); dotikalne površine 48 × 48 dp (NFR-12); nemerljivi »nekaj minut« zamenjani s številko ali opisom (US-14, 7.5, 8.9); vloga gostilne v enem stavku (1.2); svetla in temna tema s posnetkoma v temni temi (4.2) in NFR-16; pol prosojna QR koda neveljavne dovolilnice (4.2); vsi posnetki zaslonov enako široki (45 %), da se v PDF-ju ne razlomijo čez stran; preizkus na Androidu 7.0 (NFR-13) in priložen korenski certifikat za Open-Meteo (7.3); nakup ni mogoč, če se izbrano obdobje prekriva z že kupljeno dovolilnico iste vrste za isti revir (US-05) |

@@ -132,8 +132,32 @@ class _NakupScreenState extends State<NakupScreen> {
         final moznPopust = Popust.izracunaj(tocke: tocke, cena: polnaCena);
         // Če se točke ali vrsta spremenijo in popust ni več mogoč, ga izklopimo.
         final popust = (_unovciTocke && moznPopust > 0) ? moznPopust : 0;
-        return _zgradi(context, tocke, polnaCena, moznPopust, popust);
+        return StreamBuilder<List<Dovolilnica>>(
+          stream: _dovolilniceTok,
+          builder: (context, snap) => _zgradi(
+            context,
+            tocke,
+            polnaCena,
+            moznPopust,
+            popust,
+            zeImaDovolilnico: _prekrivanje(snap.data ?? const []),
+          ),
+        );
       },
+    );
+  }
+
+  /// US-05: ali ima ribič za ta revir že dovolilnico iste vrste, ki se
+  /// prekriva z izbranim obdobjem. Takrat nakup ni mogoč (dvakrat bi plačal
+  /// isto). Druga vrsta (npr. tedenska ob dnevni) je dovoljena.
+  bool _prekrivanje(List<Dovolilnica> dovolilnice) {
+    final (veljaOd, veljaDo) = _vrsta.veljavnost(_datum);
+    return dovolilnice.any(
+      (d) =>
+          d.revirId == widget.revir.id &&
+          d.vrsta == _vrsta &&
+          !d.veljaOd.isAfter(veljaDo) &&
+          !d.veljaDo.isBefore(veljaOd),
     );
   }
 
@@ -142,8 +166,9 @@ class _NakupScreenState extends State<NakupScreen> {
     int tocke,
     double polnaCena,
     int moznPopust,
-    int popust,
-  ) {
+    int popust, {
+    required bool zeImaDovolilnico,
+  }) {
     final besedilo = Theme.of(context).textTheme;
     final barve = Theme.of(context).colorScheme;
     final (veljaOd, veljaDo) = _vrsta.veljavnost(_datum);
@@ -198,39 +223,14 @@ class _NakupScreenState extends State<NakupScreen> {
             const SizedBox(height: Razmik.s),
             const SporociloNapake('Datum ne sme biti v preteklosti.'),
           ],
-          // Opozorilo (ne prepoved): za ta revir in čas dovolilnica že obstaja.
-          StreamBuilder<List<Dovolilnica>>(
-            stream: _dovolilniceTok,
-            builder: (context, snap) {
-              final ze = (snap.data ?? const <Dovolilnica>[]).any(
-                (d) =>
-                    d.revirId == widget.revir.id &&
-                    !d.veljaOd.isAfter(veljaDo) &&
-                    !d.veljaDo.isBefore(veljaOd),
-              );
-              if (!ze) return const SizedBox.shrink();
-              final opozorilo = context.ribartes.opozorilo;
-              return Padding(
-                padding: const EdgeInsets.only(top: Razmik.s),
-                child: Row(
-                  children: [
-                    Icon(Icons.info_outline, size: 20, color: opozorilo),
-                    const SizedBox(width: Razmik.s),
-                    Expanded(
-                      child: Text(
-                        'Za ta revir že imaš dovolilnico, ki velja '
-                        'v tem obdobju.',
-                        style: besedilo.bodySmall?.copyWith(
-                          color: opozorilo,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
+          // Za ta revir in čas dovolilnica že obstaja – nakup ni mogoč.
+          if (zeImaDovolilnico) ...[
+            const SizedBox(height: Razmik.s),
+            const SporociloNapake(
+              'Za ta revir že imaš dovolilnico, ki velja v tem obdobju. '
+              'Izberi drug datum.',
+            ),
+          ],
           const SizedBox(height: Razmik.l),
 
           // --- US-10: popust s točkami ---
@@ -293,7 +293,7 @@ class _NakupScreenState extends State<NakupScreen> {
         ikona: Icons.payment,
         besedilo: 'Plačaj ${formatCena(zaPlacilo)}',
         nalaganje: _nalaganje,
-        onPressed: _datumVPreteklosti
+        onPressed: (_datumVPreteklosti || zeImaDovolilnico)
             ? null
             : () => _placaj(polnaCena: polnaCena, popust: popust),
       ),
