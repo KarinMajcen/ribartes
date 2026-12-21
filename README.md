@@ -21,6 +21,8 @@ in rezervacija priprave ulova v gostilni.
 | `app/lib/models/` | podatkovni razredi in poslovna pravila |
 | `app/lib/widgets/` | skupni gradniki |
 | `app/lib/tema/` | sistem oblikovanja (barve, pisave, razmiki) |
+| `app/lib/data/` | testni podatki, koordinate in seznam fotografij revirjev |
+| `app/lib/utils/` | oblikovanje cen in datumov, slovenska besedila koledarja |
 | `app/test/` | testi enot in gradnikov |
 | `docs/` | specifikacija, pravila Firestore, posnetki zaslonov |
 | `test_pravil/` | samodejni testi pravil na emulatorju Firestore |
