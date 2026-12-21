@@ -649,6 +649,7 @@ Meritve zmogljivosti so izvedene na emulatorju Pixel 8 (Android, razvojna razli�
 | NFR-13 | Združljivost | Aplikacija deluje na Androidu 7.0 (API 24) ali novejšem in na iOS 15.0 ali novejšem. | `minSdk` 24 (`android/app/build.gradle.kts`, privzeto v Flutterju) in `IPHONEOS_DEPLOYMENT_TARGET` 15.0 (projekt Xcode); zagon na emulatorju z Androidom 7.0. Različico za iOS je mogoče zgraditi le na macOS z Xcode, zato je na napravah preizkušena samo različica za Android. |
 | NFR-14 | Zanesljivost | Sesutja izdajne različice se samodejno zabeležijo v Firebase Crashlytics (v razvojni različici je zbiranje izklopljeno). | Firebase konzola, razdelek Crashlytics. |
 | NFR-15 | Zmogljivost | Namestitveni paket za telefon (APK za arm64) je manjši od 35 MB. | `flutter build apk --release --split-per-abi`; izmerjeno 30,0 MB. |
+| NFR-16 | Uporabnost | Aplikacija ima svetlo in temno temo, ki sledi nastavitvi telefona; v obeh so vsa besedila in ikone berljivi (brez besedila v barvi ozadja). | Preklop teme v nastavitvah telefona in pregled vseh zaslonov; testi gradnikov izrišejo zgodovino dovolilnic in kartico ulova za deljenje v obeh temah (`gradniki_test.dart`). |
 
 **Znana omejitev:** točke za ujemi in spusti prišteje aplikacija na napravi. Varnostna pravila dovolijo povečanje za natanko 10 točk le skupaj z novim ulovom z oznako »vrnjena v reko«, ne morejo pa preveriti, ali je bil ulov resničen. V produkcijski različici bi točke prištel strežnik (npr. Cloud Functions), ki bi ulov tudi preveril (npr. s fotografijo).
 
@@ -715,6 +716,10 @@ flowchart LR
 
 Zasloni upoštevajo smernice Material Design 3 (privzete komponente Flutterja). Slike so posnetki zaslona z emulatorja.
 
+Aplikacija ima svetlo in temno temo, ki sledi nastavitvi telefona (barve iz sistema oblikovanja »Bistra voda« v `tema/tema.dart`). Spodnja posnetka kažeta temno temo (domači zaslon ponoči in profil), vsi ostali posnetki v tem razdelku so v svetli temi.
+
+<img src="img/domov-temna.png" alt="Domači zaslon v temni temi" width="45%"> <img src="img/profil-temna.png" alt="Profil v temni temi" width="45%">
+
 #### Prijava
 
 ![Prijava](img/prijava.png)
@@ -761,7 +766,7 @@ Izbira vrste (dnevna, tedenska, letna) in datuma začetka, opozorilo, če za rev
 
 ![Dovolilnica](img/dovolilnica.png)
 
-Oznaka stanja (Veljavna, Še ne velja, Potekla), QR koda na belem ozadju, ime ribiča, obdobje veljavnosti, morebitni popust in plačani znesek ter pod QR kodo kratka koda za čuvaja (npr. »ID4821«) za ročni vnos, če skeniranje ne deluje (dokler starejša dovolilnica kode ne dobi, je namesto nje dolga številka). Pri veljavni dovolilnici se obroč okrog QR kode vrti in teče ura, da čuvaj loči živo dovolilnico od posnetka zaslona. **Pokriva:** US-06
+Oznaka stanja (Veljavna, Še ne velja, Potekla), QR koda na belem ozadju, ime ribiča, obdobje veljavnosti, morebitni popust in plačani znesek ter pod QR kodo kratka koda za čuvaja (npr. »ID4821«) za ročni vnos, če skeniranje ne deluje (dokler starejša dovolilnica kode ne dobi, je namesto nje dolga številka). Pri veljavni dovolilnici se obroč okrog QR kode vrti in teče ura, da čuvaj loči živo dovolilnico od posnetka zaslona; pri dovolilnici, ki še ne velja ali je potekla, je QR koda pol prosojna. **Pokriva:** US-06
 
 #### Moje dovolilnice
 
@@ -1519,4 +1524,4 @@ stateDiagram-v2
 | 0.5 | 15. 12. 2026 | Uskladitev s predlogo predmeta: nemerljive besede v zgodbah in uporabnikih zamenjane s konkretnimi; US-17 z robnima scenarijema (ulov brez fotografije, deljenje ne uspe); US-14 s scenarijem zavrnjenega dovoljenja za obvestila; merljiva NFR-02 in NFR-05; zaslona Dan ob vodi in Predogled deljenja v 4.1 in 4.2; plast stanja zaslona in knjižnice po plasteh v 5.3; podatki samo na napravi v 6; OpenStreetMap in Crashlytics s primerom zahteve, odgovora in napak, API-ji naprave kot zadnji podrazdelek 7; diagram stanj rezervacije v 8.4; gumb rezervacije s ceno v US-13 |
 | 0.6 | 15. 12. 2026 | Kratka koda dovolilnice (»ID« + 4 števke) za ročni vnos pri čuvaju: scenarij v US-11, pojem v slovarju, zbirka `kode_dovolilnic` in polje `koda` v podatkovnem modelu, poizvedbi v 7.2, algoritem 8.12; starejše nepotekle dovolilnice kodo dobijo naknadno; NFR-07 z 42 testi pravil |
 | 0.7 | 15. 12. 2026 | Končni pregled: iskanje revirjev ne loči šumnikov (US-03); sporočilo ob zaklenjeni kartici brez napačnega sklona (US-08); posnetki domačega zaslona, predala Dan ob vodi in zaslona čuvaja podnevi in ponoči; ročni vnos kode v obsegu (1.3); natančnejši opis knjižnic modelov (5.3) |
-| 0.8 | 21. 12. 2026 | Pregled skladnosti s predlogo: robni scenarij »spuščena riba brez povezave« (US-09); konkretni najnižji različici Androida in iOS (NFR-13); dotikalne površine 48 × 48 dp (NFR-12); nemerljivi »nekaj minut« zamenjani s številko ali opisom (US-14, 7.5, 8.9); vloga gostilne v enem stavku (1.2) |
+| 0.8 | 21. 12. 2026 | Pregled skladnosti s predlogo: robni scenarij »spuščena riba brez povezave« (US-09); konkretni najnižji različici Androida in iOS (NFR-13); dotikalne površine 48 × 48 dp (NFR-12); nemerljivi »nekaj minut« zamenjani s številko ali opisom (US-14, 7.5, 8.9); vloga gostilne v enem stavku (1.2); svetla in temna tema s posnetkoma v temni temi (4.2) in NFR-16; pol prosojna QR koda neveljavne dovolilnice (4.2) |
