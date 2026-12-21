@@ -5,7 +5,7 @@
 | **Člani** | Karin Majcen (63240198) |
 | **Repozitorij** | https://github.com/KarinMajcen/ribartes |
 | **Platforma in orodja** | Android in iOS, Flutter (Dart), Firebase Authentication, Cloud Firestore, Firebase Crashlytics |
-| **Različica dokumenta** | 0.7, 15. 12. 2026 |
+| **Različica dokumenta** | 0.8, 21. 12. 2026 |
 
 ---
 
@@ -21,7 +21,7 @@ Rekreativni ribič mora danes ribolovno dovolilnico kupiti pri ribiški družini
 |---|---|
 | Ribič | Rekreativni ribič, ki želi dovolilnico za izbrani revir kupiti kadarkoli, tudi ob reki zunaj delovnega časa prodajnih mest, in beležiti svoj ulov. |
 | Ribiški čuvaj | Nadzornik na revirju, ki želi na kraju preveriti, ali ima ribič veljavno dovolilnico. |
-| Gostilna (partner) | Gostilna ob reki, ki ribičem ponudi pripravo njihovega ulova. V tej različici le kot podatek v aplikaciji; ribič pri njej rezervira pripravo ulova (US-13). |
+| Gostilna (partner) | Gostilna ob reki, ki ribičem pripravi njihov ulov; v tej različici nima svoje aplikacije, ribič pri njej le rezervira pripravo (US-13). |
 
 ### 1.3 Obseg
 
@@ -365,6 +365,13 @@ Scenario: riba ni vrnjena
   Given ribič ima 30 točk
   When vpiše ulov brez oznake »Vrnjena v reko«
   Then ribič ima še vedno 30 točk
+
+Scenario: spuščena riba brez povezave
+  Given ribič ima 30 točk in naprava nima internetne povezave
+  When vpiše ulov z oznako »Vrnjena v reko« in tapne »Shrani«
+  Then izpiše se »+10 točk za ujemi in spusti! Ni povezave – ulov bo poslan, ko bo povezava.«
+  And v aplikaciji takoj piše 40 točk
+  And ulov in točke se pošljejo skupaj, ko je povezava (pravila sprejmejo točke le z ulovom v istem paketu)
 ```
 
 ### US-10: Popust s točkami
@@ -546,7 +553,7 @@ Scenario: odjava
   Then vsi opomniki na napravi se prekličejo
 ```
 
-Opomnik je privzeto vklopljen. Dovoljenje za obvestila aplikacija zahteva šele po prvem nakupu dovolilnice ali ob vklopu stikala v profilu, ne ob zagonu. Opomniki so načrtovani na napravi (brez strežnika), zato se ob vsaki spremembi dovolilnic načrt obnovi. Načrtovanih je največ 20 opomnikov (najbližji poteki). Android lahko obvestilo zaradi varčevanja z baterijo zamakne za nekaj minut, ker aplikacija ne zahteva dovoljenja za natančne alarme.
+Opomnik je privzeto vklopljen. Dovoljenje za obvestila aplikacija zahteva šele po prvem nakupu dovolilnice ali ob vklopu stikala v profilu, ne ob zagonu. Opomniki so načrtovani na napravi (brez strežnika), zato se ob vsaki spremembi dovolilnic načrt obnovi. Načrtovanih je največ 20 opomnikov (najbližji poteki). Ker aplikacija ne zahteva dovoljenja za natančne alarme, lahko Android obvestilo zaradi varčevanja z baterijo zamakne, zato ura obvestila ni zagotovljena na minuto natančno.
 
 ### US-15: Zgodovina dovolilnic
 
@@ -638,8 +645,8 @@ Meritve zmogljivosti so izvedene na emulatorju Pixel 8 (Android, razvojna razli�
 | NFR-09 | Varnost (MASVS-NETWORK) | Vsa komunikacija s Firebase poteka prek šifrirane povezave (HTTPS/TLS), ki jo zagotavlja Firebase SDK. | Dokumentacija Firebase. |
 | NFR-10 | Varnost (MASVS-STORAGE) | Fotografije ulova so shranjene v zasebni mapi aplikacije, do katere druge aplikacije nimajo dostopa. | Pregled kode (`getApplicationDocumentsDirectory`). |
 | NFR-11 | Zasebnost (MASVS-PRIVACY) | Podatki v Firestore so shranjeni v regiji EU. | Firebase konzola, nastavitve baze. |
-| NFR-12 | Dostopnost | Vsi glavni gumbi so visoki vsaj 48 dp; ikone brez besedila imajo opis (tooltip) za bralnik zaslona. | Pregled zaslonov, TalkBack. |
-| NFR-13 | Združljivost | Aplikacija deluje na Androidu z najnižjo različico, določeno z `minSdk` v `android/app/build.gradle.kts`. | Zagon na emulatorju z najnižjo podprto različico. |
+| NFR-12 | Dostopnost | Vse dotikalne površine (gumbi, stikala, čipi, ikone) so velike vsaj 48 × 48 dp (Android) oziroma 44 × 44 pt (iOS); ikone brez besedila imajo opis (tooltip) za bralnik zaslona. | Tema določa najmanjšo velikost gumbov (`tema/tema.dart`); pregled zaslonov s Flutter Inspector in TalkBack. |
+| NFR-13 | Združljivost | Aplikacija deluje na Androidu 7.0 (API 24) ali novejšem in na iOS 15.0 ali novejšem. | `minSdk` 24 (`android/app/build.gradle.kts`, privzeto v Flutterju) in `IPHONEOS_DEPLOYMENT_TARGET` 15.0 (projekt Xcode); zagon na emulatorju z Androidom 7.0. Različico za iOS je mogoče zgraditi le na macOS z Xcode, zato je na napravah preizkušena samo različica za Android. |
 | NFR-14 | Zanesljivost | Sesutja izdajne različice se samodejno zabeležijo v Firebase Crashlytics (v razvojni različici je zbiranje izklopljeno). | Firebase konzola, razdelek Crashlytics. |
 | NFR-15 | Zmogljivost | Namestitveni paket za telefon (APK za arm64) je manjši od 35 MB. | `flutter build apk --release --split-per-abi`; izmerjeno 30,0 MB. |
 
@@ -1257,7 +1264,7 @@ User-Agent: si.ribartes.ribartes
 | **Namen** | Poročila o sesutjih in neujetih napakah v izdajni različici (NFR-14). |
 | **Dokumentacija** | https://firebase.google.com/docs/crashlytics/flutter/get-started |
 | **Avtentikacija** | API ključ projekta (v `lib/firebase_options.dart`), kot pri ostalih storitvah Firebase. |
-| **Omejitve** | Brezplačno; poročila se v konzoli prikažejo v nekaj minutah, sesutje se pošlje ob naslednjem zagonu aplikacije. |
+| **Omejitve** | Brezplačno; poročila se v konzoli običajno prikažejo v 5 minutah, sesutje se pošlje ob naslednjem zagonu aplikacije. |
 
 **Zahteva** (v `services/porocila_napak.dart`):
 
@@ -1445,7 +1452,7 @@ stateDiagram-v2
 - **Vhod:** datum; na domačem zaslonu koordinate Ljubljane, pri revirju odgovor Open-Meteo (7.3).
 - **Izhod:** čas vzhoda in zahoda ter jutranja in večerna zlata ura.
 - **Pravilo:** na domačem zaslonu aplikacija vzhod in zahod izračuna na napravi s sončno enačbo (natančnost približno 1 minuta, deluje brez povezave in brez dovoljenja za lokacijo); pri revirju uporabi čase iz Open-Meteo. Jutranja zlata ura traja od vzhoda do 1 ure po vzhodu, večerna od 1 ure pred zahodom do zahoda.
-- **Robni primeri:** po sončnem zahodu domači zaslon pokaže čase za naslednji dan; drugje po Sloveniji se časi od ljubljanskih razlikujejo za največ nekaj minut.
+- **Robni primeri:** po sončnem zahodu domači zaslon pokaže čase za naslednji dan; drugje po Sloveniji se časi od ljubljanskih razlikujejo za največ približno 10 minut (npr. v Lendavi sonce vzide približno 6 minut prej).
 - **Primer:** vzhod 7:21, zahod 16:24 → zlata ura 7:21–8:21 in 15:24–16:24.
 
 ### 8.10 Algoritem: ribolovna napoved
@@ -1512,3 +1519,4 @@ stateDiagram-v2
 | 0.5 | 15. 12. 2026 | Uskladitev s predlogo predmeta: nemerljive besede v zgodbah in uporabnikih zamenjane s konkretnimi; US-17 z robnima scenarijema (ulov brez fotografije, deljenje ne uspe); US-14 s scenarijem zavrnjenega dovoljenja za obvestila; merljiva NFR-02 in NFR-05; zaslona Dan ob vodi in Predogled deljenja v 4.1 in 4.2; plast stanja zaslona in knjižnice po plasteh v 5.3; podatki samo na napravi v 6; OpenStreetMap in Crashlytics s primerom zahteve, odgovora in napak, API-ji naprave kot zadnji podrazdelek 7; diagram stanj rezervacije v 8.4; gumb rezervacije s ceno v US-13 |
 | 0.6 | 15. 12. 2026 | Kratka koda dovolilnice (»ID« + 4 števke) za ročni vnos pri čuvaju: scenarij v US-11, pojem v slovarju, zbirka `kode_dovolilnic` in polje `koda` v podatkovnem modelu, poizvedbi v 7.2, algoritem 8.12; starejše nepotekle dovolilnice kodo dobijo naknadno; NFR-07 z 42 testi pravil |
 | 0.7 | 15. 12. 2026 | Končni pregled: iskanje revirjev ne loči šumnikov (US-03); sporočilo ob zaklenjeni kartici brez napačnega sklona (US-08); posnetki domačega zaslona, predala Dan ob vodi in zaslona čuvaja podnevi in ponoči; ročni vnos kode v obsegu (1.3); natančnejši opis knjižnic modelov (5.3) |
+| 0.8 | 21. 12. 2026 | Pregled skladnosti s predlogo: robni scenarij »spuščena riba brez povezave« (US-09); konkretni najnižji različici Androida in iOS (NFR-13); dotikalne površine 48 × 48 dp (NFR-12); nemerljivi »nekaj minut« zamenjani s številko ali opisom (US-14, 7.5, 8.9); vloga gostilne v enem stavku (1.2) |

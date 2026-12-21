@@ -53,7 +53,9 @@ class NaslovOdseka extends StatelessWidget {
             TextButton(
               onPressed: onAkcija,
               style: TextButton.styleFrom(
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                // Dotikalna površina vsaj 48 × 48 dp (NFR-12), čeprav je
+                // gumb na videz nižji.
+                tapTargetSize: MaterialTapTargetSize.padded,
                 visualDensity: VisualDensity.compact,
                 minimumSize: const Size(48, 32),
                 padding: const EdgeInsets.symmetric(horizontal: Razmik.s),
