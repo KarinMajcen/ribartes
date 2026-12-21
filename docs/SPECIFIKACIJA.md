@@ -237,12 +237,12 @@ Scenario: ni povezave ob plačilu
   Then dovolilnica se ne ustvari
   And izpiše se »Nakup ni uspel, ni povezave. Denar ni bil bremenjen.«
 
-Scenario: dovolilnica za ta revir že velja
+Scenario: dovolilnica iste vrste za ta revir že obstaja
   Given ribič ima veljavno dnevno dovolilnico za »Kolpa – Vinica« za danes
   When na zaslonu »Nakup dovolilnice« za isti revir izbere dnevno dovolilnico in današnji datum
   Then izpiše se »Za ta revir že imaš dovolilnico, ki velja v tem obdobju. Izberi drug datum.«
   And gumb »Plačaj« je onemogočen, zato iste dovolilnice ne plača dvakrat
-  When izbere datum, ko dovolilnica za ta revir še ne velja (npr. jutri)
+  When izbere drug datum (npr. jutri), za katerega dnevne dovolilnice še nima
   Then sporočilo izgine in nakup je mogoč
   When za danes namesto dnevne izbere tedensko ali letno dovolilnico
   Then nakup je mogoč, ker je to druga vrsta dovolilnice
@@ -1180,7 +1180,7 @@ FirebaseAuth.instance.createUserWithEmailAndPassword(
 | Moj profil (v živo) | `uporabniki/{uid}.snapshots()` | US-09, US-10 |
 | Seznam revirjev (v živo) | `revirji.orderBy('ime').snapshots()` | US-03 |
 | Vrste rib (v živo) | `vrste_rib.orderBy('ime').snapshots()` | US-07, US-08 |
-| Moje dovolilnice (v živo) | `dovolilnice.where('uid', isEqualTo: uid).snapshots()` | US-06, US-14, US-15 |
+| Moje dovolilnice (v živo) | `dovolilnice.where('uid', isEqualTo: uid).snapshots()` | US-05, US-06, US-14, US-15 |
 | Moji ulovi (v živo) | `ulovi.where('uid', isEqualTo: uid).snapshots()` | US-07, US-08 |
 | Nakup (s popustom in kratko kodo) | `runTransaction`: `tx.get(uporabniki/{uid})`, `tx.get(kode_dovolilnic/{koda})` (do 10 naključnih kod), `tx.update(…, {tocke: increment(−P × 100)})`, `tx.set(kode_dovolilnic/{koda}, {dovolilnicaId, veljaDo})`, `tx.set(dovolilnice/{nov id}, {…, koda})` | US-05, US-10, US-11 |
 | Ali že imam to vrsto | `ulovi.where('uid', ==).where('vrstaId', ==).limit(1).get()` | US-08 |
@@ -1332,6 +1332,8 @@ sequenceDiagram
     end
 ```
 
+Pred tem aplikacija iz ribičevih dovolilnic preveri, ali ima za ta revir že dovolilnico iste vrste, ki se prekriva z izbranim obdobjem; takrat je »Plačaj« onemogočen (US-05). To preverjanje je samo v aplikaciji, varnostna pravila ga ne izvajajo.
+
 Transakcija je izbrana namenoma: navaden zapis bi Firestore brez povezave postavil v čakalno vrsto in poslal kasneje, ribič pa ne bi vedel, ali je nakup uspel. Točke se v isti transakciji preberejo in odštejejo, zato jih ni mogoče porabiti dvakrat; varnostna pravila preverijo ceno, veljavnost in popust še na strežniku.
 
 ### 8.2 Prijava uporabnika
@@ -1418,7 +1420,7 @@ stateDiagram-v2
   - dnevna: `veljaDo` = *d* ob 23:59:59
   - tedenska: `veljaDo` = *d* + 6 dni ob 23:59:59 (skupaj 7 koledarskih dni)
   - letna: `veljaDo` = 31. 12. leta *d* ob 23:59:59
-- **Robni primeri:** datum v preteklosti → nakup ni mogoč; tedenska čez konec meseca (npr. 28. 11. + 6 dni = 4. 12.) se izračuna pravilno; letna, kupljena 31. 12., velja en dan.
+- **Robni primeri:** datum v preteklosti → nakup ni mogoč; obdobje se prekriva z dovolilnico iste vrste za isti revir → nakup ni mogoč (US-05), druga vrsta je dovoljena; tedenska čez konec meseca (npr. 28. 11. + 6 dni = 4. 12.) se izračuna pravilno; letna, kupljena 31. 12., velja en dan.
 - **Primer:** tedenska, *d* = 28. 11. 2026 → velja od 28. 11. 2026 00:00 do 4. 12. 2026 23:59.
 
 ### 8.6 Algoritem: točke ujemi in spusti in popust
