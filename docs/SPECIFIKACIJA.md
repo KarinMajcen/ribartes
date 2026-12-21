@@ -722,13 +722,13 @@ Aplikacija ima svetlo in temno temo, ki sledi nastavitvi telefona (barve iz sist
 
 #### Prijava
 
-![Prijava](img/prijava.png)
+<img src="img/prijava.png" alt="Prijava" width="45%">
 
 Ribič vpiše e-pošto in geslo. Napaka se izpiše pod obrazcem. Povezava »Pozabljeno geslo?« pošlje e-pošto za novo geslo, »Nimaš računa? Registriraj se« vodi na registracijo. **Pokriva:** US-02
 
 #### Registracija
 
-![Registracija](img/registracija.png)
+<img src="img/registracija.png" alt="Registracija" width="45%">
 
 Ime in priimek, e-pošta in geslo (vsaj 6 znakov). **Pokriva:** US-01
 
@@ -746,85 +746,85 @@ Predal z domačega zaslona: najboljši čas za ribolov (naslednja zlata ura), po
 
 #### Revirji
 
-![Revirji](img/revirji.png)
+<img src="img/revirji.png" alt="Revirji" width="45%">
 
 Iskalno polje in seznam revirjev s fotografijo, ribiško družino, vrstami rib in ceno dnevne dovolilnice. Gumb »Zemljevid« odpre zemljevid revirjev in gostiln. **Pokriva:** US-03, US-16
 
 #### Podrobnosti revirja
 
-![Podrobnosti revirja](img/revir.png)
+<img src="img/revir.png" alt="Podrobnosti revirja" width="45%">
 
 Fotografija revirja (z Wikimedia Commons, z navedbo avtorja in licence), opis, vreme ob revirju z ribolovno napovedjo in zlato uro, vrste rib, pravila in cene vseh treh vrst dovolilnic ter gumb »Kupi dovolilnico«. **Pokriva:** US-04
 
 #### Nakup dovolilnice
 
-![Nakup dovolilnice](img/nakup.png)
+<img src="img/nakup.png" alt="Nakup dovolilnice" width="45%">
 
 Izbira vrste (dnevna, tedenska, letna) in datuma začetka, opozorilo, če za revir v tem obdobju že velja dovolilnica, stikalo »Unovči točke«, povzetek veljavnosti in cene ter gumb »Plačaj« s potrditvijo simuliranega plačila. **Pokriva:** US-05, US-10
 
 #### Dovolilnica s QR kodo
 
-![Dovolilnica](img/dovolilnica.png)
+<img src="img/dovolilnica.png" alt="Dovolilnica" width="45%">
 
 Oznaka stanja (Veljavna, Še ne velja, Potekla), QR koda na belem ozadju, ime ribiča, obdobje veljavnosti, morebitni popust in plačani znesek ter pod QR kodo kratka koda za čuvaja (npr. »ID4821«) za ročni vnos, če skeniranje ne deluje (dokler starejša dovolilnica kode ne dobi, je namesto nje dolga številka). Pri veljavni dovolilnici se obroč okrog QR kode vrti in teče ura, da čuvaj loči živo dovolilnico od posnetka zaslona; pri dovolilnici, ki še ne velja ali je potekla, je QR koda pol prosojna. **Pokriva:** US-06
 
 #### Moje dovolilnice
 
-![Moje dovolilnice](img/moje-dovolilnice.png)
+<img src="img/moje-dovolilnice.png" alt="Moje dovolilnice" width="45%">
 
 Aktivne dovolilnice (veljavne in prihodnje) zgoraj, potekle pod »Zgodovina«. V kotu je animiran lik strica ribiča, ki ribiča brez veljavne dovolilnice opomni na nakup. **Pokriva:** US-06
 
 #### Nov ulov
 
-![Nov ulov](img/nov-ulov.png)
+<img src="img/nov-ulov.png" alt="Nov ulov" width="45%">
 
 Vrsta ribe (obvezno), revir (privzeto »Brez revirja«), dolžina (obvezno; vpis ali drsnik z ravnilom in šaljivim komentarjem velikosti), teža, fotografija (kamera ali galerija) in stikalo »Vrnjena v reko« (»Ujemi in spusti: +10 točk«). **Pokriva:** US-07, US-09
 
 #### Ribji album in Moji ulovi
 
-![Ribji album](img/album.png)
+<img src="img/album.png" alt="Ribji album" width="45%">
 
 Zavihek Album: napredek »Zbranih X / 15« in mreža kartic, odklenjene so obarvane, redke vrste imajo zlat rob. Tap na odklenjeno kartico pokaže vse ulove te vrste. Zavihek Moji ulovi: seznam ulovov s sličico fotografije; tap odpre predogled za deljenje, poteg v levo izbriše ulov. **Pokriva:** US-07, US-08, US-17
 
 #### Predogled deljenja
 
-![Predogled deljenja](img/deljenje.png)
+<img src="img/deljenje.png" alt="Predogled deljenja" width="45%">
 
 Spodnji list s kartico ulova (fotografija ali zeleni preliv s trnkom, oznaka »Vrnjena v reko«, vrsta, dolžina, teža, revir, datum in znak RIBARTes) in gumbom »Deli ulov«, ki odpre sistemski meni za deljenje. Deli se natanko slika, ki je prikazana. **Pokriva:** US-17
 
 #### Profil
 
-![Profil](img/profil.png)
+<img src="img/profil.png" alt="Profil" width="45%">
 
 Ime, e-pošta, statistika (ulovi, vrnjene ribe, točke, kartice, dovolilnice, največji ulov), 7 značk (8.8), stikalo opomnika pred potekom dovolilnice, povezave na Zgodovino dovolilnic, Lestvico in Gostilne ter odjava. **Pokriva:** US-02, US-14, US-15
 
 #### Zgodovina dovolilnic
 
-![Zgodovina dovolilnic](img/zgodovina.png)
+<img src="img/zgodovina.png" alt="Zgodovina dovolilnic" width="45%">
 
 Skupna poraba, število dovolilnic, prihranek s točkami, poraba po revirjih (in po letih, če so nakupi v več letih) ter seznam vseh nakupov. **Pokriva:** US-15
 
 #### Zemljevid
 
-![Zemljevid](img/zemljevid.png)
+<img src="img/zemljevid.png" alt="Zemljevid" width="45%">
 
 Revirji in gostilne kot oznake na zemljevidu OpenStreetMap z legendo, gumbi za povečavo in »Moja lokacija«. Tap na oznako odpre kartico z gumbom »Podrobnosti in nakup« (revir) oziroma »Rezerviraj« (gostilna). **Pokriva:** US-16
 
 #### Tedenska lestvica
 
-![Tedenska lestvica](img/lestvica.png)
+<img src="img/lestvica.png" alt="Tedenska lestvica" width="45%">
 
 Obdobje tedna, izbira reke, zmagovalni oder za prva tri mesta in seznam do 10. mesta; lastni ulovi so označeni s »Ti«. Na posnetku je izbrana Ljubljanica, kjer so bili ta teden vpisani trije ulovi, zato so zasedene vse tri stopnice odra. **Pokriva:** US-12
 
 #### Ti ujameš, mi spečemo (Gostilne)
 
-![Gostilne](img/gostilne.png)
+<img src="img/gostilne.png" alt="Gostilne" width="45%">
 
 Moje prihodnje rezervacije z gumbom za preklic in seznam partnerskih gostiln s krajem, delovnim časom, jedjo in ceno na osebo. **Pokriva:** US-13
 
 #### Rezervacija
 
-![Rezervacija](img/rezervacija.png)
+<img src="img/rezervacija.png" alt="Rezervacija" width="45%">
 
 Izbira dneva, prostih ur (8.11), števila oseb (1–8), ulova, ki naj ga pripravijo (neobvezno; ponujeni so ulovi zadnjih 7 dni, ki niso bili vrnjeni v reko), in opombe. Gumb »Izberi uro« postane »Rezerviraj ob … · cena«, ko je ura izbrana. **Pokriva:** US-13
 
@@ -1524,4 +1524,4 @@ stateDiagram-v2
 | 0.5 | 15. 12. 2026 | Uskladitev s predlogo predmeta: nemerljive besede v zgodbah in uporabnikih zamenjane s konkretnimi; US-17 z robnima scenarijema (ulov brez fotografije, deljenje ne uspe); US-14 s scenarijem zavrnjenega dovoljenja za obvestila; merljiva NFR-02 in NFR-05; zaslona Dan ob vodi in Predogled deljenja v 4.1 in 4.2; plast stanja zaslona in knjižnice po plasteh v 5.3; podatki samo na napravi v 6; OpenStreetMap in Crashlytics s primerom zahteve, odgovora in napak, API-ji naprave kot zadnji podrazdelek 7; diagram stanj rezervacije v 8.4; gumb rezervacije s ceno v US-13 |
 | 0.6 | 15. 12. 2026 | Kratka koda dovolilnice (»ID« + 4 števke) za ročni vnos pri čuvaju: scenarij v US-11, pojem v slovarju, zbirka `kode_dovolilnic` in polje `koda` v podatkovnem modelu, poizvedbi v 7.2, algoritem 8.12; starejše nepotekle dovolilnice kodo dobijo naknadno; NFR-07 z 42 testi pravil |
 | 0.7 | 15. 12. 2026 | Končni pregled: iskanje revirjev ne loči šumnikov (US-03); sporočilo ob zaklenjeni kartici brez napačnega sklona (US-08); posnetki domačega zaslona, predala Dan ob vodi in zaslona čuvaja podnevi in ponoči; ročni vnos kode v obsegu (1.3); natančnejši opis knjižnic modelov (5.3) |
-| 0.8 | 21. 12. 2026 | Pregled skladnosti s predlogo: robni scenarij »spuščena riba brez povezave« (US-09); konkretni najnižji različici Androida in iOS (NFR-13); dotikalne površine 48 × 48 dp (NFR-12); nemerljivi »nekaj minut« zamenjani s številko ali opisom (US-14, 7.5, 8.9); vloga gostilne v enem stavku (1.2); svetla in temna tema s posnetkoma v temni temi (4.2) in NFR-16; pol prosojna QR koda neveljavne dovolilnice (4.2) |
+| 0.8 | 21. 12. 2026 | Pregled skladnosti s predlogo: robni scenarij »spuščena riba brez povezave« (US-09); konkretni najnižji različici Androida in iOS (NFR-13); dotikalne površine 48 × 48 dp (NFR-12); nemerljivi »nekaj minut« zamenjani s številko ali opisom (US-14, 7.5, 8.9); vloga gostilne v enem stavku (1.2); svetla in temna tema s posnetkoma v temni temi (4.2) in NFR-16; pol prosojna QR koda neveljavne dovolilnice (4.2); vsi posnetki zaslonov enako široki (45 %), da se v PDF-ju ne razlomijo čez stran |
